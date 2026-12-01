@@ -38,6 +38,8 @@ export type MapEngine = Pick<
 >;
 
 const FIT_PADDING_PX = 60;
+/** The pointer must rest this long before a popup opens, so passing over a line does not get in the way. */
+export const POPUP_DELAY_MS = 200;
 const FIT_MAX_ZOOM = 12;
 
 export class MapLibreSurface implements MapSurface {
@@ -51,6 +53,8 @@ export class MapLibreSurface implements MapSurface {
   readonly #hoverable = new Set<string>();
   #basemap: BasemapId;
   #styleReady = false;
+  #popupTimer: ReturnType<typeof setTimeout> | undefined;
+  #popupOpen = false;
 
   constructor(
     map: MapEngine,
@@ -98,7 +102,9 @@ export class MapLibreSurface implements MapSurface {
   }
 
   onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void {
-    const over = ({ lngLat }: MapMouseEvent) => listener({ lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) });
+    // Nothing is described while a button is held: that is dragging the map or a point.
+    const over = ({ lngLat, originalEvent }: MapMouseEvent) =>
+      listener(originalEvent?.buttons ? null : { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) });
     const out = () => listener(null);
     this.#hoverable.add(layerId);
     this.#map.on('mousemove', layerId, over);
@@ -113,14 +119,22 @@ export class MapLibreSurface implements MapSurface {
   }
 
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void {
+    clearTimeout(this.#popupTimer);
     if (!popup) {
       this.#popup.remove();
+      this.#popupOpen = false;
       return;
     }
-    this.#popup
-      .setLngLat([popup.point.lon, popup.point.lat])
-      .setDOMContent(popupElement(popup))
-      .addTo(this.#map as MapLibreMap);
+    const show = () => {
+      this.#popup
+        .setLngLat([popup.point.lon, popup.point.lat])
+        .setDOMContent(popupElement(popup))
+        .addTo(this.#map as MapLibreMap);
+      this.#popupOpen = true;
+    };
+    // An open popup follows the pointer at once; a closed one waits for the pointer to rest.
+    if (this.#popupOpen) show();
+    else this.#popupTimer = setTimeout(show, POPUP_DELAY_MS);
   }
 
   setCamera(camera: MapCamera): void {
@@ -163,6 +177,7 @@ export class MapLibreSurface implements MapSurface {
   }
 
   destroy(): void {
+    clearTimeout(this.#popupTimer);
     this.#overlays.clear();
     this.#map.remove();
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type MapEngine, MapLibreSurface, type PopupBox } from './MapLibreSurface';
+import { type MapEngine, MapLibreSurface, POPUP_DELAY_MS, type PopupBox } from './MapLibreSurface';
 import type { MapOverlay } from './MapSurface';
 import { fakeCanvas } from './testing/fakeCanvas';
 
@@ -173,12 +173,29 @@ describe('MapLibreSurface', () => {
     expect(listener.mock.calls).toEqual([[{ lat: 1, lon: 2 }], [null]]);
     stop();
 
+    handler('mousemove')?.({ lngLat: { lat: 1, lng: 2 }, originalEvent: { buttons: 1 } });
+    expect(listener).toHaveBeenLastCalledWith(null);
+
+    vi.useFakeTimers();
     surface.setPopup({ point: { lat: 1, lon: 2 }, title: 'Here', rows: [['Distance', '1 mi']] });
+    vi.advanceTimersByTime(POPUP_DELAY_MS - 1);
+    expect(popup.addTo).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(popup.setLngLat).toHaveBeenCalledWith([2, 1]);
     const content = popup.setDOMContent.mock.calls[0]?.[0] as HTMLElement;
     expect(content.textContent).toBe('HereDistance1 mi');
+    // Open, it follows without waiting.
+    surface.setPopup({ point: { lat: 3, lon: 4 }, title: 'There', rows: [] });
+    expect(popup.setLngLat).toHaveBeenLastCalledWith([4, 3]);
     surface.setPopup(null);
     expect(popup.remove).toHaveBeenCalled();
+    // Leaving before the delay is up means it never opens.
+    popup.addTo.mockClear();
+    surface.setPopup({ point: { lat: 3, lon: 4 }, title: 'There', rows: [] });
+    surface.setPopup(null);
+    vi.advanceTimersByTime(POPUP_DELAY_MS * 2);
+    expect(popup.addTo).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   it('reports errors and removes the map', () => {
