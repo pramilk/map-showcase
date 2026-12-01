@@ -16,6 +16,10 @@ const RIM = '#8f3208';
 const PRIORITY_COLOR = '#14513f';
 const PRIORITY_RIM = '#0a2d23';
 
+/** A start is deep blue with a house, so it is not mistaken for a stop (the --start token in the list's marker). */
+const START_COLOR = '#1f3a5f';
+const START_RIM = '#102340';
+
 export const badgeId = (label: string | number) => `${PREFIX}${label}`;
 
 /** Ends a label whose pin also carries a flag. */
@@ -72,6 +76,23 @@ function drawFlag(context: CanvasRenderingContext2D): void {
   context.fill();
 }
 
+/** A small house in the white disc: the place a run sets off from. */
+function drawHouse(context: CanvasRenderingContext2D): void {
+  context.beginPath();
+  context.moveTo(CENTER_X, 18.5);
+  context.lineTo(CENTER_X + 13.5, 30.5);
+  context.lineTo(CENTER_X + 9.5, 30.5);
+  context.lineTo(CENTER_X + 9.5, 44.5);
+  context.lineTo(CENTER_X - 9.5, 44.5);
+  context.lineTo(CENTER_X - 9.5, 30.5);
+  context.lineTo(CENTER_X - 13.5, 30.5);
+  context.closePath();
+  context.fillStyle = START_RIM;
+  context.fill();
+  context.fillStyle = '#ffffff';
+  context.fillRect(CENTER_X - 3, 36, 6, 8.5);
+}
+
 /** The pin's pixels, or null where there is no canvas to draw on. */
 export function drawBadge(badge: string | number): ImageData | null {
   const flagged = String(badge).endsWith(PRIORITY_MARK);
@@ -88,7 +109,8 @@ export function drawBadge(badge: string | number): ImageData | null {
   context.fillStyle = 'rgba(15, 35, 25, 0.28)';
   context.fill();
 
-  const rim = flagged ? PRIORITY_RIM : RIM;
+  const start = label === 'S';
+  const rim = flagged ? PRIORITY_RIM : start ? START_RIM : RIM;
   // The head, drawn into a tail that comes to a point: round, or square for a priority.
   context.beginPath();
   if (flagged) squareHead(context);
@@ -98,7 +120,7 @@ export function drawBadge(badge: string | number): ImageData | null {
     context.bezierCurveTo(CENTER_X - 5, TIP_Y - 15, CENTER_X - 17, HEAD_Y + 29, CENTER_X - 22, HEAD_Y + 16);
   }
   context.closePath();
-  context.fillStyle = flagged ? PRIORITY_COLOR : COLOR;
+  context.fillStyle = flagged ? PRIORITY_COLOR : start ? START_COLOR : COLOR;
   context.fill();
   context.lineWidth = 2.5;
   context.strokeStyle = rim;
@@ -109,11 +131,14 @@ export function drawBadge(badge: string | number): ImageData | null {
   context.arc(CENTER_X, HEAD_Y, 18, 0, 2 * Math.PI);
   context.fillStyle = '#ffffff';
   context.fill();
-  context.fillStyle = rim;
-  context.font = `700 ${label.length > 1 ? 21 : 25}px "Space Grotesk Variable", system-ui, sans-serif`;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(label, CENTER_X, HEAD_Y + 1.5);
+  if (start) drawHouse(context);
+  else {
+    context.fillStyle = rim;
+    context.font = `700 ${label.length > 1 ? 21 : 25}px "Space Grotesk Variable", system-ui, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(label, CENTER_X, HEAD_Y + 1.5);
+  }
   if (flagged) drawFlag(context);
   return context.getImageData(0, 0, WIDTH, HEIGHT);
 }
