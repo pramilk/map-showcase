@@ -16,9 +16,10 @@ npm run dev
 ```
 npx playwright install chromium   # once
 npm run check                     # types, lint, format, unit tests, build, browser tests
-SITE_URL=https://your.domain npm run deploy
+npm run deploy
 ```
 
 `deploy` runs `check` first and publishes to Cloudflare. Sign in once with `npx wrangler login`.
 
-On PowerShell: `$env:SITE_URL = 'https://your.domain'; npm run deploy`.
+The site address defaults to `https://map-showcase.pramilk.workers.dev` (see `astro.config.mjs`). Set the `SITE_URL`
+environment variable to build for another address.
