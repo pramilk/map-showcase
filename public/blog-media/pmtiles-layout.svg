@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" font-family="system-ui, sans-serif">
+<title>A PMTiles file: header, root index, metadata, leaf indexes and tile data</title>
+<rect width="640" height="220" rx="12" fill="#eef2f0"/>
+<text x="20" y="40" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">One file on ordinary storage</text>
+<rect x="20" y="120" width="78" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="59" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Header</text>
+<rect x="104" y="120" width="100" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="154" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Root index</text>
+<rect x="210" y="120" width="78" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="249" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Metadata</text>
+<rect x="294" y="120" width="108" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="348" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Leaf indexes</text>
+<rect x="408" y="120" width="212" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="514" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Tile data</text>
+<path d="M20 190H204" fill="none" stroke="#14513f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="20" y="208" font-size="12" fill="#14513f" font-weight="400" text-anchor="start">first 16 KB</text>
+<text x="620" y="208" font-size="12" fill="#52625b" font-weight="400" text-anchor="end">gigabytes</text>
+</svg>

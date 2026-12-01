@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" font-family="system-ui, sans-serif">
+<title>The outline of the cells within 10 minutes is the area</title>
+<rect width="640" height="320" rx="12" fill="#eef2f0"/>
+<path d="M20 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M140 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M180 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M220 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M260 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M300 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M340 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M380 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M420 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M460 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M500 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M540 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M580 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M620 20v280" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 20h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 60h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 100h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 140h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 180h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 220h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 260h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M20 300h600" fill="none" stroke="#c5d2cb" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="60" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="100" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="140" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="180" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="260" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="300" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="340" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="380" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="420" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="60" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="220" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="20" y="140" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="60" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="60" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="100" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="100" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="140" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="140" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="180" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="180" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="260" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="260" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="300" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="300" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="340" y="180" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="340" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="380" y="100" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="260" y="60" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="180" y="60" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="20" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="260" y="220" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="180" y="220" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<rect x="220" y="260" width="40" height="40" rx="0" fill="#f6dccd" stroke="#f6dccd"/>
+<path d="M80.0 160.0L560.0 160.0" fill="none" stroke="#52625b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240.0 80.0L240.0 240.0" fill="none" stroke="#52625b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M400.0 160.0L400.0 240.0" fill="none" stroke="#52625b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="240" cy="160" r="9" fill="#14513f"/>
+<path d="M380 180h40M420 140h40M420 180h40M460 140v40M20 140h40M20 180h40M20 140v40M60 220h40M60 180v40M60 100h40M60 100v40M100 220h40M100 100h40M140 220h40M140 100h40M300 220h40M300 100h40M340 220h40M380 180v40M340 100h40M380 100h40M420 100v40M260 60h40M300 60v40M180 60h40M180 60v40M220 20h40M220 20v40M260 20v40M260 260h40M300 220v40M180 260h40M180 220v40M220 300h40M220 260v40M260 260v40" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -16,6 +16,8 @@ Traditionally that takes either a server that answers tile requests or millions 
 
 ## The layout (version 3)
 
+![A PMTiles file in order: header, root index, metadata, leaf indexes, tile data](/blog-media/pmtiles-layout.svg)
+
 | Part              | Contents                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Header, 127 bytes | The text `PMTiles`, version, offsets and lengths of every other part, tile counts, compression, tile type, zoom range, bounds |
@@ -38,6 +40,13 @@ Instead of three numbers, each tile has one ID: all tiles of lower zooms come fi
 The curve never jumps, so tiles that are close on the map are mostly close in the file. One range request can then cover several neighbors.
 
 ## Reading a tile
+
+<step-through>
+  <img src="/blog-media/pmtiles-read-1.svg" alt="Fetch the start of the file once: header and root index" />
+  <img src="/blog-media/pmtiles-read-2.svg" alt="Turn zoom, column and row into a tile ID and look it up" />
+  <img src="/blog-media/pmtiles-read-3.svg" alt="If the entry points to a leaf index, fetch that" />
+  <img src="/blog-media/pmtiles-read-4.svg" alt="Fetch exactly the bytes of the tile" />
+</step-through>
 
 1. Fetch the first 16 KB once. That is the header and root directory.
 2. Turn zoom, column and row into a tile ID.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" font-family="system-ui, sans-serif">
+<title>Removing node B adds a shortcut from A to C with the same total time</title>
+<rect width="640" height="200" rx="12" fill="#eef2f0"/>
+<path d="M90.0 150.0L320.0 60.0L550.0 150.0" fill="none" stroke="#52625b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M90.0 150.0L550.0 150.0" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<circle cx="90" cy="150" r="14" fill="#14231e"/>
+<text x="90" y="155" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">A</text>
+<circle cx="320" cy="60" r="14" fill="#14231e"/>
+<text x="320" y="65" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">B</text>
+<circle cx="550" cy="150" r="14" fill="#14231e"/>
+<text x="550" y="155" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">C</text>
+<text x="190" y="92" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">3 min</text>
+<text x="450" y="92" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">4 min</text>
+<text x="320" y="178" font-size="14" fill="#c2490f" font-weight="700" text-anchor="middle">shortcut: 7 min</text>
+</svg>

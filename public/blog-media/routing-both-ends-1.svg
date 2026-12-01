@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" font-family="system-ui, sans-serif">
+<title>A search starts at each end</title>
+<rect width="640" height="320" rx="12" fill="#eef2f0"/>
+<path d="M170.0 140.0L470.0 140.0" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 6"/>
+<circle cx="170" cy="140" r="50" fill="#14513f" fill-opacity="0.18" stroke="#14513f"/>
+<circle cx="470" cy="140" r="50" fill="#c2490f" fill-opacity="0.18" stroke="#c2490f"/>
+
+<circle cx="170" cy="140" r="8" fill="#14513f"/>
+<circle cx="470" cy="140" r="8" fill="#c2490f"/>
+<text x="170" y="166" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">start</text>
+<text x="470" y="166" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">goal</text>
+</svg>

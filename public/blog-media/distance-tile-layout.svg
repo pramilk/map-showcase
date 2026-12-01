@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 332" width="640" height="332" font-family="system-ui, sans-serif">
+<title>The layout of one road tile: a header, then one array for each property</title>
+<rect width="640" height="332" rx="12" fill="#eef2f0"/>
+<text x="20" y="28" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">One tile, after unzipping</text>
+<rect x="20" y="42" width="600" height="34" rx="6" fill="#f6dccd" stroke="#c5d2cb"/>
+<text x="34" y="64" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Header</text>
+<text x="606" y="64" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">48 bytes: version, counts, position</text>
+<rect x="20" y="82" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="104" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Node positions</text>
+<text x="606" y="104" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">differences from the previous node</text>
+<rect x="20" y="122" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="144" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">First edge of each node</text>
+<text x="606" y="144" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">edges of node i form one range</text>
+<rect x="20" y="162" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="184" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Edge targets</text>
+<text x="606" y="184" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">offset to a node, or a table entry</text>
+<rect x="20" y="202" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="224" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Lengths</text>
+<text x="606" y="224" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">16 bits each</text>
+<rect x="20" y="242" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="264" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Access, speeds, hills, bearings</text>
+<text x="606" y="264" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">1 byte each, one array per property</text>
+<rect x="20" y="282" width="600" height="34" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="34" y="304" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Turn restrictions</text>
+<text x="606" y="304" font-size="14" fill="#52625b" font-weight="400" text-anchor="end">arriving and leaving edge</text>
+</svg>

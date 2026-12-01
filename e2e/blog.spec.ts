@@ -34,3 +34,17 @@ test('plays the search animation and loads the pictures', async ({ page }) => {
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
+
+test('steps through the pictures of a process, and plays the delivery search', async ({ page }) => {
+  await page.goto('/blog/how-the-elevation-tool-works/');
+  const player = page.locator('step-through');
+  await expect(player.getByText(/^Step 1 of 4/)).toBeVisible();
+  await expect(player.locator('img:visible')).toHaveCount(1);
+  await player.getByRole('button', { name: 'Next' }).click();
+  await expect(player.getByText(/^Step 2 of 4/)).toBeVisible();
+
+  await page.goto('/blog/how-the-delivery-optimizer-works/');
+  const animation = page.locator('order-animation');
+  await animation.getByRole('button', { name: 'Play from the order entered' }).click();
+  await expect(animation.getByText(/changes tried/)).toBeVisible();
+});

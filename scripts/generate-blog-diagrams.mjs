@@ -1,0 +1,403 @@
+// Draws the diagrams of the blog articles into public/blog-media/. Run with `node scripts/generate-blog-diagrams.mjs`
+// after changing one. Each has its own light background, so it reads the same in the light and dark themes.
+import { writeFileSync } from 'node:fs';
+
+const INK = '#14231e';
+const MUTED = '#52625b';
+const LINE = '#c5d2cb';
+const GREEN = '#14513f';
+const ORANGE = '#c2490f';
+const WASH = '#f6dccd';
+const WIDTH = 640;
+
+const xml = (text) => String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+const text = (x, y, value, { size = 14, color = INK, weight = 400, anchor = 'start' } = {}) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-weight="${weight}" text-anchor="${anchor}">${xml(value)}</text>`;
+const rect = (x, y, w, h, { fill = '#fff', stroke = LINE, rx = 6 } = {}) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${stroke}"/>`;
+const path = (d, { stroke = INK, width = 2, fill = 'none', dash = '' } = {}) =>
+  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"${dash && ` stroke-dasharray="${dash}"`}/>`;
+const dot = (x, y, r = 5, fill = INK) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const points = (list) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+
+function draw(name, title, height, parts) {
+  writeFileSync(
+    new URL(`../public/blog-media/${name}.svg`, import.meta.url),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" font-family="system-ui, sans-serif">
+<title>${xml(title)}</title>
+<rect width="${WIDTH}" height="${height}" rx="12" fill="#eef2f0"/>
+${parts.flat(Number.POSITIVE_INFINITY).join('\n')}
+</svg>
+`,
+  );
+}
+
+// A great circle and a line of constant bearing, from Seattle to London, drawn in Mercator.
+{
+  const radians = Math.PI / 180;
+  const project = (lat, lon) => [
+    ((lon + 150) / 170) * WIDTH,
+    250 - (Math.log(Math.tan(Math.PI / 4 + (lat * radians) / 2)) - 0.55) * 135,
+  ];
+  const vector = (lat, lon) => [
+    Math.cos(lat * radians) * Math.cos(lon * radians),
+    Math.cos(lat * radians) * Math.sin(lon * radians),
+    Math.sin(lat * radians),
+  ];
+  const [from, to] = [
+    [47.61, -122.33],
+    [51.51, -0.13],
+  ];
+  const [a, b] = [vector(...from), vector(...to)];
+  const angle = Math.acos(a.reduce((sum, value, i) => sum + value * b[i], 0));
+  const great = Array.from({ length: 65 }, (_, i) => {
+    const t = i / 64;
+    const [x, y, z] = a.map(
+      (value, k) => (Math.sin((1 - t) * angle) * value + Math.sin(t * angle) * b[k]) / Math.sin(angle),
+    );
+    return project(Math.atan2(z, Math.hypot(x, y)) / radians, Math.atan2(y, x) / radians);
+  });
+  const [start, end] = [project(...from), project(...to)];
+  draw('distance-great-circle', 'The shortest path from Seattle to London curves north on a flat map', 300, [
+    [-120, -90, -60, -30, 0].map((lon) => path(`M${project(0, lon)[0]} 16V284`, { stroke: LINE, width: 1 })),
+    [40, 50, 60, 70].map((lat) => [
+      path(`M16 ${project(lat, 0)[1]}H624`, { stroke: LINE, width: 1 }),
+      text(18, project(lat, 0)[1] - 4, `${lat}° N`, { size: 11, color: MUTED }),
+    ]),
+    path(points([start, end]), { stroke: MUTED, dash: '6 6' }),
+    path(points(great), { stroke: ORANGE, width: 3 }),
+    dot(...start, 6, GREEN),
+    dot(...end, 6, GREEN),
+    text(start[0], start[1] + 22, 'Seattle', { anchor: 'middle', weight: 700 }),
+    text(end[0], end[1] + 22, 'London', { anchor: 'middle', weight: 700 }),
+    text(320, great[32][1] - 12, 'Shortest path (great circle): about 7,700 km', {
+      anchor: 'middle',
+      color: ORANGE,
+      weight: 700,
+    }),
+    text(320, start[1] + 30, 'Straight on the map: longer on the ground', { anchor: 'middle', color: MUTED }),
+  ]);
+}
+
+// How one routing tile is laid out.
+{
+  const parts = [
+    ['Header', '48 bytes: version, counts, position'],
+    ['Node positions', 'differences from the previous node'],
+    ['First edge of each node', 'edges of node i form one range'],
+    ['Edge targets', 'offset to a node, or a table entry'],
+    ['Lengths', '16 bits each'],
+    ['Access, speeds, hills, bearings', '1 byte each, one array per property'],
+    ['Turn restrictions', 'arriving and leaving edge'],
+  ];
+  draw('distance-tile-layout', 'The layout of one road tile: a header, then one array for each property', 332, [
+    text(20, 28, 'One tile, after unzipping', { weight: 700 }),
+    parts.map(([name, note], i) => [
+      rect(20, 42 + i * 40, 600, 34, { fill: i === 0 ? WASH : '#fff' }),
+      text(34, 64 + i * 40, name, { weight: 700 }),
+      text(606, 64 + i * 40, note, { anchor: 'end', color: MUTED }),
+    ]),
+  ]);
+}
+
+// How a height is written in a pixel.
+draw('elevation-pixel', 'A pixel with red 131, green 232 and blue 0 means a height of 1000 metres', 190, [
+  rect(30, 40, 110, 110, { fill: 'rgb(131,232,0)', stroke: INK }),
+  text(85, 172, 'one pixel', { anchor: 'middle', color: MUTED }),
+  [
+    ['red', 131, '#a8281c'],
+    ['green', 232, '#1d6b3a'],
+    ['blue', 0, '#1f5fa8'],
+  ].map(([name, value, color], i) => [
+    rect(170, 40 + i * 38, 120, 32),
+    text(182, 61 + i * 38, name, { color, weight: 700 }),
+    text(278, 61 + i * 38, value, { anchor: 'end', weight: 700 }),
+  ]),
+  text(320, 80, '131 × 256  +  232  +  0 ÷ 256', { size: 18 }),
+  text(320, 112, '=  33,768', { size: 18 }),
+  text(320, 144, '33,768 − 32,768  =  1,000 m', { size: 18, weight: 700, color: ORANGE }),
+]);
+
+// From a path to a profile with its climb, in four steps.
+{
+  const heights = [120, 135, 168, 210, 205, 207, 204, 250, 305, 280, 230, 232, 229, 262, 240, 190];
+  const way = heights.map((_, i) => [40 + i * 37.3, 90 + 34 * Math.sin(i / 2.4)]);
+  const base = 260;
+  const bar = (height) => base - (height - 100) * 0.55;
+  const profile = heights.map((height, i) => [way[i][0], bar(height)]);
+  const counted = [];
+  let last = heights[0];
+  let climb = 0;
+  for (const [i, height] of heights.entries()) {
+    if (i && Math.abs(height - last) >= 3) {
+      if (height > last) {
+        climb += height - last;
+        counted.push(path(points([profile[i - 1], profile[i]]), { stroke: ORANGE, width: 5 }));
+      }
+      last = height;
+    }
+  }
+  const hills = [1, 2, 3].map((ring) =>
+    path(`M${60 + ring * 22} 150C${160} ${20 + ring * 14} ${430} ${40 + ring * 16} ${600 - ring * 30} ${130}`, {
+      stroke: LINE,
+    }),
+  );
+  const route = path(points(way), { stroke: ORANGE, width: 3 });
+  const samples = way.map(([x, y]) => dot(x, y, 4.5, INK));
+  const frame = (n, title, parts) => draw(`elevation-steps-${n}`, title, 290, parts);
+  frame(1, 'The path between your points, over the terrain', [
+    hills,
+    route,
+    dot(...way[0], 7, GREEN),
+    dot(...way.at(-1), 7, GREEN),
+  ]);
+  frame(2, 'Places spread evenly along the path', [hills, route, samples]);
+  frame(3, 'The height read at each place makes the profile', [
+    route,
+    samples,
+    way.map(([x, y], i) => path(`M${x} ${y + 8}V${profile[i][1]}`, { stroke: LINE, dash: '3 4', width: 1.5 })),
+    path(`M40 ${base}H600`, { stroke: MUTED, width: 1 }),
+    path(points(profile), { stroke: GREEN, width: 3 }),
+    profile.map(([x, y]) => dot(x, y, 3.5, GREEN)),
+  ]);
+  frame(4, 'Climb adds up the rises, ignoring changes under 3 metres', [
+    path(`M40 ${base}H600`, { stroke: MUTED, width: 1 }),
+    path(points(profile), { stroke: GREEN, width: 3 }),
+    counted,
+    text(40, 40, `Total climb: ${climb} m`, { size: 20, weight: 700, color: ORANGE }),
+    text(40, 62, 'Small wiggles in the flat stretches are noise and are not counted', { color: MUTED }),
+  ]);
+}
+
+// The parts of a PMTiles file, then reading one tile from it.
+{
+  const blocks = [
+    ['Header', 20, 78],
+    ['Root index', 104, 100],
+    ['Metadata', 210, 78],
+    ['Leaf indexes', 294, 108],
+    ['Tile data', 408, 212],
+  ];
+  const file = (lit = []) =>
+    blocks.map(([name, x, w], i) => [
+      rect(x, 120, w, 54, { fill: lit.includes(i) ? WASH : '#fff', stroke: lit.includes(i) ? ORANGE : LINE }),
+      text(x + w / 2, 152, name, { anchor: 'middle', weight: 700, size: 13 }),
+    ]);
+  draw('pmtiles-layout', 'A PMTiles file: header, root index, metadata, leaf indexes and tile data', 220, [
+    text(20, 40, 'One file on ordinary storage', { weight: 700 }),
+    file(),
+    path('M20 190H204', { stroke: GREEN, width: 3 }),
+    text(20, 208, 'first 16 KB', { color: GREEN, size: 12 }),
+    text(620, 208, 'gigabytes', { color: MUTED, size: 12, anchor: 'end' }),
+  ]);
+  const frame = (n, title, lit, request, note) =>
+    draw(`pmtiles-read-${n}`, title, 250, [
+      rect(20, 20, 600, 40, { fill: '#14231e', stroke: '#14231e' }),
+      `<text x="36" y="46" font-size="15" fill="#fff" font-family="ui-monospace, monospace">${xml(request)}</text>`,
+      lit.map((i) => path(`M${blocks[i][1] + blocks[i][2] / 2} 68V108m-5-8 5 8 5-8`, { stroke: ORANGE })),
+      file(lit),
+      text(20, 214, note),
+    ]);
+  frame(
+    1,
+    'Fetch the start of the file once: header and root index',
+    [0, 1],
+    'Range: bytes=0-16383',
+    'The header says where every other part is.',
+  );
+  frame(
+    2,
+    'Turn zoom, column and row into a tile ID and look it up',
+    [1],
+    'zoom 12, column 655, row 1430  →  tile ID',
+    'Binary search in the index. No request is needed.',
+  );
+  frame(
+    3,
+    'If the entry points to a leaf index, fetch that',
+    [3],
+    'Range: bytes=… (one leaf index)',
+    'Only large archives need this step.',
+  );
+  frame(
+    4,
+    'Fetch exactly the bytes of the tile',
+    [4],
+    'Range: bytes=1048576-1053695',
+    'A few kilobytes out of gigabytes. No tile server is involved.',
+  );
+}
+
+// Roads with arrival times become an area, in four steps.
+{
+  const cell = 40;
+  const columns = 15;
+  const rows = 7;
+  const [left, top] = [20, 20];
+  const centre = (c, r) => [left + c * cell + cell / 2, top + r * cell + cell / 2];
+  const times = new Map();
+  const add = (c, r, minutes) => times.set(`${c},${r}`, Math.min(minutes, times.get(`${c},${r}`) ?? 99));
+  for (let c = 1; c <= 13; c++) add(c, 3, Math.abs(c - 5) * 2);
+  for (let r = 1; r <= 5; r++) add(5, r, Math.abs(r - 3) * 3);
+  for (let r = 3; r <= 5; r++) add(9, r, 8 + (r - 3) * 3);
+  const road = new Map(times);
+  const spread = new Map(times);
+  for (let pass = 0; pass < 1; pass++) {
+    for (const [key, minutes] of [...spread]) {
+      const [c, r] = key.split(',').map(Number);
+      for (const [dc, dr] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const next = `${c + dc},${r + dr}`;
+        if (!road.has(next)) spread.set(next, Math.min(spread.get(next) ?? 99, minutes + 2));
+      }
+    }
+  }
+  const LIMIT = 10;
+  const grid = [
+    ...Array.from({ length: columns + 1 }, (_, c) =>
+      path(`M${left + c * cell} ${top}v${rows * cell}`, { stroke: LINE, width: 1 }),
+    ),
+    ...Array.from({ length: rows + 1 }, (_, r) =>
+      path(`M${left} ${top + r * cell}h${columns * cell}`, { stroke: LINE, width: 1 }),
+    ),
+  ];
+  const roads = [
+    path(points([centre(1, 3), centre(13, 3)]), { stroke: MUTED, width: 6 }),
+    path(points([centre(5, 1), centre(5, 5)]), { stroke: MUTED, width: 6 }),
+    path(points([centre(9, 3), centre(9, 5)]), { stroke: MUTED, width: 6 }),
+    dot(...centre(5, 3), 9, GREEN),
+  ];
+  const labels = (map) =>
+    [...map].map(([key, minutes]) => {
+      const [x, y] = centre(...key.split(',').map(Number));
+      // On a white disc, so the number reads over the road.
+      return [
+        `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="${minutes <= LIMIT ? ORANGE : LINE}" stroke-width="1.5"/>`,
+        text(x, y + 4.5, minutes, { anchor: 'middle', size: 13, weight: 700, color: minutes <= LIMIT ? INK : MUTED }),
+      ];
+    });
+  const filled = (map, fill) =>
+    [...map.keys()].map((key) => {
+      const [c, r] = key.split(',').map(Number);
+      return rect(left + c * cell, top + r * cell, cell, cell, { fill, stroke: LINE, rx: 0 });
+    });
+  const inside = new Set([...spread].filter(([, minutes]) => minutes <= LIMIT).map(([key]) => key));
+  const outline = [...inside].flatMap((key) => {
+    const [c, r] = key.split(',').map(Number);
+    const [x, y] = [left + c * cell, top + r * cell];
+    return [
+      !inside.has(`${c},${r - 1}`) && `M${x} ${y}h${cell}`,
+      !inside.has(`${c},${r + 1}`) && `M${x} ${y + cell}h${cell}`,
+      !inside.has(`${c - 1},${r}`) && `M${x} ${y}v${cell}`,
+      !inside.has(`${c + 1},${r}`) && `M${x + cell} ${y}v${cell}`,
+    ].filter(Boolean);
+  });
+  const frame = (n, title, parts) => draw(`isochrone-shape-${n}`, title, 320, parts);
+  frame(1, 'The search gives roads, with the minutes taken to reach them', [roads, labels(road)]);
+  frame(2, 'A grid is laid over the roads, and each cell keeps its arrival time', [
+    grid,
+    filled(road, '#fff'),
+    roads,
+    labels(road),
+  ]);
+  frame(3, 'Times spread into neighbouring cells at walking pace', [
+    grid,
+    filled(spread, '#fff'),
+    roads,
+    labels(spread),
+  ]);
+  frame(4, 'The outline of the cells within 10 minutes is the area', [
+    grid,
+    [...inside].map((key) => {
+      const [c, r] = key.split(',').map(Number);
+      return rect(left + c * cell, top + r * cell, cell, cell, { fill: WASH, stroke: WASH, rx: 0 });
+    }),
+    roads,
+    path(outline.join(''), { stroke: ORANGE, width: 3 }),
+  ]);
+}
+
+// Searching from both ends.
+{
+  const [start, goal] = [
+    [170, 140],
+    [470, 140],
+  ];
+  const base = [path(points([start, goal]), { stroke: LINE, dash: '4 6' })];
+  const ends = [
+    dot(...start, 8, GREEN),
+    dot(...goal, 8, ORANGE),
+    text(170, 166, 'start', { anchor: 'middle' }),
+    text(470, 166, 'goal', { anchor: 'middle' }),
+  ];
+  const circle = ([x, y], r, color) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" fill-opacity="0.18" stroke="${color}"/>`;
+  [50, 100, 150].forEach((r, i) => {
+    const title = [
+      'A search starts at each end',
+      'Both grow, one step each in turn',
+      'They meet: together about half the area of one circle',
+    ][i];
+    draw(`routing-both-ends-${i + 1}`, title, 320, [
+      base,
+      circle(start, r, GREEN),
+      circle(goal, r, ORANGE),
+      i === 2
+        ? `<circle cx="${start[0]}" cy="${start[1]}" r="300" fill="none" stroke="${MUTED}" stroke-dasharray="5 6"/>${text(478, 40, 'one search alone', { color: MUTED, size: 12 })}`
+        : '',
+      ends,
+    ]);
+  });
+}
+
+// What contraction adds, and what a landmark tells.
+{
+  const [a, b, c] = [
+    [90, 150],
+    [320, 60],
+    [550, 150],
+  ];
+  draw('routing-shortcut', 'Removing node B adds a shortcut from A to C with the same total time', 200, [
+    path(points([a, b, c]), { stroke: MUTED, width: 3 }),
+    path(points([a, c]), { stroke: ORANGE, width: 3, dash: '8 6' }),
+    [
+      [a, 'A'],
+      [b, 'B'],
+      [c, 'C'],
+    ].map(([[x, y], name]) => [
+      dot(x, y, 14, INK),
+      text(x, y + 5, name, { anchor: 'middle', color: '#fff', weight: 700 }),
+    ]),
+    text(190, 92, '3 min', { anchor: 'middle' }),
+    text(450, 92, '4 min', { anchor: 'middle' }),
+    text(320, 178, 'shortcut: 7 min', { anchor: 'middle', color: ORANGE, weight: 700 }),
+  ]);
+  const [from, goal, mark] = [
+    [110, 190],
+    [390, 130],
+    [560, 40],
+  ];
+  draw(
+    'routing-landmark',
+    'With known times to a landmark L, the time from here to the goal is at least their difference',
+    250,
+    [
+      path(points([from, mark]), { stroke: GREEN, width: 3 }),
+      path(points([goal, mark]), { stroke: ORANGE, width: 3 }),
+      path(points([from, goal]), { stroke: MUTED, dash: '6 6' }),
+      dot(...from, 8, GREEN),
+      dot(...goal, 8, ORANGE),
+      dot(...mark, 10, INK),
+      text(110, 214, 'here', { anchor: 'middle' }),
+      text(390, 156, 'goal', { anchor: 'middle' }),
+      text(560, 24, 'landmark L', { anchor: 'middle', weight: 700 }),
+      text(290, 92, '30 min', { color: GREEN, weight: 700 }),
+      text(482, 108, '12 min', { color: ORANGE, weight: 700 }),
+      text(260, 228, 'So here → goal takes at least 30 − 12 = 18 min', { weight: 700 }),
+    ],
+  );
+}

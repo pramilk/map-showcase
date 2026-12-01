@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" font-family="system-ui, sans-serif">
+<title>The path between your points, over the terrain</title>
+<rect width="640" height="290" rx="12" fill="#eef2f0"/>
+<path d="M82 150C160 34 430 56 570 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 150C160 48 430 72 540 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126 150C160 62 430 88 510 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M40.0 90.0L77.3 103.8L114.6 115.2L151.9 122.3L189.2 123.8L226.5 119.6L263.8 110.3L301.1 97.6L338.4 83.5L375.7 70.6L413.0 60.9L450.3 56.3L487.6 57.4L524.9 64.1L562.2 75.2L599.5 88.9" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="40" cy="90" r="7" fill="#14513f"/>
+<circle cx="599.5" cy="88.87190663738306" r="7" fill="#14513f"/>
+</svg>

@@ -7,15 +7,25 @@ published: 2026-11-30
 
 The [distance and bearing calculator](/distance-bearing-calculator/) measures between points in two ways: straight over the globe, or along roads and paths.
 
+A **bearing** is a direction given as an angle clockwise from north: east is 90°, south 180°.
+
 ## Straight lines
 
 The Earth is slightly flattened, so the tool measures on the WGS 84 ellipsoid using **Vincenty’s formulae**, which iterate until the answer settles to well under a millimetre. The iteration fails for points nearly opposite each other, and a spherical formula is used there instead.
 
 The line on the map is a great circle, drawn as 64 pieces per leg. A [Web Mercator map](/blog/map-projections/) makes it look curved. The bearing shown is the compass direction at the start of each leg; along a great circle it changes as you go.
 
+A **great circle** is the line a stretched string would follow over a globe. On a flat map it usually bends toward a pole:
+
+![The path from Seattle to London: the great circle curves north, a line straight on the map runs lower and is longer on the ground](/blog-media/distance-great-circle.svg)
+
 ## Walk, Bike and Drive
 
 Routes are found in your browser by [A*](/blog/a-star-and-other-routing-algorithms/), searching from each point toward the next. Only the search is different from [Dijkstra](/blog/dijkstras-algorithm/): the route is the same.
+
+The roads form a **graph**: points (nodes) joined by one-way pieces of road (edges), each with a cost in seconds. Press play to see A* head for its goal on a small grid:
+
+<search-animation algorithm="astar"></search-animation>
 
 | Mode  | Cost of a road                                             | Speed bound used by A* | Longest leg |
 | ----- | ---------------------------------------------------------- | ---------------------- | ----------- |
@@ -32,6 +42,8 @@ Roads come from OpenStreetMap, with hill factors from terrain tiles. They are pr
 ## How a tile is encoded
 
 A tile is a gzip-compressed block of little-endian binary: a 48-byte header, then one array per property.
+
+![A road tile: a header, then arrays for node positions, first edges, edge targets, lengths, one-byte properties and turn restrictions](/blog-media/distance-tile-layout.svg)
 
 - Node positions are stored as differences from the previous node, in units of 1e-7 degrees. Small differences compress well.
 - Each node records where its outgoing edges begin, so the edges of node _i_ are a simple range.

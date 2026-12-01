@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" font-family="system-ui, sans-serif">
+<title>Climb adds up the rises, ignoring changes under 3 metres</title>
+<rect width="640" height="290" rx="12" fill="#eef2f0"/>
+<path d="M40 260H600" fill="none" stroke="#52625b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M40.0 249.0L77.3 240.8L114.6 222.6L151.9 199.5L189.2 202.3L226.5 201.2L263.8 202.8L301.1 177.5L338.4 147.3L375.7 161.0L413.0 188.5L450.3 187.4L487.6 189.1L524.9 170.9L562.2 183.0L599.5 210.5" fill="none" stroke="#14513f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M40.0 249.0L77.3 240.8" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M77.3 240.8L114.6 222.6" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M114.6 222.6L151.9 199.5" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M263.8 202.8L301.1 177.5" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M301.1 177.5L338.4 147.3" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M487.6 189.1L524.9 170.9" fill="none" stroke="#c2490f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="40" y="40" font-size="20" fill="#c2490f" font-weight="700" text-anchor="start">Total climb: 222 m</text>
+<text x="40" y="62" font-size="14" fill="#52625b" font-weight="400" text-anchor="start">Small wiggles in the flat stretches are noise and are not counted</text>
+</svg>

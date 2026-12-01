@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" width="640" height="250" font-family="system-ui, sans-serif">
+<title>Fetch the start of the file once: header and root index</title>
+<rect width="640" height="250" rx="12" fill="#eef2f0"/>
+<rect x="20" y="20" width="600" height="40" rx="6" fill="#14231e" stroke="#14231e"/>
+<text x="36" y="46" font-size="15" fill="#fff" font-family="ui-monospace, monospace">Range: bytes=0-16383</text>
+<path d="M59 68V108m-5-8 5 8 5-8" fill="none" stroke="#c2490f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M154 68V108m-5-8 5 8 5-8" fill="none" stroke="#c2490f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="20" y="120" width="78" height="54" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="59" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Header</text>
+<rect x="104" y="120" width="100" height="54" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="154" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Root index</text>
+<rect x="210" y="120" width="78" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="249" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Metadata</text>
+<rect x="294" y="120" width="108" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="348" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Leaf indexes</text>
+<rect x="408" y="120" width="212" height="54" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="514" y="152" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">Tile data</text>
+<text x="20" y="214" font-size="14" fill="#14231e" font-weight="400" text-anchor="start">The header says where every other part is.</text>
+</svg>

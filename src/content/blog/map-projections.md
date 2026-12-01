@@ -7,6 +7,8 @@ published: 2026-11-30
 
 A globe cannot be flattened without stretching or tearing. A projection is the rule for doing it, and every rule gives something up: shape, area, distance or direction.
 
+A place on the globe is named by two angles. **Latitude** says how far north or south of the equator it is, from −90° to 90°. **Longitude** says how far east or west of the line through Greenwich, from −180° to 180°. A projection turns each such pair into a position, x and y, on a flat sheet.
+
 ## Mercator (1569)
 
 Mercator keeps angles, so a line of constant compass bearing is straight and small shapes look right. The cost is size: areas grow enormously toward the poles. Greenland looks about as big as Africa, which is really about fourteen times larger.

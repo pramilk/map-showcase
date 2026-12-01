@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 190" width="640" height="190" font-family="system-ui, sans-serif">
+<title>A pixel with red 131, green 232 and blue 0 means a height of 1000 metres</title>
+<rect width="640" height="190" rx="12" fill="#eef2f0"/>
+<rect x="30" y="40" width="110" height="110" rx="6" fill="rgb(131,232,0)" stroke="#14231e"/>
+<text x="85" y="172" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">one pixel</text>
+<rect x="170" y="40" width="120" height="32" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="182" y="61" font-size="14" fill="#a8281c" font-weight="700" text-anchor="start">red</text>
+<text x="278" y="61" font-size="14" fill="#14231e" font-weight="700" text-anchor="end">131</text>
+<rect x="170" y="78" width="120" height="32" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="182" y="99" font-size="14" fill="#1d6b3a" font-weight="700" text-anchor="start">green</text>
+<text x="278" y="99" font-size="14" fill="#14231e" font-weight="700" text-anchor="end">232</text>
+<rect x="170" y="116" width="120" height="32" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="182" y="137" font-size="14" fill="#1f5fa8" font-weight="700" text-anchor="start">blue</text>
+<text x="278" y="137" font-size="14" fill="#14231e" font-weight="700" text-anchor="end">0</text>
+<text x="320" y="80" font-size="18" fill="#14231e" font-weight="400" text-anchor="start">131 × 256  +  232  +  0 ÷ 256</text>
+<text x="320" y="112" font-size="18" fill="#14231e" font-weight="400" text-anchor="start">=  33,768</text>
+<text x="320" y="144" font-size="18" fill="#c2490f" font-weight="700" text-anchor="start">33,768 − 32,768  =  1,000 m</text>
+</svg>

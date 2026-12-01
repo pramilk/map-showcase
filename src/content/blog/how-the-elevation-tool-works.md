@@ -7,6 +7,15 @@ published: 2026-11-30
 
 The [elevation profile tool](/elevation-profile/) gives the height of a place, or the heights along a path with the total climb.
 
+A **profile** is a side view of a journey: distance along the bottom, height up the side. Making one takes four steps:
+
+<step-through>
+  <img src="/blog-media/elevation-steps-1.svg" alt="The path between your points, over the terrain" />
+  <img src="/blog-media/elevation-steps-2.svg" alt="Places spread evenly along the path" />
+  <img src="/blog-media/elevation-steps-3.svg" alt="The height read at each place makes the profile" />
+  <img src="/blog-media/elevation-steps-4.svg" alt="Climb adds up the rises, ignoring changes under 3 metres" />
+</step-through>
+
 ## The data
 
 [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) is an open dataset assembled from public elevation sources. It is cut into the same kind of tiles as a web map, 256 by 256 pixels each.
@@ -20,6 +29,8 @@ metres = red * 256 + green + blue / 256 - 32768
 ```
 
 PNG compresses without loss, so the numbers arrive exactly. The browser decodes the picture onto a canvas it never shows, with colour management switched off, because adjusting the colours would change the heights.
+
+![Worked example: red 131, green 232 and blue 0 give 131 times 256 plus 232, minus 32768, which is 1000 metres](/blog-media/elevation-pixel.svg)
 
 ## Which detail level
 

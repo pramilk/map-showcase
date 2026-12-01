@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" width="640" height="290" font-family="system-ui, sans-serif">
+<title>Places spread evenly along the path</title>
+<rect width="640" height="290" rx="12" fill="#eef2f0"/>
+<path d="M82 150C160 34 430 56 570 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M104 150C160 48 430 72 540 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M126 150C160 62 430 88 510 130" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M40.0 90.0L77.3 103.8L114.6 115.2L151.9 122.3L189.2 123.8L226.5 119.6L263.8 110.3L301.1 97.6L338.4 83.5L375.7 70.6L413.0 60.9L450.3 56.3L487.6 57.4L524.9 64.1L562.2 75.2L599.5 88.9" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="40" cy="90" r="4.5" fill="#14231e"/>
+<circle cx="77.3" cy="103.76029516107825" r="4.5" fill="#14231e"/>
+<circle cx="114.6" cy="115.16601300866526" r="4.5" fill="#14231e"/>
+<circle cx="151.89999999999998" cy="122.26547705808993" r="4.5" fill="#14231e"/>
+<circle cx="189.2" cy="123.84387056356002" r="4.5" fill="#14231e"/>
+<circle cx="226.5" cy="119.63110850900303" r="4.5" fill="#14231e"/>
+<circle cx="263.79999999999995" cy="110.34805289953452" r="4.5" fill="#14231e"/>
+<circle cx="301.09999999999997" cy="97.58316327632463" r="4.5" fill="#14231e"/>
+<circle cx="338.4" cy="83.5206892622335" r="4.5" fill="#14231e"/>
+<circle cx="375.7" cy="70.56691516276031" r="4.5" fill="#14231e"/>
+<circle cx="413" cy="60.938411353879445" r="4.5" fill="#14231e"/>
+<circle cx="450.29999999999995" cy="56.28274835394584" r="4.5" fill="#14231e"/>
+<circle cx="487.59999999999997" cy="57.39657466145329" r="4.5" fill="#14231e"/>
+<circle cx="524.9" cy="64.08929914996688" r="4.5" fill="#14231e"/>
+<circle cx="562.1999999999999" cy="75.2157038527474" r="4.5" fill="#14231e"/>
+<circle cx="599.5" cy="88.87190663738306" r="4.5" fill="#14231e"/>
+</svg>

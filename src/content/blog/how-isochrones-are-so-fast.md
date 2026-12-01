@@ -79,12 +79,21 @@ This runs in Web Workers, one for each travel mode, so the page stays responsive
 
 The search produces roads and arrival times, not an area. To get a shape:
 
+<step-through>
+  <img src="/blog-media/isochrone-shape-1.svg" alt="The search gives roads, with the minutes taken to reach them" />
+  <img src="/blog-media/isochrone-shape-2.svg" alt="A grid is laid over the roads, and each cell keeps its arrival time" />
+  <img src="/blog-media/isochrone-shape-3.svg" alt="Times spread into neighbouring cells" />
+  <img src="/blog-media/isochrone-shape-4.svg" alt="The outline of the cells within 10 minutes is the area" />
+</step-through>
+
 1. Lay a grid over the reached roads, with cells of 40 m for walking, 80 m for cycling and 120 m for driving.
 2. Write each road's arrival time into the cells it passes through.
 3. Let the times spread two cells outwards at walking pace, to cover the ground between roads.
 4. Trace the outline of all cells under the limit, using the marching squares method from the d3-contour library.
 
 Coarser cells for larger areas keep the grid, and the time to trace it, roughly the same size.
+
+**Marching squares** looks at each little square of four neighbouring cells, notes which are inside the limit, and draws the matching piece of border. The pieces join into outlines.
 
 ## What it does not do
 

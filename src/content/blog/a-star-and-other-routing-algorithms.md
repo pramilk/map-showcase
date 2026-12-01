@@ -30,13 +30,25 @@ Greedy search uses only the estimate and ignores the cost so far. It heads strai
 
 Search from the start and from the goal at once, and stop when the two meet. Two circles of half the radius cover about half the area of one large circle. Care is needed: the first meeting point is not necessarily on the best route.
 
+<step-through>
+  <img src="/blog-media/routing-both-ends-1.svg" alt="A search starts at each end" />
+  <img src="/blog-media/routing-both-ends-2.svg" alt="Both grow, one step each in turn" />
+  <img src="/blog-media/routing-both-ends-3.svg" alt="They meet, having covered about half the area one search would" />
+</step-through>
+
 ## Landmarks (ALT)
 
 Pick a few landmark nodes and precompute the travel cost from every node to each. The triangle inequality then gives a much better estimate than straight-line distance, because it knows about rivers and mountains. The price is extra stored data.
 
+The **triangle inequality** says a detour is never shorter than going direct. So if the landmark is 30 minutes from here and 12 from the goal, the goal cannot be less than 18 minutes away:
+
+![Here is 30 minutes from a landmark and the goal 12, so here to goal takes at least 18](/blog-media/routing-landmark.svg)
+
 ## Contraction hierarchies
 
 Before any query, remove nodes one at a time in order of importance, adding **shortcut** edges that keep distances unchanged. A query then searches only upward in importance, from both ends. Continental routes take milliseconds. Preparation is heavy, and changing costs means preparing again.
+
+![Removing node B between A and C adds a shortcut of 7 minutes, the sum of 3 and 4](/blog-media/routing-shortcut.svg)
 
 ## Partitioned methods
 
