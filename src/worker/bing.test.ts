@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import { parseLocation, parseSuggestions, suggest } from './bing';
+
+const answer = {
+  resourceSets: [
+    {
+      resources: [
+        {
+          value: [
+            { __type: 'Address', address: { formattedAddress: '1 Main St, Seattle, WA 98101' } },
+            { __type: 'Place', name: 'Space Needle', address: { formattedAddress: 'Seattle, WA' } },
+            { __type: 'Place', name: 'Seattle', address: { formattedAddress: 'Seattle, WA' } },
+            { __type: 'LocalBusiness', name: 'A Cafe', address: { formattedAddress: '2 Main St, Seattle, WA' } },
+            { __type: 'Address', address: { formattedAddress: '1 Main St, Seattle, WA 98101' } },
+            { __type: 'Address' },
+            null,
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+const post = (body: unknown, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) =>
+  new Request('https://site.test/api/suggest', { method: 'POST', headers, body: JSON.stringify(body) });
+const send = vi.fn(async (_url: string | URL | Request) => new Response(JSON.stringify(answer)));
+
+describe('parseSuggestions', () => {
+  it('keeps addresses and places, written in full and once, and leaves out businesses and bad entries', () => {
+    expect(parseSuggestions(answer)).toEqual([
+      { text: '1 Main St, Seattle, WA 98101' },
+      { text: 'Space Needle, Seattle, WA' },
+      { text: 'Seattle, WA' },
+    ]);
+    expect(parseSuggestions({})).toEqual([]);
+    expect(parseSuggestions(null)).toEqual([]);
+  });
+});
+
+describe('parseLocation', () => {
+  it('reads the position of the first match', () => {
+    const found = { resourceSets: [{ resources: [{ name: '1 Main St', point: { coordinates: [47.6, -122.3] } }] }] };
+    expect(parseLocation(found)).toEqual({ address: '1 Main St', lat: 47.6, lon: -122.3 });
+    expect(parseLocation({ resourceSets: [{ resources: [] }] })).toBeUndefined();
+    expect(parseLocation(null)).toBeUndefined();
+  });
+});
+
+describe('suggest', () => {
+  it('asks Bing for addresses and places only, keeps nothing, and never shows the key', async () => {
+    const response = await suggest(post({ query: ' 1 main ' }), 'SECRET', undefined, send as typeof fetch);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    const body = await response.text();
+    expect(JSON.parse(body).suggestions).toHaveLength(3);
+    expect(body).not.toContain('SECRET');
+    const asked = String(send.mock.calls[0]?.[0]);
+    expect(asked).toContain('/Autosuggest?');
+    expect(asked).toContain('includeEntityTypes=Address%2CPlace');
+    expect(asked).toContain('query=1+main&');
+  });
+
+  it('is only for this site, and only for a real question', async () => {
+    const ask = (request: Request) => suggest(request, 'k', undefined, send as typeof fetch);
+    expect((await ask(new Request('https://site.test/api/suggest'))).status).toBe(405);
+    expect((await ask(post({ query: 'x' }, {}))).status).toBe(403);
+    expect((await ask(post({ query: 'x' }, { 'sec-fetch-site': 'cross-site' }))).status).toBe(403);
+    const otherOrigin = { 'sec-fetch-site': 'same-origin', origin: 'https://elsewhere.test' };
+    expect((await ask(post({ query: 'x' }, otherOrigin))).status).toBe(403);
+    const sameOrigin = { 'sec-fetch-site': 'same-origin', origin: 'https://site.test' };
+    expect((await ask(post({ query: 'x' }, sameOrigin))).status).toBe(200);
+    expect((await ask(post({ query: ' ' }))).status).toBe(400);
+    expect((await ask(post({ query: 'x'.repeat(201) }))).status).toBe(400);
+    expect((await ask(post('nonsense'))).status).toBe(400);
+  });
+
+  it('says it is not set up when there is no key, without calling Bing', async () => {
+    const asked = vi.fn();
+    expect((await suggest(post({ query: 'abc' }), undefined, undefined, asked as unknown as typeof fetch)).status).toBe(
+      503,
+    );
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('stops a visitor who asks too often', async () => {
+    const limiter = { limit: vi.fn(async () => ({ success: false })) };
+    expect((await suggest(post({ query: 'abc' }), 'k', limiter, send as typeof fetch)).status).toBe(429);
+  });
+
+  it('says when Bing fails', async () => {
+    const down = async () => new Response('', { status: 500 });
+    expect((await suggest(post({ query: 'abc' }), 'k', undefined, down as typeof fetch)).status).toBe(502);
+    const broken = () => Promise.reject(new Error('offline'));
+    expect((await suggest(post({ query: 'abc' }), 'k', undefined, broken as typeof fetch)).status).toBe(502);
+  });
+});

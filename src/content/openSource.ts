@@ -109,9 +109,14 @@ export const MAP_DATA = [
   { name: 'OpenFreeMap', url: 'https://openfreemap.org', note: 'Hosts the street basemap.' },
   { name: 'OpenMapTiles', url: 'https://openmaptiles.org', note: 'The basemap’s tile schema.' },
   {
+    name: 'Bing Maps',
+    url: 'https://learn.microsoft.com/en-us/bingmaps/rest-services/',
+    note: 'Suggests addresses as you type, and finds the position of the one chosen.',
+  },
+  {
     name: 'US Census Geocoder',
     url: 'https://geocoding.geo.census.gov/geocoder/',
-    note: 'Finds the position of US street addresses.',
+    note: 'Finds the position of US street addresses where Bing Maps is not available.',
   },
   {
     name: 'AWS Terrain Tiles',

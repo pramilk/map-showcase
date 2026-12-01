@@ -3,6 +3,7 @@ import { ProgressStatus } from '../../../shared/components/ProgressStatus';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import { type Suggester, WorkerSuggester } from '../../../shared/geocode/Suggester';
 import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
@@ -37,7 +38,8 @@ import { SharePlan } from './SharePlan';
 import { StopList } from './StopList';
 
 const browserPlaces = new BrowserPlaceRepository();
-const censusGeocoder = new WorkerGeocoder();
+const siteGeocoder = new WorkerGeocoder();
+const siteSuggester = new WorkerSuggester();
 const runNames = new RunNames();
 
 const PHASES = {
@@ -60,10 +62,12 @@ interface Props {
   router?: DeliveryRouter;
   places?: PlaceRepository;
   geocoder?: Geocoder;
+  suggester?: Suggester | undefined;
 }
 
 export function DeliveryWorkspace(props: Props) {
-  const { children, router = browserDeliveryRouter, places = browserPlaces, geocoder = censusGeocoder } = props;
+  const { children, router = browserDeliveryRouter, places = browserPlaces, geocoder = siteGeocoder } = props;
+  const { suggester = siteSuggester } = props;
   const saved = useSavedPlaces(places);
   const { state, setState, ready } = useFragmentState<DeliveryViewState>(
     EMPTY_VIEW,
@@ -236,12 +240,19 @@ export function DeliveryWorkspace(props: Props) {
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} geocoder={geocoder} saved={saved.places}>
+            <PasteStops
+              disabled={!ready || draft.isFull}
+              onAdd={addPlaces}
+              geocoder={geocoder}
+              suggester={suggester}
+              saved={saved.places}
+            >
               <SavedPlaces
                 current={runPlaces}
                 saved={saved.places}
                 problem={saved.problem}
                 geocoder={geocoder}
+                suggester={suggester}
                 onSave={saved.save}
                 onRemove={saved.remove}
                 onClear={saved.clear}

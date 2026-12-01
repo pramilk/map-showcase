@@ -38,6 +38,30 @@ describe('geocode', () => {
     expect((await geocode(post('nonsense'))).status).toBe(400);
   });
 
+  it('asks Bing Maps instead when it has a key, for one match', async () => {
+    const found = {
+      resourceSets: [{ resources: [{ name: '1 Main St, Seattle', point: { coordinates: [47.6, -122.3] } }] }],
+    };
+    const bing = vi.fn(async (_url: string | URL | Request) => new Response(JSON.stringify(found)));
+    const response = await geocode(post({ address: '1 Main St' }), bing as typeof fetch, 'SECRET');
+    expect(((await response.json()) as { matches: unknown[] }).matches).toEqual([
+      { address: '1 Main St, Seattle', lat: 47.6, lon: -122.3 },
+    ]);
+    const asked = String(bing.mock.calls[0]?.[0]);
+    expect(asked).toContain('dev.virtualearth.net/REST/v1/Locations?');
+    expect(asked).toContain('maxResults=1');
+    const empty = async () => new Response(JSON.stringify({ resourceSets: [{ resources: [] }] }));
+    const none = await geocode(post({ address: 'zzz' }), empty as typeof fetch, 'SECRET');
+    expect(((await none.json()) as { matches: unknown[] }).matches).toEqual([]);
+  });
+
+  it('refuses another site, and a visitor over the limit', async () => {
+    const elsewhere = { 'sec-fetch-site': 'same-origin', origin: 'https://elsewhere.test' };
+    expect((await geocode(post({ address: 'x' }, elsewhere), send as typeof fetch, 'k')).status).toBe(403);
+    const limiter = { limit: vi.fn(async () => ({ success: false })) };
+    expect((await geocode(post({ address: 'x' }), send as typeof fetch, 'k', limiter)).status).toBe(429);
+  });
+
   it('says when the service fails', async () => {
     const down = async () => new Response('', { status: 500 });
     expect((await geocode(post({ address: 'x' }), down as typeof fetch)).status).toBe(502);

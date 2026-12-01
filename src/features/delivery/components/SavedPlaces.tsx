@@ -3,6 +3,7 @@ import { Dialog } from '../../../shared/components/Dialog';
 import { RemoveButton } from '../../../shared/components/RemoveButton';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import type { Suggester } from '../../../shared/geocode/Suggester';
 import type { NewPlace, SavedPlace } from '../../../shared/places/SavedPlace';
 import { formatPoint } from '../../../shared/url/formatPoint';
 import { PasteStops } from './PasteStops';
@@ -13,6 +14,7 @@ interface Props {
   saved: readonly SavedPlace[];
   problem: string | null;
   geocoder: Geocoder;
+  suggester?: Suggester | undefined;
   onSave: (places: readonly NewPlace[]) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -25,7 +27,7 @@ const LINK = 'min-h-10 cursor-pointer text-sm font-semibold text-accent underlin
 
 /** Places kept in this browser, in a window of their own: save this run's, or put saved ones into it. */
 export function SavedPlaces(props: Props) {
-  const { current, saved, problem, geocoder, onSave, onRemove, onClear, onAdd } = props;
+  const { current, saved, problem, geocoder, suggester, onSave, onRemove, onClear, onAdd } = props;
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
   return (
@@ -110,6 +112,7 @@ export function SavedPlaces(props: Props) {
         <PasteStops
           disabled={false}
           geocoder={geocoder}
+          suggester={suggester}
           label="Address or coordinates to save"
           action="Save place"
           onAdd={(places) => onSave(places.map(({ point, name }) => ({ point, name: name ?? formatPoint(point) })))}

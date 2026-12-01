@@ -49,7 +49,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     {
       question: 'Can I enter street addresses?',
       answer:
-        'Yes, US street addresses with city and state. They are looked up by the US Census Bureau, which may not know new or unusual addresses; click the map for those.',
+        'Yes. Start typing a street address or a place and matching suggestions appear, with your saved places first. Choosing one finds its position. If an address is not known, click the map for it.',
     },
     {
       question: 'What does priority do?',
@@ -63,7 +63,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     {
       question: 'Are my stops sent anywhere?',
       answer:
-        'Planning runs in your browser. Only an address you type is sent out, through this site to the US Census Bureau, to find it. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
+        'Planning runs in your browser. Only an address you type is sent out, through this site to Microsoft Bing Maps, to suggest and find it; saved places are matched in your browser. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
     },
   ],
 };

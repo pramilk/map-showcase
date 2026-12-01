@@ -15,6 +15,12 @@ const hasLetters = (text: string) => /\p{L}/u.test(text);
 const isPosition = (text: string) =>
   (!hasLetters(text) && /[.,;-]/.test(text)) || parseLatLon(text.split(/[,;\s]+/, 2).join(',')) !== null;
 
+/** Whether what is typed so far could be an address or a place: long enough, with letters, and not a position. */
+export const isAddressLike = (typed: string) => {
+  const query = typed.trim();
+  return query.length >= MIN_TYPED && hasLetters(query) && !isPosition(query);
+};
+
 /**
  * The saved places whose address or name has a word beginning with each word typed so far, in any order. Positions are
  * neither searched for nor offered.

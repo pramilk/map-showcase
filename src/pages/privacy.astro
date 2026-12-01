@@ -64,9 +64,11 @@ import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
         receives requests that show roughly which area a route is in.
       </li>
       <li>
-        <strong>US Census Bureau</strong> finds the position of a street address you type in the delivery route optimizer.
-        The address goes to this site and on to the Census Bureau; this site does not store or log it. Coordinates and map
-        clicks send nothing.
+        <strong>Microsoft Bing Maps</strong> suggests addresses as you type in the delivery route optimizer, and finds the
+        position of the one you choose. What you type goes to this site and on to Microsoft, a moment after you pause; this
+        site does not store or log it. Where Bing Maps is not available the <strong>US Census Bureau</strong> finds the
+        address instead, and no suggestions are made. Your saved places are matched in your browser and are not sent.
+        Coordinates and map clicks send nothing.
       </li>
       <li>
         <strong>Google Maps</strong> is contacted only if you choose to open a delivery run there. It then receives the stop

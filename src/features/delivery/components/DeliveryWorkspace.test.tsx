@@ -211,6 +211,46 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).not.toContain('MAIN');
   });
 
+  it('offers saved places, then suggested addresses, and looks up only the one chosen', async () => {
+    const search = vi.fn(async () => [{ address: 'BING NAME', lat: 47.6, lon: -122.3 }]);
+    const suggest = vi.fn(async () => [{ text: '1 Main St, Seattle, WA 98101' }, { text: '1 Main Ave, Tacoma, WA' }]);
+    render(
+      <DeliveryWorkspace router={router()} geocoder={{ search }} suggester={{ suggest }}>
+        heading
+      </DeliveryWorkspace>,
+    );
+    await type('47.6, -122.3\n47.61, -122.31, 1 Main Bakery');
+    fireEvent.click(screen.getByRole('button', { name: 'Save stop 1' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove stop 1' }));
+    fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: '1 main' } });
+    await settle();
+    expect(suggest).toHaveBeenCalledExactlyOnceWith('1 main', expect.anything());
+    expect(search).not.toHaveBeenCalled();
+    const saved = screen.getByRole('list', { name: 'From your saved places' });
+    expect(within(saved).getAllByRole('button')).toHaveLength(1);
+    const suggested = screen.getByRole('list', { name: 'Suggested addresses' });
+    fireEvent.click(within(suggested).getByRole('button', { name: '1 Main St, Seattle, WA 98101' }));
+    await settle();
+    expect(search).toHaveBeenCalledExactlyOnceWith('1 Main St, Seattle, WA 98101');
+    expect(screen.getByText('1 Main St, Seattle, WA 98101')).toBeTruthy();
+    expect(window.location.hash).toContain('47.60000,-122.30000');
+    expect(window.location.hash).not.toContain('Main');
+    expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('does not ask for suggestions for coordinates', async () => {
+    const suggest = vi.fn(async () => []);
+    render(
+      <DeliveryWorkspace router={router()} suggester={{ suggest }}>
+        heading
+      </DeliveryWorkspace>,
+    );
+    fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: '47.6, -122.3' } });
+    await settle();
+    expect(suggest).not.toHaveBeenCalled();
+  });
+
   it('adds a new place straight into the saved ones', async () => {
     render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
     await settle();

@@ -1,18 +1,30 @@
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
-import { matchSavedPlaces } from '../../../shared/places/matchSavedPlaces';
+import type { AddressSuggestion } from '../../../shared/geocode/geocodeApi';
+import type { Suggester } from '../../../shared/geocode/Suggester';
+import { isAddressLike, matchSavedPlaces } from '../../../shared/places/matchSavedPlaces';
 import type { SavedPlace } from '../../../shared/places/SavedPlace';
 import { lookUpPlaces } from '../domain/lookUpPlaces';
 import { type ListedPlace, parseStopList } from '../domain/parseStopList';
 
 const MAX_ROWS = 6;
+/** Saved places come first in the list, but only a couple, so that suggestions are not pushed out of sight. */
+const MAX_SAVED_WITH_SUGGESTIONS = 2;
+const MIN_SUGGEST = 3;
+/** Wait for a pause in typing before asking. */
+const SUGGEST_DELAY_MS = 250;
 /** Free address data places a house by estimate, which the driver needs to know. */
 const ESTIMATE = 'Address positions are estimated along the street and can be 100 m off. Drag the pin to the door.';
+
+const OPTION =
+  'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-tint focus-visible:bg-tint';
 
 interface Props {
   disabled: boolean;
   onAdd: (places: (ListedPlace & { priority?: boolean | undefined })[]) => void;
   geocoder: Geocoder;
+  /** Completes the address being typed, below any saved places. */
+  suggester?: Suggester | undefined;
   /** Saved places to offer while an address is typed. */
   saved?: readonly SavedPlace[];
   /** Names the box for those who cannot see it. */
@@ -28,30 +40,85 @@ interface Props {
  * map. Enter adds; Shift+Enter starts a new line.
  */
 export function PasteStops(props: Props) {
-  const { disabled, onAdd, geocoder, label = 'Type or paste places', action = 'Add', children, saved = [] } = props;
+  const { disabled, onAdd, geocoder, suggester, label = 'Type or paste places', action = 'Add', children } = props;
+  const { saved = [] } = props;
   const [text, setText] = useState('');
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
   const [searching, setSearching] = useState(false);
+  const [suggestions, setSuggestions] = useState<readonly AddressSuggestion[]>([]);
   const id = useId();
   const needsLookUp = parseStopList(text).unread.length > 0;
 
   // Offered for the line being typed, which is the last.
   const lines = text.split('\n');
-  const matches = disabled || searching ? [] : matchSavedPlaces(saved, lines.at(-1) ?? '');
+  const typed = lines.at(-1) ?? '';
+  const quiet = disabled || searching;
+  const found = quiet ? [] : matchSavedPlaces(saved, typed);
+  const matches = suggester ? found.slice(0, MAX_SAVED_WITH_SUGGESTIONS) : found;
+  const completions = quiet ? [] : suggestions;
+  const offeredCount = matches.length + completions.length;
   const box = useRef<HTMLTextAreaElement>(null);
-  const offered = useRef<HTMLUListElement>(null);
+  const offered = useRef<HTMLDivElement>(null);
+
+  // Ask for completions once typing pauses, and drop an answer that is overtaken by more typing.
+  useEffect(() => {
+    const wanted = suggester && !disabled && typed.trim().length >= MIN_SUGGEST && isAddressLike(typed);
+    if (!wanted) {
+      setSuggestions([]);
+      return;
+    }
+    const cancel = new AbortController();
+    const timer = setTimeout(() => {
+      suggester
+        .suggest(typed.trim(), cancel.signal)
+        .then((list) => cancel.signal.aborted || setSuggestions(list))
+        .catch(() => undefined);
+    }, SUGGEST_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      cancel.abort();
+    };
+  }, [suggester, disabled, typed]);
+
+  /** The text without the line just chosen, ready for the next. */
+  const withoutLast = () => {
+    const rest = lines.slice(0, -1);
+    return rest.length > 0 ? `${rest.join('\n')}\n` : '';
+  };
 
   const pick = ({ point, name, priority }: SavedPlace) => {
     onAdd([{ point, name, priority }]);
-    setText(lines.slice(0, -1).join('\n'));
+    setText(withoutLast());
+    setSuggestions([]);
     setMessage(null);
     box.current?.focus();
+  };
+
+  /** A suggestion has no position yet: it is looked up now that it is chosen. */
+  const pickSuggestion = async ({ text: chosen }: AddressSuggestion) => {
+    if (searching) return;
+    setSearching(true);
+    setMessage(null);
+    try {
+      const [best] = await geocoder.search(chosen);
+      if (best) {
+        onAdd([{ point: { lat: best.lat, lon: best.lon }, name: chosen }]);
+        setText(withoutLast());
+        setSuggestions([]);
+        setMessage({ text: ESTIMATE, problem: false });
+      } else setMessage({ text: 'That place could not be found. Click the map instead.', problem: true });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : String(error), problem: true });
+    } finally {
+      setSearching(false);
+      box.current?.focus();
+    }
   };
 
   /** The arrow keys move between the box and what is offered under it. */
   const move = (event: KeyboardEvent, from: number) => {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0 || matches.length === 0) return;
+    if (step === 0 || offeredCount === 0) return;
     event.preventDefault();
     const buttons = offered.current?.querySelectorAll('button');
     (from + step < 0 ? box.current : buttons?.[from + step])?.focus();
@@ -104,29 +171,65 @@ export function PasteStops(props: Props) {
         }}
         aria-describedby={`${id}-note`}
       />
-      {matches.length > 0 && (
-        <ul ref={offered} aria-label="From your saved places" className="rounded-xl border border-line bg-panel p-1">
-          {matches.map((place, index) => (
-            <li key={place.id}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-tint focus-visible:bg-tint"
-                onClick={() => pick(place)}
-                onKeyDown={(event) => move(event, index)}
-              >
-                <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4 shrink-0 text-accent" fill="currentColor">
-                  <path d="M5.5 3h9v14l-4.5-3.2L5.5 17z" />
-                </svg>
-                <span className="line-clamp-2 min-w-0 flex-1 break-words">{place.name}</span>
-                {place.priority && (
-                  <span className="text-priority" title="Priority">
-                    ⚑<span className="sr-only">Priority</span>
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {offeredCount > 0 && (
+        <div ref={offered} className="rounded-xl border border-line bg-panel p-1">
+          {matches.length > 0 && (
+            <ul aria-label="From your saved places">
+              {matches.map((place, index) => (
+                <li key={place.id}>
+                  <button
+                    type="button"
+                    className={OPTION}
+                    onClick={() => pick(place)}
+                    onKeyDown={(event) => move(event, index)}
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-accent"
+                      fill="currentColor"
+                    >
+                      <path d="M5.5 3h9v14l-4.5-3.2L5.5 17z" />
+                    </svg>
+                    <span className="line-clamp-2 min-w-0 flex-1 break-words">{place.name}</span>
+                    {place.priority && (
+                      <span className="text-priority" title="Priority">
+                        ⚑<span className="sr-only">Priority</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {completions.length > 0 && (
+            <ul aria-label="Suggested addresses" className={matches.length > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
+              {completions.map((suggestion, index) => (
+                <li key={suggestion.text}>
+                  <button
+                    type="button"
+                    className={OPTION}
+                    onClick={() => void pickSuggestion(suggestion)}
+                    onKeyDown={(event) => move(event, matches.length + index)}
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    >
+                      <path d="M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 1 0-11 0C4.5 12.8 10 18 10 18z" />
+                      <circle cx="10" cy="8.5" r="1.8" />
+                    </svg>
+                    <span className="line-clamp-2 min-w-0 flex-1 break-words">{suggestion.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       <div className="flex gap-2">
         <button
@@ -140,7 +243,7 @@ export function PasteStops(props: Props) {
         {children}
       </div>
       <p id={`${id}-note`} className={`text-xs ${message?.problem ? 'text-route' : 'text-muted'}`} aria-live="polite">
-        {message?.text ?? (needsLookUp ? 'Addresses are looked up by the US Census Bureau.' : '')}
+        {message?.text ?? (needsLookUp ? 'Addresses are looked up through this site by an address service.' : '')}
       </p>
     </div>
   );
