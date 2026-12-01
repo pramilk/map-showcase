@@ -61,7 +61,7 @@ export function BasemapPicker({ value, onChange }: Props) {
                   if (isBasemapId(id)) onChange(id);
                 }}
               />
-              <span className="rounded outline-[#1558d6] outline-offset-1 peer-checked:outline-2">
+              <span className="rounded outline-accent outline-offset-1 peer-checked:outline-2">
                 <BasemapSwatch id={id as BasemapId} />
               </span>
               <span className="peer-focus-visible:underline">{basemap.label}</span>

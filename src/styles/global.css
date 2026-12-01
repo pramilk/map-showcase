@@ -3,8 +3,8 @@
 @import "@fontsource-variable/space-grotesk";
 
 /*
- * One brand across the site: deep green ink, and a survey orange for what is drawn on a map.
- * Data pages swap the same tokens for a dark set with data-theme="data".
+ * One brand across the site: deep green ink, and a survey orange for what is drawn on a map. The page follows the
+ * device's light or dark setting unless the visitor picked one (data-scheme). Data pages are always dark.
  */
 :root {
   --bg: #f4f6f4;
@@ -16,22 +16,39 @@
   --on-accent: #ffffff;
   --route: #c2490f;
   --tint: #eef3f0;
+  color-scheme: light;
 }
 
 [data-theme="tool"] {
   --bg: #ffffff;
 }
 
-[data-theme="data"] {
-  --bg: #0e141b;
-  --panel: #141d27;
-  --text: #e6edf3;
-  --muted: #b4c2cf;
-  --line: #263442;
-  --accent: #ffb547;
-  --on-accent: #0e141b;
-  --route: #ffb547;
-  --tint: #1c2936;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-scheme="light"]) {
+    --bg: #0f1613;
+    --panel: #17201c;
+    --text: #e7efea;
+    --muted: #a8b9b0;
+    --line: #2a3732;
+    --accent: #5cc2a0;
+    --on-accent: #0d1a15;
+    --route: #f29a5c;
+    --tint: #212c27;
+    color-scheme: dark;
+  }
+}
+
+:root[data-scheme="dark"],
+:root[data-theme="data"] {
+  --bg: #0f1613;
+  --panel: #17201c;
+  --text: #e7efea;
+  --muted: #a8b9b0;
+  --line: #2a3732;
+  --accent: #5cc2a0;
+  --on-accent: #0d1a15;
+  --route: #f29a5c;
+  --tint: #212c27;
   color-scheme: dark;
 }
 

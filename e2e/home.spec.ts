@@ -14,6 +14,37 @@ test('home page lists demos, links to the live one and loads no map', async ({ p
   await expect(page).toHaveURL(/distance-bearing-calculator/);
 });
 
+test('switches theme and remembers it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await background();
+
+  await page.getByTitle('Dark theme').click();
+  expect(await background()).not.toBe(light);
+  await page.goto('/about/');
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark');
+  await expect(page.getByRole('radio', { name: 'dark theme' })).toBeChecked();
+
+  await page.getByTitle('System theme').click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-scheme', /./);
+});
+
+test('follows a dark device setting', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const color = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(color).toBe('rgb(15, 22, 19)');
+});
+
+test('the header leads to about, privacy and support', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('header');
+  await expect(header.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about/');
+  await expect(header.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy/');
+  await expect(header.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute('href', /buymeacoffee/);
+});
+
 test('publishes robots.txt and a sitemap', async ({ request }) => {
   expect(await (await request.get('/robots.txt')).text()).toContain('sitemap-index.xml');
   expect((await request.get('/sitemap-index.xml')).ok()).toBe(true);
