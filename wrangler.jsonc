@@ -2,8 +2,12 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "map-showcase",
   "compatibility_date": "2026-11-01",
+  // Adds the visitor's approximate position to pages (src/worker/index.ts). Built files skip it.
+  "main": "./src/worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/_astro/*", "!/geo/*", "!/favicon.svg"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   }

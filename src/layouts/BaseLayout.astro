@@ -1,6 +1,7 @@
 ---
 import SiteFooter from '../shared/components/SiteFooter.astro';
 import SiteHeader from '../shared/components/SiteHeader.astro';
+import { INITIAL_VIEW_META } from '../shared/map/initialView';
 import '../styles/global.css';
 
 interface Props {
@@ -22,6 +23,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name={INITIAL_VIEW_META} content="" />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
