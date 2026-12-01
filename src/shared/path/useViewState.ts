@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_VIEW_STATE, decodeViewState, encodeViewState, type ViewState } from '../domain/viewState';
+import { DEFAULT_VIEW_STATE, decodeViewState, encodeViewState, type ViewState } from './viewState';
 
 const ADDRESS_DELAY_MS = 150;
 

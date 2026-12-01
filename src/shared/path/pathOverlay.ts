@@ -1,11 +1,11 @@
 import type { Feature } from 'geojson';
-import { interpolateGreatCircle } from '../../../shared/geo/geodesy';
-import type { LatLon } from '../../../shared/geo/LatLon';
-import type { MapOverlay } from '../../../shared/map/MapSurface';
-import type { DistanceRoute } from '../domain/DistanceRoute';
+import { interpolateGreatCircle } from '../geo/geodesy';
+import type { LatLon } from '../geo/LatLon';
+import type { MapOverlay } from '../map/MapSurface';
+import type { GeoPath } from './GeoPath';
 
 /** The layer whose features are dragged to move a point. */
-export const ROUTE_HANDLE_LAYER_ID = 'distance-route-handle';
+export const PATH_HANDLE_LAYER_ID = 'path-handle';
 const SEGMENTS_PER_LEG = 64;
 /** The survey orange of the --route token; map paint cannot read CSS variables. */
 const COLOR = '#c2490f';
@@ -20,7 +20,7 @@ function unwrapped(points: readonly LatLon[]): [number, number][] {
   });
 }
 
-export function routeOverlay(route: DistanceRoute): MapOverlay {
+export function pathOverlay(route: GeoPath): MapOverlay {
   const lines: Feature[] = route.legs.map((leg) => ({
     type: 'Feature',
     properties: {},
@@ -35,25 +35,25 @@ export function routeOverlay(route: DistanceRoute): MapOverlay {
     geometry: { type: 'Point', coordinates: [lon, lat] },
   }));
   return {
-    id: 'distance-route',
+    id: 'path',
     data: { type: 'FeatureCollection', features: [...lines, ...points] },
     layers: [
       {
-        id: 'distance-route-casing',
+        id: 'path-casing',
         type: 'line',
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 },
       },
       {
-        id: 'distance-route-line',
+        id: 'path-line',
         type: 'line',
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': COLOR, 'line-width': 3.5 },
       },
       {
-        id: 'distance-route-points',
+        id: 'path-points',
         type: 'circle',
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
@@ -65,7 +65,7 @@ export function routeOverlay(route: DistanceRoute): MapOverlay {
       },
       {
         // Unseen, and larger than the dot, so it is easy to grab with a finger.
-        id: ROUTE_HANDLE_LAYER_ID,
+        id: PATH_HANDLE_LAYER_ID,
         type: 'circle',
         filter: ['==', ['geometry-type'], 'Point'],
         paint: { 'circle-radius': 18, 'circle-opacity': 0 },

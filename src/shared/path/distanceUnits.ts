@@ -1,4 +1,4 @@
-import { compassPoint } from '../../../shared/geo/angles';
+import { compassPoint } from '../geo/angles';
 
 export const DISTANCE_UNITS = {
   mi: { label: 'Miles', metres: 1609.344, scale: 'imperial' },

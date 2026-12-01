@@ -1,0 +1,15 @@
+---
+import { ELEVATION_PAGE } from '../content/elevation';
+import { ElevationWorkspace } from '../features/elevation/components/ElevationWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('elevation-profile');
+---
+
+<ToolPageLayout demo={demo} page={ELEVATION_PAGE}>
+  <ElevationWorkspace client:idle>
+    <ToolHeading title={demo.title} intro={ELEVATION_PAGE.intro} />
+  </ElevationWorkspace>
+</ToolPageLayout>

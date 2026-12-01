@@ -1,5 +1,5 @@
-import { sphericalBearing, sphericalDistance, vincentyInverse } from '../../../shared/geo/geodesy';
-import type { LatLon } from '../../../shared/geo/LatLon';
+import { sphericalBearing, sphericalDistance, vincentyInverse } from '../geo/geodesy';
+import type { LatLon } from '../geo/LatLon';
 
 export interface RouteLeg {
   from: LatLon;
@@ -10,7 +10,7 @@ export interface RouteLeg {
 }
 
 /** An ordered, immutable list of points and the geodesic legs between them. */
-export class DistanceRoute {
+export class GeoPath {
   static readonly MAX_POINTS = 50;
 
   readonly points: readonly LatLon[];
@@ -18,29 +18,29 @@ export class DistanceRoute {
   readonly totalMetres: number;
 
   constructor(points: readonly LatLon[] = []) {
-    this.points = points.slice(0, DistanceRoute.MAX_POINTS);
+    this.points = points.slice(0, GeoPath.MAX_POINTS);
     this.legs = this.points.flatMap((to, index) => {
       const from = this.points[index - 1];
-      return from ? [DistanceRoute.#leg(from, to)] : [];
+      return from ? [GeoPath.#leg(from, to)] : [];
     });
     this.totalMetres = this.legs.reduce((sum, leg) => sum + leg.metres, 0);
   }
 
   get isFull(): boolean {
-    return this.points.length >= DistanceRoute.MAX_POINTS;
+    return this.points.length >= GeoPath.MAX_POINTS;
   }
 
-  add(point: LatLon): DistanceRoute {
-    return this.isFull ? this : new DistanceRoute([...this.points, point]);
+  add(point: LatLon): GeoPath {
+    return this.isFull ? this : new GeoPath([...this.points, point]);
   }
 
-  moveTo(index: number, point: LatLon): DistanceRoute {
+  moveTo(index: number, point: LatLon): GeoPath {
     if (!this.points[index]) return this;
-    return new DistanceRoute(this.points.map((existing, i) => (i === index ? point : existing)));
+    return new GeoPath(this.points.map((existing, i) => (i === index ? point : existing)));
   }
 
-  removeAt(index: number): DistanceRoute {
-    return new DistanceRoute(this.points.filter((_, i) => i !== index));
+  removeAt(index: number): GeoPath {
+    return new GeoPath(this.points.filter((_, i) => i !== index));
   }
 
   static #leg(from: LatLon, to: LatLon): RouteLeg {

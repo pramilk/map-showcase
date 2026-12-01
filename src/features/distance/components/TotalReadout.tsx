@@ -1,4 +1,4 @@
-import { type DistanceUnit, formatDistance } from '../domain/distanceUnits';
+import { type DistanceUnit, formatDistance } from '../../../shared/path/distanceUnits';
 
 interface Props {
   metres: number;

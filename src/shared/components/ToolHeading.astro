@@ -1,0 +1,17 @@
+---
+// The heading of a tool panel, rendered as static HTML inside the interactive workspace.
+interface Props {
+  title: string;
+  intro: string;
+}
+
+const { title, intro } = Astro.props;
+---
+
+<div>
+  <h1 class="font-display text-[1.35rem] leading-tight font-bold tracking-tight">{title}</h1>
+  <p class="mt-2 text-sm leading-relaxed text-muted">
+    {intro}{' '}
+    <a class="font-medium whitespace-nowrap text-accent underline underline-offset-2" href="#how-to-use">How it works</a>
+  </p>
+</div>

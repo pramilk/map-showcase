@@ -50,6 +50,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'elevation-profile',
+    section: 'tools',
+    title: 'Elevation profile',
+    summary: 'The height of a place, or the climb along a path.',
+    thumbnail: 'M10 100L55 70L90 85L140 25L175 65L205 50L250 95',
+    color: '#c2490f',
+    status: 'live',
+  },
+  {
     slug: 'geojson-viewer',
     section: 'tools',
     title: 'GeoJSON viewer',

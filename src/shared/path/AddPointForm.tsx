@@ -1,6 +1,6 @@
 import { type SubmitEvent, useState } from 'react';
-import type { LatLon } from '../../../shared/geo/LatLon';
-import { parseLatLon } from '../../../shared/geo/parseLatLon';
+import type { LatLon } from '../geo/LatLon';
+import { parseLatLon } from '../geo/parseLatLon';
 
 interface Props {
   disabled: boolean;

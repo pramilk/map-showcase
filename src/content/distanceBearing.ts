@@ -1,6 +1,6 @@
-import type { FaqEntry } from '../shared/site/FaqEntry';
+import type { ToolPageText } from '../shared/site/ToolPageText';
 
-export const DISTANCE_PAGE = {
+export const DISTANCE_PAGE: ToolPageText = {
   title: 'Distance and bearing calculator on a map | MapShowcase',
   description:
     'Click points on a street map to measure the distance and compass bearing between them. Distances follow the shortest path over the Earth.',
@@ -14,20 +14,19 @@ export const DISTANCE_PAGE = {
   ],
   method:
     'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead.',
-} as const;
-
-export const DISTANCE_FAQ: readonly FaqEntry[] = [
-  {
-    question: 'Is this the driving distance?',
-    answer: 'No. It is the straight path over the Earth’s surface. Roads are almost always longer.',
-  },
-  {
-    question: 'Why does a long line look curved?',
-    answer: 'The shortest path on a globe is a great circle, which appears curved on a flat Web Mercator map.',
-  },
-  {
-    question: 'Are my points sent anywhere?',
-    answer:
-      'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
-  },
-];
+  faq: [
+    {
+      question: 'Is this the driving distance?',
+      answer: 'No. It is the straight path over the Earth’s surface. Roads are almost always longer.',
+    },
+    {
+      question: 'Why does a long line look curved?',
+      answer: 'The shortest path on a globe is a great circle, which appears curved on a flat Web Mercator map.',
+    },
+    {
+      question: 'Are my points sent anywhere?',
+      answer:
+        'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
+    },
+  ],
+};

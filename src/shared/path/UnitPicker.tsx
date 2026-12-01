@@ -1,4 +1,4 @@
-import { DISTANCE_UNITS, type DistanceUnit, isDistanceUnit } from '../domain/distanceUnits';
+import { DISTANCE_UNITS, type DistanceUnit, isDistanceUnit } from './distanceUnits';
 
 interface Props {
   value: DistanceUnit;
@@ -8,7 +8,7 @@ interface Props {
 /** A segmented switch: three short choices are quicker to see than a drop-down. */
 export function UnitPicker({ value, onChange }: Props) {
   return (
-    <fieldset className="flex rounded-lg bg-tint p-0.5">
+    <fieldset className="flex self-start rounded-lg bg-tint p-0.5">
       <legend className="sr-only">Units</legend>
       {Object.entries(DISTANCE_UNITS).map(([id, unit]) => (
         <label

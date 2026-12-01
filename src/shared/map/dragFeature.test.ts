@@ -39,14 +39,14 @@ describe('dragFeature', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
-  it('ignores features without an index, shows a grab cursor and detaches', () => {
+  it('ignores features without an index, shows a move cursor and detaches', () => {
     const { map, listeners, canvas } = fakeMap();
     const detach = dragFeature(map, 'layer', vi.fn());
     listeners.get('mousedown')?.(press(undefined));
     expect(listeners.has('mousemove')).toBe(false);
 
     listeners.get('mouseenter')?.();
-    expect(canvas.style.cursor).toBe('grab');
+    expect(canvas.style.cursor).toBe('move');
     listeners.get('mouseleave')?.();
     expect(canvas.style.cursor).toBe('');
 

@@ -1,12 +1,12 @@
 import type { LineString } from 'geojson';
 import { describe, expect, it } from 'vitest';
-import { DistanceRoute } from '../domain/DistanceRoute';
-import { routeOverlay } from './routeOverlay';
+import { GeoPath } from './GeoPath';
+import { pathOverlay } from './pathOverlay';
 
-describe('routeOverlay', () => {
+describe('pathOverlay', () => {
   it('has one line per leg and one point per stop', () => {
-    const overlay = routeOverlay(
-      new DistanceRoute([
+    const overlay = pathOverlay(
+      new GeoPath([
         { lat: 0, lon: 0 },
         { lat: 1, lon: 1 },
       ]),
@@ -15,8 +15,8 @@ describe('routeOverlay', () => {
   });
 
   it('keeps a leg over the antimeridian continuous', () => {
-    const overlay = routeOverlay(
-      new DistanceRoute([
+    const overlay = pathOverlay(
+      new GeoPath([
         { lat: 0, lon: 170 },
         { lat: 0, lon: -170 },
       ]),

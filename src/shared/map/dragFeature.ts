@@ -52,7 +52,8 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
   };
 
   const hover = () => {
-    if (!stopDrag) canvas.style.cursor = 'grab';
+    // Not "grab": the map itself already shows that everywhere.
+    if (!stopDrag) canvas.style.cursor = 'move';
   };
   const leave = () => {
     if (!stopDrag) canvas.style.cursor = '';

@@ -1,0 +1,49 @@
+---
+// A tool page: the workspace (the default slot), then instructions, method and FAQ as static HTML for readers and
+// search engines.
+import Faq from '../shared/components/Faq.astro';
+import type { Demo } from '../shared/site/demos';
+import type { ToolPageText } from '../shared/site/ToolPageText';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  demo: Demo;
+  page: ToolPageText;
+}
+
+const { demo, page } = Astro.props;
+const url = new URL(`/${demo.slug}/`, Astro.site).href;
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: demo.title,
+    url,
+    description: page.description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: page.faq.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  },
+];
+---
+
+<BaseLayout theme="tool" title={page.title} description={page.description} structuredData={structuredData}>
+  <slot />
+  <article class="mx-auto max-w-3xl px-5 py-14 leading-relaxed [&_h2]:font-display [&_h2]:tracking-tight">
+    <h2 id="how-to-use" class="text-2xl font-bold">How to use it</h2>
+    <ol class="mt-3 list-decimal space-y-2 pl-5">
+      {page.steps.map((step) => <li>{step}</li>)}
+    </ol>
+    <h2 class="mt-10 text-2xl font-bold">How it works</h2>
+    <p class="mt-3 text-muted">{page.method}</p>
+    <Faq entries={page.faq} />
+  </article>
+</BaseLayout>

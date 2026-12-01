@@ -1,20 +1,20 @@
-import { parseLatLon } from '../../../shared/geo/parseLatLon';
-import { type BasemapId, DEFAULT_BASEMAP, isBasemapId } from '../../../shared/map/basemaps';
-import { formatCamera, parseCamera } from '../../../shared/map/cameraParam';
-import type { MapCamera } from '../../../shared/map/MapCamera';
-import { DistanceRoute } from './DistanceRoute';
+import { parseLatLon } from '../geo/parseLatLon';
+import { type BasemapId, DEFAULT_BASEMAP, isBasemapId } from '../map/basemaps';
+import { formatCamera, parseCamera } from '../map/cameraParam';
+import type { MapCamera } from '../map/MapCamera';
+import { GeoPath } from './GeoPath';
 import { DEFAULT_UNIT, type DistanceUnit, isDistanceUnit } from './distanceUnits';
 
 /** Everything needed to show the page again exactly as it is. */
 export interface ViewState {
-  route: DistanceRoute;
+  route: GeoPath;
   unit: DistanceUnit;
   basemap: BasemapId;
   camera: MapCamera | null;
 }
 
 export const DEFAULT_VIEW_STATE: ViewState = {
-  route: new DistanceRoute(),
+  route: new GeoPath(),
   unit: DEFAULT_UNIT,
   basemap: DEFAULT_BASEMAP,
   camera: null,
@@ -29,7 +29,7 @@ export function decodeViewState(fragment: string): ViewState {
   const unit = params.get('u');
   const basemap = params.get('base');
   return {
-    route: new DistanceRoute(points),
+    route: new GeoPath(points),
     unit: isDistanceUnit(unit) ? unit : DEFAULT_UNIT,
     basemap: isBasemapId(basemap) ? basemap : DEFAULT_BASEMAP,
     camera: parseCamera(params.get('map')),

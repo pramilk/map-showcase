@@ -1,8 +1,8 @@
-import type { DistanceRoute } from '../domain/DistanceRoute';
-import { type DistanceUnit, formatBearing, formatDistance } from '../domain/distanceUnits';
+import type { GeoPath } from './GeoPath';
+import { type DistanceUnit, formatBearing, formatDistance } from './distanceUnits';
 
 interface Props {
-  route: DistanceRoute;
+  route: GeoPath;
   unit: DistanceUnit;
   onRemove: (index: number) => void;
 }

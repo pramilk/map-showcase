@@ -1,51 +1,15 @@
 ---
-import { DISTANCE_FAQ, DISTANCE_PAGE } from '../content/distanceBearing';
+import { DISTANCE_PAGE } from '../content/distanceBearing';
 import { DistanceWorkspace } from '../features/distance/components/DistanceWorkspace';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import Faq from '../shared/components/Faq.astro';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
 import { demoBySlug } from '../shared/site/demos';
 
 const demo = demoBySlug('distance-bearing-calculator');
-const url = new URL(`/${demo.slug}/`, Astro.site).href;
-const structuredData = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: demo.title,
-    url,
-    description: DISTANCE_PAGE.description,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any',
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: DISTANCE_FAQ.map(({ question, answer }) => ({
-      '@type': 'Question',
-      name: question,
-      acceptedAnswer: { '@type': 'Answer', text: answer },
-    })),
-  },
-];
 ---
 
-<BaseLayout theme="tool" title={DISTANCE_PAGE.title} description={DISTANCE_PAGE.description} structuredData={structuredData}>
+<ToolPageLayout demo={demo} page={DISTANCE_PAGE}>
   <DistanceWorkspace client:idle>
-    <div>
-      <h1 class="font-display text-[1.35rem] leading-tight font-bold tracking-tight">{demo.title}</h1>
-      <p class="mt-2 text-sm leading-relaxed text-muted">
-        {DISTANCE_PAGE.intro}{' '}
-        <a class="font-medium whitespace-nowrap text-accent underline underline-offset-2" href="#how-to-use">How it works</a>
-      </p>
-    </div>
+    <ToolHeading title={demo.title} intro={DISTANCE_PAGE.intro} />
   </DistanceWorkspace>
-  <article class="mx-auto max-w-3xl px-5 py-14 leading-relaxed [&_h2]:font-display [&_h2]:tracking-tight">
-    <h2 id="how-to-use" class="text-2xl font-bold">How to use it</h2>
-    <ol class="mt-3 list-decimal space-y-2 pl-5">
-      {DISTANCE_PAGE.steps.map((step) => <li>{step}</li>)}
-    </ol>
-    <h2 class="mt-10 text-2xl font-bold">How it works</h2>
-    <p class="mt-3 text-muted">{DISTANCE_PAGE.method}</p>
-    <Faq entries={DISTANCE_FAQ} />
-  </article>
-</BaseLayout>
+</ToolPageLayout>
