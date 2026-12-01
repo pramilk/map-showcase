@@ -1,33 +1,38 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { DeliveryDraft } from '../domain/DeliveryDraft';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
 import { drivenPoints, googleMapsParts, stopListText, WAYPOINTS_DESKTOP, WAYPOINTS_PHONE } from '../domain/shareRoute';
 
-const ITEM =
-  'flex min-h-12 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1 text-[0.7rem] leading-none font-semibold text-muted transition-colors hover:bg-panel hover:text-ink';
+const ROW = 'flex items-center gap-3 rounded-xl border border-line px-3 py-2.5';
+const ACTION =
+  'flex min-h-10 min-w-16 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors';
+const PRIMARY = `${ACTION} bg-accent text-on-accent`;
+const SECONDARY = `${ACTION} border border-line hover:bg-tint`;
 /** How long a notice stays. */
 const NOTICE_MS = 2500;
 
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg
-    viewBox="0 0 20 20"
-    aria-hidden="true"
-    className="size-4.5"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    {children}
+const ShareIcon = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.7">
+    <path d="M10 12.5V3m0 0L6.5 6.5M10 3l3.5 3.5M5 10.5V16h10v-5.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-/** Ways to take the run elsewhere, in one row: Google Maps (open or send), this plan's link, the list as text. */
+/** One thing that can be shared: what it is, and what can be done with it. */
+const Option = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => (
+  <li className={ROW}>
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-sm font-semibold">{title}</span>
+      <span className="text-xs text-muted">{note}</span>
+    </span>
+    {children}
+  </li>
+);
+
+/** One button that opens every way of taking the run elsewhere. */
 export function SharePlan({ draft, plan }: { draft: DeliveryDraft; plan: DeliveryPlan }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState('');
   const [phone, setPhone] = useState(false);
-  const [chosen, setChosen] = useState(0);
   useEffect(() => setPhone(window.matchMedia?.('(pointer: coarse)').matches ?? false), []);
   useEffect(() => {
     if (!notice) return;
@@ -36,8 +41,7 @@ export function SharePlan({ draft, plan }: { draft: DeliveryDraft; plan: Deliver
   }, [notice]);
 
   const parts = googleMapsParts(drivenPoints(draft, plan), phone ? WAYPOINTS_PHONE : WAYPOINTS_DESKTOP);
-  const part = parts[chosen] ?? parts[0];
-  if (!part) return null;
+  if (parts.length === 0) return null;
 
   const copy = async (text: string, done: string) => {
     try {
@@ -52,76 +56,92 @@ export function SharePlan({ draft, plan }: { draft: DeliveryDraft; plan: Deliver
     if (navigator.share) await navigator.share({ title, url }).catch(() => {});
     else await copy(url, copied);
   };
-  const place = (visit: number) => (visit === 0 || visit > plan.visits.length ? 'start' : `${visit}`);
+  const place = (visit: number) => (visit === 0 || visit > plan.visits.length ? 'start' : `stop ${visit}`);
 
   return (
-    <section aria-label="Share" className="flex flex-col gap-1">
-      {parts.length > 1 && (
-        <fieldset className="flex flex-wrap items-center gap-1 text-xs">
-          <legend className="sr-only">Google Maps takes the run in parts</legend>
-          <span className="mr-1 text-muted">Maps part:</span>
-          {parts.map((each, index) => (
-            <label
-              key={each.url}
-              className="flex min-h-8 cursor-pointer items-center rounded-md px-2 font-semibold tabular-nums has-checked:bg-tint has-focus-visible:outline-2 has-focus-visible:outline-accent"
-            >
-              <input
-                type="radio"
-                name="maps-part"
-                className="sr-only"
-                checked={each === part}
-                onChange={() => setChosen(index)}
-              />
-              {place(each.from)}–{place(each.to)}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <div className="flex gap-0.5 rounded-xl bg-tint p-1">
-        <a className={ITEM} href={part.url} target="_blank" rel="noopener noreferrer" aria-label="Open in Google Maps">
-          <Icon>
-            <path d="M10 18s5.5-5 5.5-9.5a5.500 5.5 0 0 0-11 0C4.500 13 10 18 10 18z" />
-            <circle cx="10" cy="8.5" r="1.8" />
-          </Icon>
-          Open Maps
-        </a>
-        <button
-          type="button"
-          className={ITEM}
-          aria-label="Send Google Maps link"
-          onClick={() => send('Delivery route in Google Maps', part.url, 'Google Maps link copied.')}
-        >
-          <Icon>
-            <path d="M17.500 2.5 9 11M17.500 2.5 12 17.500l-3-6.500-6.500-3z" />
-          </Icon>
-          Send Maps
-        </button>
-        <button
-          type="button"
-          className={ITEM}
-          aria-label="Share plan link"
-          onClick={() => send('Delivery route', window.location.href, 'Plan link copied. It holds no names.')}
-        >
-          <Icon>
-            <path d="M8.500 11.5a3.200 3.2 0 0 0 4.600 0l2.700-2.700a3.200 3.2 0 0 0-4.600-4.600l-1 1M11.500 8.5a3.200 3.2 0 0 0-4.6 0l-2.7 2.7a3.200 3.2 0 0 0 4.6 4.6l1-1" />
-          </Icon>
-          Plan link
-        </button>
-        <button
-          type="button"
-          className={ITEM}
-          aria-label="Copy stop list"
-          onClick={() => copy(stopListText(draft, plan), 'Stop list copied.')}
-        >
-          <Icon>
-            <path d="M7.500 5h9M7.500 10h9M7.500 15h9M3.500 5h.01M3.500 10h.01M3.500 15h.01" />
-          </Icon>
-          Stop list
-        </button>
-      </div>
-      <p role="status" className="text-[0.7rem] text-muted">
-        {notice || 'Maps links give Google the stop positions.'}
-      </p>
-    </section>
+    <>
+      <button
+        type="button"
+        className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold transition-colors hover:bg-tint"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <ShareIcon />
+        Share route
+      </button>
+      {/* A click on the dimmed page around the box closes it; Escape does so natively. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard way out is Escape */}
+      <dialog
+        ref={dialog}
+        aria-labelledby="share-title"
+        className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/45"
+        onClick={(event) => event.target === dialog.current && dialog.current?.close()}
+      >
+        <div className="flex flex-col gap-3 p-4">
+          <div className="flex items-center justify-between">
+            <h2 id="share-title" className="font-display text-lg font-bold tracking-tight">
+              Share route
+            </h2>
+            <button type="button" className={SECONDARY} onClick={() => dialog.current?.close()}>
+              Close
+            </button>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {parts.map((part, index) => (
+              <Option
+                key={part.url}
+                title={parts.length > 1 ? `Google Maps, part ${index + 1}` : 'Google Maps'}
+                note={
+                  parts.length > 1
+                    ? `From ${place(part.from)} to ${place(part.to)}`
+                    : 'Driving directions in this order'
+                }
+              >
+                <a
+                  className={PRIMARY}
+                  href={part.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open part ${index + 1} in Google Maps`}
+                >
+                  Open
+                </a>
+                <button
+                  type="button"
+                  className={SECONDARY}
+                  aria-label={`Send Google Maps link, part ${index + 1}`}
+                  onClick={() => send('Delivery route in Google Maps', part.url, 'Google Maps link copied.')}
+                >
+                  Send
+                </button>
+              </Option>
+            ))}
+            <Option title="This plan" note="Positions and options, no names">
+              <button
+                type="button"
+                className={SECONDARY}
+                aria-label="Send plan link"
+                onClick={() => send('Delivery route', window.location.href, 'Plan link copied.')}
+              >
+                Send
+              </button>
+            </Option>
+            <Option title="Stop list" note="Times, names and positions as text">
+              <button
+                type="button"
+                className={SECONDARY}
+                aria-label="Copy stop list"
+                onClick={() => copy(stopListText(draft, plan), 'Stop list copied.')}
+              >
+                Copy
+              </button>
+            </Option>
+          </ul>
+          <p role="status" className="min-h-4 text-xs text-muted">
+            {notice || 'Google Maps links give Google the stop positions, and it may choose other roads.'}
+          </p>
+        </div>
+      </dialog>
+    </>
   );
 }
