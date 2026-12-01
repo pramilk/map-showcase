@@ -37,9 +37,10 @@ describe('ReachWorkspace', () => {
     expect(areas).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Pike Place/ }));
     await settle();
-    expect(screen.getByText('1.00 sq mi')).toBeTruthy();
+    expect(screen.getAllByText('1.00 sq mi')).toHaveLength(3);
     fireEvent.change(screen.getByLabelText('Travel time in minutes'), { target: { value: '25' } });
-    fireEvent.click(screen.getByRole('checkbox', { name: /Drive/ }));
+    // All three start ticked.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bike/ }));
     await settle();
     expect(areas.mock.lastCall?.[0]).toMatchObject({ minutes: 25, modes: ['walk', 'drive'] });
     expect(window.location.hash).toContain('t=25&by=walk,drive');

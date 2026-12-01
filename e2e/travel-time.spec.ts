@@ -13,7 +13,7 @@ test('chooses a start, time and ways of travelling, and keeps them in the addres
 
   await page.getByRole('button', { name: /Pike Place/ }).click();
   await page.getByLabel('Travel time in minutes').fill('20');
-  await page.getByRole('checkbox', { name: /Bike/ }).check();
+  await page.getByRole('checkbox', { name: /Drive/ }).uncheck();
   await expect(page).toHaveURL(/#from=47\.60970,-122\.34220&t=20&by=walk,bike&base=none/);
   await expect(page.getByRole('alert')).toContainText('could not be calculated');
   expect(errors).toEqual([]);

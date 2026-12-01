@@ -17,7 +17,8 @@ export interface ReachViewState extends MapViewState {
 export const EMPTY_REACH: ReachViewState = {
   origin: null,
   minutes: DEFAULT_MINUTES,
-  modes: ['walk'],
+  // All of them, so the areas can be compared at once.
+  modes: REACH_MODES,
   unit: DEFAULT_UNIT,
   basemap: 'bright',
   camera: null,
