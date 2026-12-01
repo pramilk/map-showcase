@@ -3,7 +3,7 @@ import type { LatLon } from '../geo/LatLon';
 import { corridorTiles } from './corridorTiles';
 import { OneToManySearch } from './OneToManySearch';
 import { RouteError } from './RouteError';
-import { boundsAround } from './SearchBounds';
+import { boundsAround, DETOUR_MARGIN_M } from './SearchBounds';
 import { type RoadPoint, snapToRoad } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
 import { tracePath } from './tracePath';
@@ -36,14 +36,18 @@ export class RoutePlanner {
     }
     for (const [x, y] of corridorTiles(from, to)) this.#tiles.prefetch?.(x, y);
     const [start, end] = await Promise.all([this.#snap(from, mode), this.#snap(to, mode)]);
-    const outcome = await this.#search.run(start, [end], {
-      profile,
-      toward: end,
-      maxSeconds: MAX_SECONDS,
-      bounds: boundsAround([from, to]),
-      paths: true,
-      ...(signal && { signal }),
-    });
+    const search = (margin?: number) =>
+      this.#search.run(start, [end], {
+        profile,
+        toward: end,
+        maxSeconds: MAX_SECONDS,
+        bounds: boundsAround([from, to], margin),
+        paths: true,
+        ...(signal && { signal }),
+      });
+    let outcome = await search();
+    // No road in the usual box may only mean the way round is long, as around a sound: look again, wider.
+    if (!outcome.travel[0]) outcome = await search(DETOUR_MARGIN_M);
     const [travel] = outcome.travel;
     if (!travel || !outcome.arrivals) throw new RouteError('There is no way between two of the points.');
     const road = await tracePath(outcome.arrivals, end.node, this.#tiles);

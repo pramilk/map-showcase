@@ -101,6 +101,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Anything that can be pressed shows a pointing hand, as links do (Tailwind's reset leaves buttons with an arrow). */
+@layer base {
+  button:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)) {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

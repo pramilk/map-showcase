@@ -72,6 +72,16 @@ const STATES: Record<string, string> = {
   Wyoming: 'WY',
 };
 
+/** The country at the end of an address, which is not wanted: every address here is in the United States. */
+const COUNTRY = /,\s*(United States( of America)?|USA|US)\s*$/i;
+
+/** The four digits after a zip code's dash, which a street address does not need. */
+const ZIP_EXTENSION = /\b(\d{5})-\d{4}\b/g;
+
+/** An address as shown: without the country or the zip extension, and with the state as two letters. */
+export const tidyAddress = (address: string) =>
+  abbreviateState(address.replace(COUNTRY, '').replace(ZIP_EXTENSION, '$1').trim());
+
 /**
  * Writes a US state at the end of an address as its two letters. Only the last part is looked at, so that a city or a
  * street named like a state is left alone.
@@ -94,7 +104,7 @@ export function parseSuggestions(answer: unknown): AddressSuggestion[] {
     const { __type, name, address } = (value ?? {}) as Record<string, unknown>;
     const { formattedAddress } = (address ?? {}) as Record<string, unknown>;
     if (typeof __type !== 'string' || !KINDS.has(__type) || typeof formattedAddress !== 'string') continue;
-    const written = abbreviateState(
+    const written = tidyAddress(
       __type === 'Place' && typeof name === 'string' && name && !formattedAddress.startsWith(name)
         ? `${name}, ${formattedAddress}`
         : formattedAddress,
@@ -106,25 +116,12 @@ export function parseSuggestions(answer: unknown): AddressSuggestion[] {
   return found.slice(0, MAX_SUGGESTIONS);
 }
 
-/**
- * The best match in a Locations answer, at its routing point: where the building's road is reached, which is on the
- * road, rather than the rooftop that `point` gives. Where Bing gives no routing point the rooftop is used.
- */
+/** The best match in a Locations answer, at its `point`: the rooftop of the building, not where its road is reached. */
 export function parseLocation(answer: unknown): GeocodeMatch | undefined {
-  const { name, point, geocodePoints } = (first(answer) ?? {}) as {
-    name?: unknown;
-    point?: { coordinates?: unknown };
-    geocodePoints?: unknown;
-  };
-  const routing = Array.isArray(geocodePoints)
-    ? geocodePoints.find(
-        (each: { usageTypes?: unknown }) => Array.isArray(each?.usageTypes) && each.usageTypes.includes('Route'),
-      )
-    : undefined;
-  const coordinates = (routing as { coordinates?: unknown } | undefined)?.coordinates ?? point?.coordinates;
-  const [lat, lon] = Array.isArray(coordinates) ? coordinates : [];
+  const { name, point } = (first(answer) ?? {}) as { name?: unknown; point?: { coordinates?: unknown } };
+  const [lat, lon] = Array.isArray(point?.coordinates) ? point.coordinates : [];
   return typeof name === 'string' && typeof lat === 'number' && typeof lon === 'number'
-    ? { address: name, lat, lon }
+    ? { address: tidyAddress(name), lat, lon }
     : undefined;
 }
 
@@ -168,7 +165,7 @@ export function biasParameters(hint: unknown): Record<string, string> {
 export function parseAddressAt(answer: unknown): string | undefined {
   const { name, address } = (first(answer) ?? {}) as { name?: unknown; address?: { formattedAddress?: unknown } };
   const written = [name, address?.formattedAddress].find((text): text is string => typeof text === 'string' && !!text);
-  return written && abbreviateState(written);
+  return written && tidyAddress(written);
 }
 
 export const isReverseRequest = (request: Request) => new URL(request.url).pathname === REVERSE_PATH;

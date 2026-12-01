@@ -7,6 +7,7 @@ import {
   parseLocation,
   parseSuggestions,
   suggest,
+  tidyAddress,
 } from './bing';
 
 const answer = {
@@ -60,6 +61,19 @@ describe('abbreviateState', () => {
   });
 });
 
+describe('tidyAddress', () => {
+  it('leaves out the country and the zip code extension, and writes the state as two letters', () => {
+    expect(tidyAddress('7102 30th Ave SW, Seattle, WA 98126-5101, United States')).toBe(
+      '7102 30th Ave SW, Seattle, WA 98126',
+    );
+    expect(tidyAddress('1 A St, Washington, Pennsylvania 15301-1234')).toBe('1 A St, Washington, PA 15301');
+    expect(tidyAddress('1 Main St, Ames, IA 50010')).toBe('1 Main St, Ames, IA 50010');
+    expect(tidyAddress('1 Main St, Ames, Iowa 50010, United States of America')).toBe('1 Main St, Ames, IA 50010');
+    expect(tidyAddress('1 Main St, Ames, IA 50010, USA')).toBe('1 Main St, Ames, IA 50010');
+    expect(tidyAddress('1 Main St, Ames, IA 50010')).toBe('1 Main St, Ames, IA 50010');
+  });
+});
+
 describe('parseLocation', () => {
   it('reads the position of the first match', () => {
     const found = { resourceSets: [{ resources: [{ name: '1 Main St', point: { coordinates: [47.6, -122.3] } }] }] };
@@ -80,8 +94,8 @@ describe('parseLocation', () => {
         },
       ],
     };
-    // The point on the road, not the roof.
-    expect(parseLocation(both)).toEqual({ address: '1 Main St', lat: 47.59, lon: -122.31 });
+    // The rooftop, even where Bing also gives a point on the road for routing.
+    expect(parseLocation(both)).toEqual({ address: '1 Main St', lat: 47.6, lon: -122.3 });
     expect(parseLocation({ resourceSets: [{ resources: [] }] })).toBeUndefined();
     expect(parseLocation(null)).toBeUndefined();
   });
@@ -115,6 +129,10 @@ describe('parseAddressAt', () => {
       resourceSets: [{ resources: [{ address: { formattedAddress: '1 Main St, Ames, IA 50010' } }] }],
     };
     expect(parseAddressAt(formatted)).toBe('1 Main St, Ames, IA 50010');
+    const withCountry = {
+      resourceSets: [{ resources: [{ name: '7102 30th Ave SW, Seattle, WA 98126, United States' }] }],
+    };
+    expect(parseAddressAt(withCountry)).toBe('7102 30th Ave SW, Seattle, WA 98126');
     expect(parseAddressAt({ resourceSets: [{ resources: [] }] })).toBeUndefined();
     expect(parseAddressAt(null)).toBeUndefined();
   });

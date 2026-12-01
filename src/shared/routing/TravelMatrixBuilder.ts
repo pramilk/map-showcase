@@ -2,7 +2,7 @@ import type { LatLon } from '../geo/LatLon';
 import { areaTiles } from './areaTiles';
 import { carProfile } from './carProfile';
 import { OneToManySearch, type SearchOptions, type Travel } from './OneToManySearch';
-import { boundsAround } from './SearchBounds';
+import { boundsAround, DETOUR_MARGIN_M } from './SearchBounds';
 import { snapToRoad } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
 
@@ -64,6 +64,24 @@ export class TravelMatrixBuilder {
         );
         for (const [i, { to }] of missing.entries()) this.#known.set(keys[to]!, outcome.travel[i]!);
         nodesSettled += outcome.nodesSettled;
+
+        // No road inside the usual box may only mean the way round is long, as around water: look again, wider, for
+        // those places alone.
+        const lost = missing.filter((_, i) => !outcome.travel[i]);
+        if (lost.length > 0 && !options.bounds) {
+          const [one] = lost;
+          const again = await this.#search.run(
+            source,
+            lost.map(({ road }) => road),
+            {
+              ...options,
+              bounds: boundsAround(points, DETOUR_MARGIN_M),
+              ...(lost.length === 1 && one && { toward: one.road }),
+            },
+          );
+          for (const [i, { to }] of lost.entries()) this.#known.set(keys[to]!, again.travel[i]!);
+          nodesSettled += again.nodesSettled;
+        }
       }
       travel.push(
         roads.map((road, to) => {
