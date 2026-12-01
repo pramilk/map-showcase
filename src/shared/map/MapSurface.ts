@@ -1,10 +1,14 @@
 import type { FeatureCollection } from 'geojson';
-import type { CircleLayerSpecification, LineLayerSpecification } from 'maplibre-gl';
+import type { CircleLayerSpecification, LineLayerSpecification, SymbolLayerSpecification } from 'maplibre-gl';
 import type { LatLon } from '../geo/LatLon';
 import type { BasemapId } from './basemaps';
 import type { MapCamera } from './MapCamera';
 
-export type OverlayLayer = Omit<LineLayerSpecification, 'source'> | Omit<CircleLayerSpecification, 'source'>;
+/** Symbol layers may use `badge-<number>` images, which are drawn when first needed. */
+export type OverlayLayer =
+  | Omit<LineLayerSpecification, 'source'>
+  | Omit<CircleLayerSpecification, 'source'>
+  | Omit<SymbolLayerSpecification, 'source'>;
 
 /** One GeoJSON source and the layers that draw it. */
 export interface MapOverlay {

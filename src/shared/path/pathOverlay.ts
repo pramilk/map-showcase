@@ -53,14 +53,14 @@ export function pathOverlay(route: GeoPath): MapOverlay {
         paint: { 'line-color': COLOR, 'line-width': 3.5 },
       },
       {
+        // Numbered to match the list beside the map.
         id: 'path-points',
-        type: 'circle',
+        type: 'symbol',
         filter: ['==', ['geometry-type'], 'Point'],
-        paint: {
-          'circle-color': COLOR,
-          'circle-radius': 7,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 3,
+        layout: {
+          'icon-image': ['concat', 'badge-', ['to-string', ['+', ['get', 'index'], 1]]],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       },
       {

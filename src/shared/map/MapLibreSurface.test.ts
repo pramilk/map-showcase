@@ -31,6 +31,9 @@ function fakeEngine() {
     getCanvas: vi.fn(() => document.createElement('canvas')),
     getLayer: vi.fn(() => ({})),
     queryRenderedFeatures: vi.fn((): unknown[] => []),
+    addImage: vi.fn(),
+    hasImage: vi.fn(() => false),
+    setMissingStyleImageResolver: vi.fn(),
   };
   const fire = (type: string, event?: unknown) => listeners.get(type)?.(event);
   return { engine: spies as unknown as MapEngine, spies, sources, fire };
@@ -133,6 +136,23 @@ describe('MapLibreSurface', () => {
     surface.onClick(listener);
     fire('click', { point: {}, lngLat: { lat: 0, lng: 0 } });
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws a badge only for badge images it does not have', () => {
+    const { engine, spies } = fakeEngine();
+    new MapLibreSurface(engine, 'bright', scale, slot);
+    const [resolve] = spies.setMissingStyleImageResolver.mock.calls[0] ?? [];
+    const pixels = {} as ImageData;
+    const context = { beginPath() {}, arc() {}, fill() {}, stroke() {}, fillText() {}, getImageData: () => pixels };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      context as unknown as ReturnType<HTMLCanvasElement['getContext']>,
+    );
+    resolve('airport');
+    resolve('badge-3');
+    spies.hasImage.mockReturnValue(true);
+    resolve('badge-3');
+    expect(spies.addImage).toHaveBeenCalledExactlyOnceWith('badge-3', pixels, { pixelRatio: 2 });
+    vi.restoreAllMocks();
   });
 
   it('reports errors and removes the map', () => {

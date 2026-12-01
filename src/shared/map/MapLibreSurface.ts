@@ -6,6 +6,7 @@ import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
+import { BADGE_PIXEL_RATIO, badgeNumber, drawBadge } from './numberBadge';
 
 export type MapEngine = Pick<
   MapLibreMap,
@@ -25,6 +26,9 @@ export type MapEngine = Pick<
   | 'getCanvas'
   | 'getLayer'
   | 'queryRenderedFeatures'
+  | 'addImage'
+  | 'hasImage'
+  | 'setMissingStyleImageResolver'
 >;
 
 const FIT_PADDING_PX = 60;
@@ -45,6 +49,7 @@ export class MapLibreSurface implements MapSurface {
     this.#scale = scale;
     this.#basemap = basemap;
     map.on('style.load', this.#handleStyleLoad);
+    map.setMissingStyleImageResolver(this.#addBadge);
   }
 
   setBasemap(id: BasemapId): void {
@@ -124,6 +129,13 @@ export class MapLibreSurface implements MapSurface {
   readonly #handleStyleLoad = (): void => {
     this.#styleReady = true;
     for (const overlay of this.#overlays.values()) this.#draw(overlay);
+  };
+
+  readonly #addBadge = (id: string): void => {
+    const value = badgeNumber(id);
+    if (value === null || this.#map.hasImage(id)) return;
+    const image = drawBadge(value);
+    if (image) this.#map.addImage(id, image, { pixelRatio: BADGE_PIXEL_RATIO });
   };
 
   #camera(): MapCamera {
