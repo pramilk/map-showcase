@@ -1,26 +1,25 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
 
-/* Theme tokens from DESIGN.md. A page picks one with data-theme on <html>. */
-:root,
-[data-theme="tool"] {
-  --bg: #ffffff;
-  --panel: #ffffff;
-  --text: #16202e;
-  --muted: #4a586b;
-  --line: #dde3ea;
-  --accent: #1558d6;
-  --on-accent: #ffffff;
-}
-
-[data-theme="home"] {
-  --bg: #f3f6f4;
+/*
+ * One brand across the site: deep green ink, and a survey orange for what is drawn on a map.
+ * Data pages swap the same tokens for a dark set with data-theme="data".
+ */
+:root {
+  --bg: #f4f6f4;
   --panel: #ffffff;
   --text: #14231e;
-  --muted: #45564f;
-  --line: #c9d5cf;
+  --muted: #52625b;
+  --line: #dbe3de;
   --accent: #14513f;
   --on-accent: #ffffff;
+  --route: #c2490f;
+  --tint: #eef3f0;
+}
+
+[data-theme="tool"] {
+  --bg: #ffffff;
 }
 
 [data-theme="data"] {
@@ -31,6 +30,8 @@
   --line: #263442;
   --accent: #ffb547;
   --on-accent: #0e141b;
+  --route: #ffb547;
+  --tint: #1c2936;
   color-scheme: dark;
 }
 
@@ -42,6 +43,8 @@
   --color-line: var(--line);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-route: var(--route);
+  --color-tint: var(--tint);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
 }
@@ -50,4 +53,10 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

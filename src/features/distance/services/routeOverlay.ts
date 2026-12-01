@@ -5,7 +5,8 @@ import type { MapOverlay } from '../../../shared/map/MapSurface';
 import type { DistanceRoute } from '../domain/DistanceRoute';
 
 const SEGMENTS_PER_LEG = 64;
-const COLOR = '#1558d6';
+/** The survey orange of the --route token; map paint cannot read CSS variables. */
+const COLOR = '#c2490f';
 
 /** Keeps each step the short way round, so a leg over the antimeridian is not drawn across the world. */
 function unwrapped(points: readonly LatLon[]): [number, number][] {
@@ -36,10 +37,18 @@ export function routeOverlay(route: DistanceRoute): MapOverlay {
     data: { type: 'FeatureCollection', features: [...lines, ...points] },
     layers: [
       {
+        id: 'distance-route-casing',
+        type: 'line',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 },
+      },
+      {
         id: 'distance-route-line',
         type: 'line',
         filter: ['==', ['geometry-type'], 'LineString'],
-        paint: { 'line-color': COLOR, 'line-width': 4 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': COLOR, 'line-width': 3.5 },
       },
       {
         id: 'distance-route-points',

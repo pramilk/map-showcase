@@ -1,11 +1,28 @@
 ---
 import { SECTIONS } from '../site/demos';
+
+const links = [
+  ...Object.entries(SECTIONS).map(([id, label]) => ({ href: `/#${id}`, label })),
+  { href: '/blog/', label: 'Blog' },
+];
 ---
 
-<header class="flex min-h-[4.5rem] flex-wrap items-center gap-x-6 border-b border-line px-5">
-  <a href="/" class="font-display flex min-h-11 items-center text-lg font-bold">MapShowcase</a>
-  <nav aria-label="Sections" class="flex flex-wrap gap-x-5 text-sm font-medium">
-    {Object.entries(SECTIONS).map(([id, label]) => <a class="flex min-h-11 items-center text-accent" href={`/#${id}`}>{label}</a>)}
-    <a class="flex min-h-11 items-center text-accent" href="/blog/">Blog</a>
+<header class="flex min-h-14 flex-wrap items-center justify-between gap-x-8 border-b border-line bg-panel px-5">
+  <a href="/" class="font-display flex min-h-11 items-center gap-2.5 text-[1.05rem] font-bold tracking-tight">
+    <svg viewBox="0 0 32 32" aria-hidden="true" class="size-7">
+      <rect width="32" height="32" rx="8" class="fill-accent"></rect>
+      <path d="M8 23V14h8V9h8v9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+      <circle cx="24" cy="22" r="2.75" fill="#f29a5c"></circle>
+    </svg>
+    MapShowcase
+  </a>
+  <nav aria-label="Sections" class="-mx-2 flex max-w-full gap-x-1 overflow-x-auto text-[0.85rem] font-medium whitespace-nowrap">
+    {
+      links.map(({ href, label }) => (
+        <a class="flex min-h-11 items-center rounded-lg px-3 text-muted transition-colors hover:bg-tint hover:text-ink" href={href}>
+          {label}
+        </a>
+      ))
+    }
   </nav>
 </header>

@@ -32,12 +32,14 @@ const structuredData = [
 <BaseLayout theme="tool" title={DISTANCE_PAGE.title} description={DISTANCE_PAGE.description} structuredData={structuredData}>
   <DistanceWorkspace client:idle>
     <div>
-      <h1 class="text-2xl font-bold">{demo.title}</h1>
-      <p class="mt-1 text-sm text-muted">{DISTANCE_PAGE.intro}</p>
-      <p class="mt-2 text-sm"><a class="text-accent underline" href="#how-to-use">How to use and FAQ below</a></p>
+      <h1 class="font-display text-[1.35rem] leading-tight font-bold tracking-tight">{demo.title}</h1>
+      <p class="mt-2 text-sm leading-relaxed text-muted">
+        {DISTANCE_PAGE.intro}{' '}
+        <a class="font-medium whitespace-nowrap text-accent underline underline-offset-2" href="#how-to-use">How it works</a>
+      </p>
     </div>
   </DistanceWorkspace>
-  <article class="mx-auto max-w-3xl px-5 py-10">
+  <article class="mx-auto max-w-3xl px-5 py-14 leading-relaxed [&_h2]:font-display [&_h2]:tracking-tight">
     <h2 id="how-to-use" class="text-2xl font-bold">How to use it</h2>
     <ol class="mt-3 list-decimal space-y-2 pl-5">
       {DISTANCE_PAGE.steps.map((step) => <li>{step}</li>)}

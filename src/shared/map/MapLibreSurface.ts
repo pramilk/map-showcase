@@ -2,11 +2,25 @@ import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, ScaleControl } f
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
+import { formatCamera } from './cameraParam';
+import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 
 export type MapEngine = Pick<
   MapLibreMap,
-  'on' | 'off' | 'setStyle' | 'addSource' | 'getSource' | 'addLayer' | 'fitBounds' | 'remove'
+  | 'on'
+  | 'off'
+  | 'setStyle'
+  | 'addSource'
+  | 'getSource'
+  | 'addLayer'
+  | 'fitBounds'
+  | 'remove'
+  | 'jumpTo'
+  | 'getCenter'
+  | 'getZoom'
+  | 'getBearing'
+  | 'getPitch'
 >;
 
 const FIT_PADDING_PX = 60;
@@ -57,6 +71,19 @@ export class MapLibreSurface implements MapSurface {
     );
   }
 
+  setCamera(camera: MapCamera): void {
+    if (formatCamera(camera) === formatCamera(this.#camera())) return;
+    const { lon, lat, zoom, bearing, pitch } = camera;
+    this.#map.jumpTo({ center: [lon, lat], zoom, bearing, pitch });
+  }
+
+  onCamera(listener: (camera: MapCamera) => void): () => void {
+    const handle = () => listener(this.#camera());
+    this.#map.on('moveend', handle);
+    handle();
+    return () => this.#map.off('moveend', handle);
+  }
+
   onClick(listener: (point: LatLon) => void): () => void {
     const handle = (event: MapMouseEvent) => listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });
     this.#map.on('click', handle);
@@ -79,6 +106,17 @@ export class MapLibreSurface implements MapSurface {
     this.#styleReady = true;
     for (const overlay of this.#overlays.values()) this.#draw(overlay);
   };
+
+  #camera(): MapCamera {
+    const { lng, lat } = this.#map.getCenter();
+    return {
+      lat,
+      lon: wrapLongitude(lng),
+      zoom: this.#map.getZoom(),
+      bearing: this.#map.getBearing(),
+      pitch: this.#map.getPitch(),
+    };
+  }
 
   #draw(overlay: MapOverlay): void {
     const source = this.#map.getSource<GeoJSONSource>(overlay.id);

@@ -2,6 +2,7 @@ import type { FeatureCollection } from 'geojson';
 import type { CircleLayerSpecification, LineLayerSpecification } from 'maplibre-gl';
 import type { LatLon } from '../geo/LatLon';
 import type { BasemapId } from './basemaps';
+import type { MapCamera } from './MapCamera';
 
 export type OverlayLayer = Omit<LineLayerSpecification, 'source'> | Omit<CircleLayerSpecification, 'source'>;
 
@@ -22,6 +23,10 @@ export interface MapSurface {
   setScaleUnit(unit: ScaleUnit): void;
   setOverlay(overlay: MapOverlay): void;
   fitTo(points: readonly LatLon[]): void;
+  /** Moves the view. Does nothing if it already looks there. */
+  setCamera(camera: MapCamera): void;
+  /** Reports the view now and after every move. Returns an unsubscribe function. */
+  onCamera(listener: (camera: MapCamera) => void): () => void;
   /** Returns an unsubscribe function. */
   onClick(listener: (point: LatLon) => void): () => void;
   /** Called when the basemap or its tiles fail to load. Returns an unsubscribe function. */

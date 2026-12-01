@@ -9,7 +9,7 @@ export const DISTANCE_PAGE = {
     'Click the map to drop your first point, or type a latitude and longitude.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
     'Switch between miles, kilometres and nautical miles.',
-    'Copy the page address to share the same points with someone else.',
+    'Copy the page address to share the same points and map view with someone else.',
   ],
   method:
     'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead.',

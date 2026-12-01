@@ -22,14 +22,14 @@ export function AddPointForm({ disabled, onAdd }: Props) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
-      <label htmlFor="point" className="text-sm font-medium">
+    <form onSubmit={submit} className="flex flex-col gap-1.5" noValidate>
+      <label htmlFor="point" className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
         Latitude, longitude
       </label>
-      <div className="flex gap-2">
+      <div className="flex rounded-xl border border-line bg-panel p-1 focus-within:border-accent">
         <input
           id="point"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3"
+          className="min-h-10 min-w-0 flex-1 bg-transparent px-2.5 text-sm tabular-nums outline-none"
           placeholder="47.6062, -122.3321"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -39,13 +39,13 @@ export function AddPointForm({ disabled, onAdd }: Props) {
         <button
           type="submit"
           disabled={disabled}
-          className="min-h-11 rounded-lg bg-accent px-4 font-semibold text-on-accent disabled:opacity-50"
+          className="min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50"
         >
           Add
         </button>
       </div>
       {invalid && (
-        <p id="point-error" role="alert" className="text-sm">
+        <p id="point-error" role="alert" className="text-sm text-route">
           Enter decimal degrees, such as 47.6062, -122.3321.
         </p>
       )}

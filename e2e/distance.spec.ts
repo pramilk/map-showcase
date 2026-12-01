@@ -30,8 +30,8 @@ test('measures typed points and keeps them in the address', async ({ page }) => 
     await input.fill(point);
     await page.getByRole('button', { name: 'Add' }).click();
   }
-  await expect(page.getByText('Total: 69.17 mi')).toBeVisible();
-  await expect(page).toHaveURL(/#p=0\.00000,0\.00000;0\.00000,1\.00000&base=none$/);
+  await expect(page.locator('strong')).toHaveText('69.17 mi');
+  await expect(page).toHaveURL(/#p=0\.00000,0\.00000;0\.00000,1\.00000&base=none&map=/);
   expect(errors).toEqual([]);
 });
 
@@ -40,7 +40,10 @@ test('adds a point when the map is clicked', async ({ page }) => {
   // The coastline credit appears once the style has loaded.
   await expect(page.getByText('Natural Earth').first()).toBeAttached();
   await expect(async () => {
-    await page.locator('.maplibregl-canvas').click({ position: { x: 120, y: 120 } });
+    const canvas = page.locator('.maplibregl-canvas');
+    const box = await canvas.boundingBox();
+    // Right of centre and above it: clear of the floating panel and the controls.
+    await canvas.click({ position: { x: (box?.width ?? 0) * 0.65, y: (box?.height ?? 0) * 0.4 } });
     await expect(page.getByRole('list', { name: 'Points' })).toBeVisible({ timeout: 1000 });
   }).toPass();
 });
@@ -54,15 +57,27 @@ test('switches map style from the control on the map', async ({ page }) => {
   await page.getByRole('button', { name: 'Map style' }).click();
   await expect(page.getByRole('radio', { name: 'None (private)' })).toBeChecked();
   await page.getByText('Positron').click();
-  await expect(page).toHaveURL(/#base=positron$/);
+  await expect(page).toHaveURL(/#base=positron&map=/);
   await expect(page.getByRole('radio', { name: 'Positron' })).toBeChecked();
+});
+
+test('the address recreates points, units, map style and camera', async ({ page, context }) => {
+  await open(page, 'p=0,0;0,1&u=km&base=none&map=7.00/0.00000/0.50000');
+  await expect(page.locator('strong')).toHaveText('111.32 km');
+  await expect(page).toHaveURL(/&map=7\.00\//);
+
+  const copy = await context.newPage();
+  await copy.goto(page.url());
+  await expect(copy.locator('strong')).toHaveText('111.32 km');
+  await expect(copy.locator('.maplibregl-ctrl-scale')).toContainText('km');
+  await expect(copy).toHaveURL(page.url());
 });
 
 test('shows a scale bar that follows the units', async ({ page }) => {
   await open(page);
   const scale = page.locator('.maplibregl-ctrl-scale');
   await expect(scale).toContainText('mi');
-  await page.getByLabel('Units').selectOption('km');
+  await page.getByTitle('Kilometres').click();
   await expect(scale).toContainText('km');
 });
 

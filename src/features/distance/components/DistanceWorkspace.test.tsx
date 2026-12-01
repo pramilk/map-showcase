@@ -10,6 +10,8 @@ const add = (value: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Add' }));
 };
 
+const total = () => document.querySelector('strong')?.textContent;
+
 describe('DistanceWorkspace', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'));
   afterEach(cleanup);
@@ -18,13 +20,13 @@ describe('DistanceWorkspace', () => {
     render(<DistanceWorkspace>Heading</DistanceWorkspace>);
     add('0, 0');
     add('0, 1');
-    expect(screen.getByText('69.17 mi', { selector: 'strong' })).toBeTruthy();
+    expect(total()).toBe('69.17 mi');
 
-    fireEvent.change(screen.getByLabelText('Units'), { target: { value: 'km' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Kilometres' }));
     expect(window.location.hash).toBe('#p=0.00000,0.00000;0.00000,1.00000&u=km');
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove point 2' }));
-    expect(screen.getByText('0.000 km', { selector: 'strong' })).toBeTruthy();
+    expect(total()).toBe('0.000 km');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all points' }));
     expect(window.location.hash).toBe('#u=km');

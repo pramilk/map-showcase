@@ -23,6 +23,11 @@ function fakeEngine() {
     addLayer: vi.fn(),
     fitBounds: vi.fn(),
     remove: vi.fn(),
+    jumpTo: vi.fn(),
+    getCenter: vi.fn(() => ({ lng: -122.33, lat: 47.61 })),
+    getZoom: vi.fn(() => 10),
+    getBearing: vi.fn(() => 0),
+    getPitch: vi.fn(() => 0),
   };
   const fire = (type: string, event?: unknown) => listeners.get(type)?.(event);
   return { engine: spies as unknown as MapEngine, spies, sources, fire };
@@ -91,6 +96,23 @@ describe('MapLibreSurface', () => {
   it('passes the unit to the scale bar', () => {
     new MapLibreSurface(fakeEngine().engine, 'bright', scale, slot).setScaleUnit('metric');
     expect(scale.setUnit).toHaveBeenCalledWith('metric');
+  });
+
+  it('reports the camera at once and after moves, and moves only when it differs', () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const listener = vi.fn();
+    const stop = surface.onCamera(listener);
+    const camera = { lat: 47.61, lon: -122.33, zoom: 10, bearing: 0, pitch: 0 };
+    expect(listener).toHaveBeenLastCalledWith({ ...camera, lon: expect.closeTo(-122.33, 6) });
+    fire('moveend');
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    surface.setCamera(camera);
+    expect(spies.jumpTo).not.toHaveBeenCalled();
+    surface.setCamera({ ...camera, zoom: 12 });
+    expect(spies.jumpTo).toHaveBeenCalledWith({ center: [-122.33, 47.61], zoom: 12, bearing: 0, pitch: 0 });
+    stop();
   });
 
   it('reports errors and removes the map', () => {
