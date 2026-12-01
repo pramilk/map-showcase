@@ -10,6 +10,8 @@
       "!docs",
       "!package-lock.json",
       "!public/geo",
+      "!src/shared/world",
+      "!src/features/disputed/data",
       "!test-results",
       "!playwright-report"
     ]

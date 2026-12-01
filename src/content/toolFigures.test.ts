@@ -6,6 +6,7 @@ import { CHOROPLETH_PAGE } from './choropleth';
 import { COUNTRY_SIZE_PAGE } from './countrySize';
 import { DAY_NIGHT_PAGE } from './dayNight';
 import { DELIVERY_PAGE } from './deliveryOptimizer';
+import { DISPUTED_PAGE } from './disputed';
 import { DISTANCE_PAGE } from './distanceBearing';
 import { ECLIPSE_PAGE } from './eclipse';
 import { ELEVATION_PAGE } from './elevation';
@@ -26,6 +27,7 @@ describe('tool page pictures', () => {
       ECLIPSE_PAGE,
       COUNTRY_SIZE_PAGE,
       CHOROPLETH_PAGE,
+      DISPUTED_PAGE,
       PROJECTIONS_PAGE,
     ]) {
       expect(figures.length).toBeGreaterThan(0);

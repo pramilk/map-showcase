@@ -58,6 +58,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'map-projection-explorer',
     'country-size-comparison',
     'choropleth-map-maker',
+    'disputed-borders-map',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();

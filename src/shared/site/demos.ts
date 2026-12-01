@@ -95,6 +95,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'disputed-borders-map',
+    section: 'world',
+    title: 'Disputed borders map',
+    summary: 'How different countries draw contested borders.',
+    thumbnail: 'M20 30L110 25L130 80L40 95ZM130 80L230 40',
+    color: '#a33a00',
+    status: 'live',
+  },
+  {
     slug: 'poi-explorer',
     section: 'places',
     title: 'Places explorer',

@@ -1,0 +1,15 @@
+---
+import { DISPUTED_PAGE } from '../content/disputed';
+import { DisputedWorkspace } from '../features/disputed/components/DisputedWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('disputed-borders-map');
+---
+
+<ToolPageLayout demo={demo} page={DISPUTED_PAGE}>
+  <DisputedWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={DISPUTED_PAGE.quickSteps} />
+  </DisputedWorkspace>
+</ToolPageLayout>

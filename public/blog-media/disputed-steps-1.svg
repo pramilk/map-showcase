@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="system-ui, sans-serif">
+<title>The disputed area is a shape of its own</title>
+<rect width="640" height="280" rx="12" fill="#eef2f0"/>
+<path d="M80 40L300 30L280 110L330 200L90 220Z" fill="#b9d7ea" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M360 35L560 50L550 215L330 200L380 120Z" fill="#f2d5a8" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M300 30L360 35L380 120L330 200L280 110Z" fill="#fff" stroke="#c2490f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5"/>
+<text x="180" y="130" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">Country A</text>
+<text x="460" y="130" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">Country B</text>
+<text x="320" y="262" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">The disputed area is a shape of its own</text>
+</svg>

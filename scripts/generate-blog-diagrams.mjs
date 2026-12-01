@@ -1005,3 +1005,24 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
     row(140, 'Quantiles: the same number in each class', (_, i) => Math.floor(i / 3)),
   ]);
 }
+
+// One disputed shape between two countries, recoloured by viewpoint.
+{
+  const left = 'M80 40L300 30L280 110L330 200L90 220Z';
+  const right = 'M360 35L560 50L550 215L330 200L380 120Z';
+  const area = 'M300 30L360 35L380 120L330 200L280 110Z';
+  const [blue, sand] = ['#b9d7ea', '#f2d5a8'];
+  const frame = (n, title, fill) =>
+    draw(`disputed-steps-${n}`, title, 280, [
+      path(left, { fill: blue, stroke: MUTED }),
+      path(right, { fill: sand, stroke: MUTED }),
+      path(area, { fill, stroke: ORANGE, width: 2.5, dash: '7 5' }),
+      text(180, 130, 'Country A', { anchor: 'middle', weight: 700 }),
+      text(460, 130, 'Country B', { anchor: 'middle', weight: 700 }),
+      text(320, 262, title, { anchor: 'middle', weight: 700 }),
+    ]);
+  frame(1, 'The disputed area is a shape of its own', '#fff');
+  frame(2, 'Control on the ground: A holds it', blue);
+  frame(3, 'Another viewpoint: shown as part of B', sand);
+  frame(4, 'A view that gives it to nobody leaves it white', '#fff');
+}
