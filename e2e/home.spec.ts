@@ -54,6 +54,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'geojson-viewer',
     'antipode-map',
     'day-night-map',
+    'eclipse-map',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();

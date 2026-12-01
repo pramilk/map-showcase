@@ -1,0 +1,250 @@
+import type { Feature } from 'geojson';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Workspace } from '../../../shared/components/Workspace';
+import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
+import type { LatLon } from '../../../shared/geo/LatLon';
+import { MapCanvas } from '../../../shared/map/MapCanvas';
+import type { MapSurface } from '../../../shared/map/MapSurface';
+import { useMapInteraction } from '../../../shared/map/useMapInteraction';
+import { WORLD_CAMERA } from '../../../shared/map/worldCamera';
+import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
+import { useFragmentState } from '../../../shared/url/useFragmentState';
+import { type Eclipse, listEclipses } from '../domain/eclipse';
+import { KIND_LABEL, longDate, lunarFacts, solarFacts } from '../domain/eclipseFacts';
+import {
+  decodeEclipseView,
+  type EclipseViewState,
+  EMPTY_ECLIPSE,
+  encodeEclipseView,
+  FIRST_YEAR,
+  LAST_YEAR,
+  yearOf,
+} from '../domain/eclipseViewState';
+import { type LunarEclipse, listLunarEclipses } from '../domain/lunarEclipse';
+import { browserEclipseShapes, type ShapeMaker } from '../services/browserEclipseShapes';
+import type { ShapeJob } from '../services/eclipseMessages';
+import { ECLIPSE_PIN_LAYER_ID, eclipseOverlay } from './eclipseOverlay';
+import { SunDisc } from './SunDisc';
+
+const SPAN_YEARS = 10;
+const BUTTON =
+  'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-40';
+
+const decadeOf = (year: number) => Math.floor(year / SPAN_YEARS) * SPAN_YEARS;
+
+interface Props {
+  children: ReactNode;
+  shapes?: ShapeMaker;
+}
+
+export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipseShapes }: Props) {
+  const { state, setState, ready } = useFragmentState<EclipseViewState>(
+    EMPTY_ECLIPSE,
+    decodeEclipseView,
+    encodeEclipseView,
+  );
+  const { type, id, from, basemap, camera } = state;
+  const unit = useDistanceUnit();
+  const [surface, setSurface] = useState<MapSurface | null>(null);
+  /** The present, which the page cannot know until it runs in the visitor's browser. */
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
+
+  /** The first year of the ten listed; null follows the chosen eclipse. */
+  const [browsed, setBrowsed] = useState<number | null>(null);
+  const decade = browsed ?? decadeOf((id && yearOf(id)) || (now === null ? 2026 : new Date(now).getUTCFullYear()));
+  const listed: readonly (Eclipse | LunarEclipse)[] = useMemo(() => {
+    const [first, last] = [Math.max(FIRST_YEAR, decade), Math.min(LAST_YEAR, decade + SPAN_YEARS - 1)];
+    return type === 'solar' ? listEclipses(first, last) : listLunarEclipses(first, last);
+  }, [type, decade]);
+
+  // The eclipse of the address, else the next to come.
+  const chosen = useMemo(() => {
+    if (id) {
+      const year = yearOf(id) as number;
+      const that = type === 'solar' ? listEclipses(year, year) : listLunarEclipses(year, year);
+      const found = that.find((eclipse) => eclipse.id === id);
+      if (found) return found;
+    }
+    return now === null ? undefined : listed.find((eclipse) => eclipse.peak > now);
+  }, [id, type, listed, now]);
+
+  const [drawn, setDrawn] = useState<{ key: string; features: Feature[] } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const key = chosen ? `${type} ${chosen.id}` : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which eclipse, as the object is made anew
+  useEffect(() => {
+    if (!chosen) return;
+    const controller = new AbortController();
+    setProblem(null);
+    const job = { type, eclipse: chosen } as ShapeJob;
+    makeShapes(job, controller.signal).then(
+      (features) => setDrawn({ key, features }),
+      (error: unknown) => {
+        if (!controller.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
+      },
+    );
+    return () => controller.abort();
+  }, [key, makeShapes]);
+
+  const update = useCallback(
+    (change: Partial<EclipseViewState>) => setState((current) => ({ ...current, ...change })),
+    [setState],
+  );
+  const place = useCallback((point: LatLon) => update({ from: point }), [update]);
+
+  useMapInteraction(surface, {
+    camera,
+    points: [],
+    dragLayerId: ECLIPSE_PIN_LAYER_ID,
+    onCamera: useCallback((next) => update({ camera: next }), [update]),
+    onClick: place,
+    onDrag: useCallback((_pin, point) => place(point), [place]),
+  });
+
+  const features = drawn?.key === key ? drawn.features : undefined;
+  useEffect(() => {
+    surface?.setOverlay(eclipseOverlay(features ?? [], from));
+  }, [surface, features, from]);
+
+  const facts = useMemo(() => {
+    if (!chosen || !from) return null;
+    return type === 'solar' ? solarFacts(chosen as Eclipse, from) : lunarFacts(chosen as LunarEclipse, from);
+  }, [type, chosen, from]);
+
+  return (
+    <Workspace
+      panel={
+        <>
+          <div data-started={id !== null || from !== null}>{children}</div>
+          <div className="flex flex-col gap-4 border-t border-line pt-4">
+            <fieldset className="flex rounded-xl bg-tint p-1">
+              <legend className="sr-only">Kind of eclipse</legend>
+              {(['solar', 'lunar'] as const).map((option) => (
+                <label
+                  key={option}
+                  className="flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold text-muted has-checked:bg-panel has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                >
+                  <input
+                    type="radio"
+                    name="eclipse-type"
+                    className="sr-only"
+                    checked={type === option}
+                    onChange={() => update({ type: option, id: null })}
+                  />
+                  {option === 'solar' ? 'Of the sun' : 'Of the moon'}
+                </label>
+              ))}
+            </fieldset>
+
+            {chosen && (
+              <div className="rounded-xl bg-tint px-4 py-3">
+                <p className="font-display text-lg font-bold tracking-tight">{longDate(chosen.peak)}</p>
+                <p className="text-sm text-muted">
+                  {KIND_LABEL[chosen.kind]} eclipse of the {type === 'solar' ? 'sun' : 'moon'}
+                </p>
+              </div>
+            )}
+            {chosen && !features && !problem && (
+              <p role="status" className="text-sm text-muted">
+                Drawing the eclipse…
+              </p>
+            )}
+            {problem && (
+              <p role="alert" className="text-sm text-route">
+                {problem}
+              </p>
+            )}
+
+            <PlaceSearch
+              onPlace={(found) => {
+                place(found);
+                surface?.showAll([found]);
+              }}
+            />
+            {!from && <p className="text-sm text-muted">Or click the map to see what happens there.</p>}
+            {facts && (
+              <section aria-label="At your place" className="flex flex-col gap-2 text-sm">
+                <p role="status" className="font-semibold">
+                  {facts.headline}
+                </p>
+                {facts.disc && <SunDisc {...facts.disc} />}
+                <dl>
+                  {facts.rows.map(([label, value]) => (
+                    <div key={label} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="text-right font-medium tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <button
+                  type="button"
+                  className="min-h-10 self-end text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                  onClick={() => update({ from: null })}
+                >
+                  Clear the place
+                </button>
+              </section>
+            )}
+
+            <section aria-label="Eclipses" className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={decade <= FIRST_YEAR}
+                  onClick={() => setBrowsed(decade - SPAN_YEARS)}
+                >
+                  Earlier
+                </button>
+                <h2 className="text-sm font-semibold tabular-nums">
+                  {decade} to {Math.min(LAST_YEAR, decade + SPAN_YEARS - 1)}
+                </h2>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={decade + SPAN_YEARS > LAST_YEAR}
+                  onClick={() => setBrowsed(decade + SPAN_YEARS)}
+                >
+                  Later
+                </button>
+              </div>
+              <ul>
+                {listed.map((eclipse) => (
+                  <li key={eclipse.id}>
+                    <button
+                      type="button"
+                      aria-pressed={eclipse.id === chosen?.id}
+                      className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-left text-sm hover:bg-tint aria-pressed:bg-tint aria-pressed:font-semibold"
+                      onClick={() => {
+                        setBrowsed(decade);
+                        update({ id: eclipse.id });
+                      }}
+                    >
+                      <span className="tabular-nums">{longDate(eclipse.peak)}</span>
+                      <span className="text-muted">{KIND_LABEL[eclipse.kind]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </>
+      }
+      map={
+        ready && (
+          <MapCanvas
+            basemap={basemap}
+            onBasemapChange={(next) => update({ basemap: next })}
+            scaleUnit={DISTANCE_UNITS[unit].scale}
+            camera={camera ?? WORLD_CAMERA}
+            panelBeside
+            label="Map"
+            onSurface={setSurface}
+          />
+        )
+      }
+    />
+  );
+}

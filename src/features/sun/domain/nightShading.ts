@@ -1,7 +1,7 @@
 // Where it is dark at one moment, as shapes for a flat map.
-import { contours } from 'd3-contour';
 import type { Feature } from 'geojson';
 import { subsolarPoint } from '../../../shared/astro/solar';
+import { gridShapes } from '../../../shared/geo/gridShapes';
 
 /** Sunset (allowing for refraction), then the ends of civil, nautical and astronomical twilight, as sun depths. */
 export const NIGHT_DEPTHS = [0.833, 6, 12, 18];
@@ -13,8 +13,6 @@ const COLUMNS = 360 / STEP + 1;
 const ROWS = (2 * LAT_LIMIT) / STEP + 1;
 const RAD = Math.PI / 180;
 
-const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
-
 /**
  * One shape per depth, covering everywhere the sun is at least that far below the horizon. Drawn translucent one over
  * another, they darken step by step into night. The sun's height is worked out on a grid and traced as contours, which
@@ -23,33 +21,19 @@ const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit,
 export function nightShading(ms: number): Feature[] {
   const sun = subsolarPoint(ms);
   const [sinD, cosD] = [Math.sin(sun.lat * RAD), Math.cos(sun.lat * RAD)];
-  const depth = new Array<number>(COLUMNS * ROWS);
+  const values = new Array<number>(COLUMNS * ROWS);
   for (let row = 0; row < ROWS; row++) {
     const lat = (row * STEP - LAT_LIMIT) * RAD;
     const [a, b] = [Math.sin(lat) * sinD, Math.cos(lat) * cosD];
     for (let column = 0; column < COLUMNS; column++) {
       const hour = (column * STEP - 180 - sun.lon) * RAD;
-      depth[row * COLUMNS + column] = -Math.asin(clamp(a + b * Math.cos(hour), 1)) / RAD;
+      values[row * COLUMNS + column] = -Math.asin(Math.min(1, Math.max(-1, a + b * Math.cos(hour)))) / RAD;
     }
   }
-  const trace = contours().size([COLUMNS, ROWS]);
-  return NIGHT_DEPTHS.map((threshold) => {
-    const { coordinates } = trace.contour(depth, threshold);
-    return {
-      type: 'Feature',
-      properties: { depth: threshold },
-      geometry: {
-        type: 'MultiPolygon',
-        // A contour's coordinates count grid cells, with each sample in the middle of its cell.
-        coordinates: coordinates.map((polygon) =>
-          polygon.map((ring) =>
-            ring.map(([x = 0, y = 0]) => [
-              clamp((x - 0.5) * STEP - 180, 180),
-              clamp((y - 0.5) * STEP - LAT_LIMIT, LAT_LIMIT),
-            ]),
-          ),
-        ),
-      },
-    };
-  });
+  const grid = { columns: COLUMNS, rows: ROWS, values, firstLat: -LAT_LIMIT, latStep: STEP, lonStep: STEP };
+  return gridShapes(grid, NIGHT_DEPTHS).map((geometry, i) => ({
+    type: 'Feature',
+    properties: { depth: NIGHT_DEPTHS[i] },
+    geometry,
+  }));
 }

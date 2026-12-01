@@ -95,6 +95,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'eclipse-map',
+    section: 'world',
+    title: 'Eclipse map',
+    summary: 'Where eclipses of the sun and moon can be seen.',
+    thumbnail: 'M130 20a40 40 0 1 0 .1 0M150 30a34 34 0 1 0 .1 0',
+    color: '#7a3d8c',
+    status: 'live',
+  },
+  {
     slug: 'earthquake-map',
     section: 'live',
     title: 'Earthquake map',

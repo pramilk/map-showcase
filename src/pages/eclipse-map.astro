@@ -1,0 +1,15 @@
+---
+import { ECLIPSE_PAGE } from '../content/eclipse';
+import { EclipseWorkspace } from '../features/eclipse/components/EclipseWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('eclipse-map');
+---
+
+<ToolPageLayout demo={demo} page={ECLIPSE_PAGE}>
+  <EclipseWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={ECLIPSE_PAGE.quickSteps} />
+  </EclipseWorkspace>
+</ToolPageLayout>

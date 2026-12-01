@@ -45,6 +45,13 @@ export const SOFTWARE: readonly Credit[] = [
     packages: ['d3-geo-projection'],
   },
   {
+    name: 'Astronomy Engine',
+    url: 'https://github.com/cosinekitty/astronomy',
+    license: 'MIT',
+    use: 'Where the sun and moon are, for eclipses',
+    packages: ['astronomy-engine'],
+  },
+  {
     name: 'Astro',
     url: 'https://astro.build',
     license: 'MIT',

@@ -5,6 +5,7 @@ import { ANTIPODE_PAGE } from './antipode';
 import { DAY_NIGHT_PAGE } from './dayNight';
 import { DELIVERY_PAGE } from './deliveryOptimizer';
 import { DISTANCE_PAGE } from './distanceBearing';
+import { ECLIPSE_PAGE } from './eclipse';
 import { ELEVATION_PAGE } from './elevation';
 import { GEO_VIEWER_PAGE } from './geoViewer';
 import { TRAVEL_TIME_PAGE } from './travelTime';
@@ -19,6 +20,7 @@ describe('tool page pictures', () => {
       GEO_VIEWER_PAGE,
       ANTIPODE_PAGE,
       DAY_NIGHT_PAGE,
+      ECLIPSE_PAGE,
     ]) {
       expect(figures.length).toBeGreaterThan(0);
       for (const { name, alt, caption } of figures) {

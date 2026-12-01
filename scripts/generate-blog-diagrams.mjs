@@ -833,3 +833,64 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
     [0.8, 6, 12, 18].map((t) => `<path d="${edge(t)}L600 230L600 50Z" fill="#0a1630" fill-opacity="0.18"/>`),
   ]);
 }
+
+// Why eclipses happen, and how the zones are found.
+{
+  const row = (y, order, label) => {
+    const bodies = {
+      sun: [26, '#ffc21a'],
+      moon: [10, '#9aa4a0'],
+      earth: [18, GREEN],
+    };
+    const xs = [90, 400, 520];
+    return [
+      text(20, y - 36, label, { weight: 700 }),
+      path(`M90 ${y}H600`, { stroke: LINE, dash: '5 6' }),
+      order.map((name, i) => [
+        `<circle cx="${xs[i]}" cy="${y}" r="${bodies[name][0]}" fill="${bodies[name][1]}"/>`,
+        text(xs[i], y + 46, name, { anchor: 'middle', color: MUTED, size: 13 }),
+      ]),
+    ];
+  };
+  draw('eclipse-geometry', 'Which body is in the middle decides the kind of eclipse', 300, [
+    row(80, ['sun', 'moon', 'earth'], 'Eclipse of the sun'),
+    path('M400 70L520 78M400 90L520 82', { stroke: ORANGE, width: 1.5 }),
+    row(220, ['sun', 'earth', 'moon'], 'Eclipse of the moon'),
+    path('M400 202L560 214M400 238L560 226', { stroke: ORANGE, width: 1.5 }),
+  ]);
+}
+{
+  const cells = [];
+  for (let row = 0; row < 7; row++) for (let column = 0; column < 15; column++) cells.push([row, column]);
+  const at = (row, column) => [60 + column * 37, 40 + row * 28];
+  const share = (row, column) => Math.max(0, Math.round(100 - Math.hypot((column - 7) * 14, (row - 3) * 30)));
+  const ring = (r) => `<ellipse cx="320" cy="124" rx="${r * 2.6}" ry="${r}" fill="#0a1630" fill-opacity="0.18"/>`;
+  const frame = (n, title, parts) =>
+    draw(`eclipse-steps-${n}`, title, 270, [parts, text(320, 250, title, { anchor: 'middle', weight: 700 })]);
+  frame(
+    1,
+    'Sample places all over the Earth',
+    cells.map(([r, c]) => dot(...at(r, c), 3.5)),
+  );
+  frame(
+    2,
+    'At each moment: how much of the sun is covered at each place?',
+    cells.map(([r, c]) => {
+      const [x, y] = at(r, c);
+      const value = Math.round(share(r, c) / 2);
+      return text(x, y + 4, value, { anchor: 'middle', size: 11, color: value ? ORANGE : MUTED });
+    }),
+  );
+  frame(
+    3,
+    'Keep the greatest share each place sees',
+    cells.map(([r, c]) => {
+      const [x, y] = at(r, c);
+      return text(x, y + 4, share(r, c), { anchor: 'middle', size: 11, color: share(r, c) ? ORANGE : MUTED });
+    }),
+  );
+  frame(4, 'Trace the areas above each share', [
+    rect(40, 24, 560, 200, { fill: '#fff' }),
+    [95, 75, 55, 35, 18].map(ring),
+  ]);
+}
