@@ -1,7 +1,7 @@
 ---
 
 title: Dijkstra’s algorithm, and how it routes on real roads
-description: How the classic shortest path algorithm works, and what it takes to use it on a road network with turn penalties, one-way streets and a hundred million nodes.
+description: How the classic shortest path algorithm works, with an animation, and what it takes to use it on a road network with turn penalties, one-way streets and a hundred million nodes.
 published: 2026-11-30
 ---
 
@@ -17,7 +17,18 @@ The algorithm keeps a list of places it knows how to reach, and the cost of reac
 2. That cost is now final. No other way there can be cheaper, because every other way starts from something at least as expensive.
 3. For each road leaving it, add the road’s cost and put the far end on the list.
 
-The result is that the search spreads out evenly in travel time, like water, until it reaches what you asked for.
+The search spreads out evenly in travel cost, like water, until it reaches what you asked for. Press play to watch it:
+
+<search-animation algorithm="dijkstra"></search-animation>
+
+Dark green is the start, orange the goal, and the black bars are walls. Notice how much is explored in the wrong direction. [A* fixes that](/blog/a-star-and-other-routing-algorithms/).
+
+<figure>
+  <img src="/blog-media/dijkstra.gif" alt="Dijkstra’s algorithm labelling the nodes of a small weighted graph one by one" width="283" height="222" loading="lazy" />
+  <figcaption>The same steps on a small weighted graph. Image: Ibmua, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Dijkstra_Animation.gif">Wikimedia Commons</a>.</figcaption>
+</figure>
+
+## In code
 
 ```
 queue = [(0, start)]
@@ -33,7 +44,7 @@ The argument in step 2 only holds if no road has a negative cost. Travel time ne
 
 ## The queue is where the time goes
 
-Finding the smallest item has to be fast. A binary heap does it in a number of steps that grows with the logarithm of the queue’s size. The version used here keeps its data in plain parallel arrays, so it does not create an object for every road it looks at.
+Finding the smallest item has to be fast. With a binary heap the whole search takes time proportional to (V + E) log V, for V nodes and E edges. The version used here keeps entries in plain parallel arrays and sifts only their positions, so it creates no object for every road it looks at.
 
 ## What real roads add
 
@@ -51,9 +62,5 @@ In a test on a desktop computer, with 30 stops across 16 km of Seattle, each sea
 ## Keeping it contained
 
 A destination that cannot be reached, such as a dead end with the wrong one-way direction, would let the search wander for hours of driving. This site limits each search to a box around the stops, with room for detours.
-
-## Beyond Dijkstra
-
-For one start and one destination, A* explores less by favoring roads that head the right way. For continental distances, methods such as contraction hierarchies prepare shortcuts ahead of time and answer far faster, at the cost of more preparation.
 
 See also [how travel time areas are calculated](/blog/how-isochrones-are-so-fast/), which uses the same search with a time limit.

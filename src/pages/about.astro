@@ -2,7 +2,7 @@
 import { MAP_DATA, SOFTWARE } from '../content/openSource';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Prose from '../shared/components/Prose.astro';
-import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
+import { DEV_TOOLS_URL, REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
 ---
 
 <BaseLayout
@@ -15,6 +15,13 @@ import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
     <p>MapShowcase is a collection of map tools and routing demos, built with open source software and open data.</p>
     <p>The source code is on <a href={REPOSITORY_URL}>GitHub</a>.</p>
     <p>If the site is useful to you, you can <a href={SUPPORT_URL} rel="noopener">buy me a coffee</a>.</p>
+
+    <h2>DevMicroTools</h2>
+    <p>
+      MapShowcase has a sister site, <a href={DEV_TOOLS_URL}>DevMicroTools</a>: free developer utilities that run in your
+      browser, including formatters, converters, generators and several map tools. Nothing you paste into it is sent to a
+      server.
+    </p>
 
     <h2>Open source software</h2>
     <ul>

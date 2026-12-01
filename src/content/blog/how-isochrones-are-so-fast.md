@@ -23,6 +23,34 @@ The graph is cut into map tiles at zoom level 12, and all of them are stored in 
 | File size              | 2.4 GB            |
 | Median compressed tile | 5 KB              |
 
+## What is inside a tile
+
+Each tile is one block of little-endian binary, compressed with gzip. A 48-byte header gives the format version, the counts and the tile’s position. Then come arrays, each padded to four bytes:
+
+| Section                 | Per item                                                                  |
+| ----------------------- | ------------------------------------------------------------------------- |
+| Node coordinates        | difference from the previous node, as 32-bit integers of 1e-7 degrees     |
+| First edge of each node | where its outgoing edges start                                            |
+| Node flags              | traffic signal, stop sign, number of roads meeting                        |
+| Edge target             | offset to the target node, or an entry in a table of nodes in other tiles |
+| Edge length             | metres, 16 bits                                                           |
+| Access                  | one bit each for walking, cycling and driving                             |
+| Speeds and hill factors | one byte each                                                             |
+| Bearings                | direction at each end, in 256ths of a turn, for turn costs                |
+| Turn restrictions       | the arriving and leaving edges of each banned turn                        |
+| Places                  | shops and services near each node, with their names                       |
+
+The pipeline that makes it:
+
+```
+OpenStreetMap roads + terrain tiles + places
+        -> split ways into edges at junctions and tile borders
+        -> drop tiny disconnected pieces
+        -> sort nodes into zoom 12 tiles
+        -> encode and gzip each tile
+        -> one PMTiles file
+```
+
 ## Download only what the search touches
 
 Nobody downloads 2.4 GB. The search starts in one tile. When it reaches a road that continues into a neighboring tile, it asks for that tile, using an HTTP range request for just those bytes. A short walk needs only a handful of tiles.
@@ -30,6 +58,12 @@ Nobody downloads 2.4 GB. The search starts in one tile. When it reaches a road t
 ## Make tiles cheap to read
 
 Inside a tile, each property is a plain array of numbers: all the lengths together, all the speeds together, and so on. The browser views the downloaded bytes as typed arrays directly, so there is almost nothing to parse and no object is created per road.
+
+## Why Dijkstra and not A*
+
+An isochrone has no destination. It asks for everything within a limit, and [Dijkstra](/blog/dijkstras-algorithm/) reaches places strictly in order of travel time, so it can stop as soon as the next one is over the limit, with an exact time for every road inside. [A* and friends](/blog/a-star-and-other-routing-algorithms/) need somewhere to aim.
+
+<search-animation algorithm="dijkstra"></search-animation>
 
 ## Search outwards until the time is used up
 

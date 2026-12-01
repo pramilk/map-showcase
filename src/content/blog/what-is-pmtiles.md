@@ -1,31 +1,59 @@
 ---
 
 title: What PMTiles is, and why this project uses it
-description: PMTiles keeps millions of map tiles in one file that a browser can read piece by piece from ordinary file storage, with no tile server.
+description: The PMTiles file format explained, including its header, directories and Hilbert curve tile order, and how a browser reads one with no tile server.
 published: 2026-11-30
 ---
 
-Web maps are cut into tiles: small squares of data, more of them at each zoom level. A browser asks for just the tiles it needs.
+Web maps are cut into tiles: small squares of data, four times as many at each zoom level. A browser asks for just the tiles it needs.
+
+<figure>
+  <img src="/blog-media/xyz-tiles.png" alt="The world divided into 1, 4 and 16 numbered tiles at the first three zoom levels" width="960" height="359" loading="lazy" />
+  <figcaption>Tile numbering by zoom, column and row. Image: AsPJT, CC0, via <a href="https://commons.wikimedia.org/wiki/File:XYZ_Tiles.png">Wikimedia Commons</a>.</figcaption>
+</figure>
 
 Traditionally that takes either a server that answers tile requests or millions of separate files. [PMTiles](https://docs.protomaps.com/pmtiles/) replaces both with a single file.
 
-## How it works
+## The layout (version 3)
 
-The file starts with a header and a directory that says where each tile sits. Larger archives have further directories that are loaded only when needed.
+| Part              | Contents                                                                                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Header, 127 bytes | The text `PMTiles`, version, offsets and lengths of every other part, tile counts, compression, tile type, zoom range, bounds |
+| Root directory    | The index. It must lie within the first 16,384 bytes                                                                          |
+| Metadata          | A JSON description                                                                                                            |
+| Leaf directories  | More index, for large archives                                                                                                |
+| Tile data         | The tiles themselves                                                                                                          |
 
-To read a tile, the browser:
+A directory is a list of entries, each with a **tile ID**, an **offset**, a **length** and a **run length**. The numbers are stored as differences from the previous entry in a variable-length encoding, then compressed, so an index of millions of tiles stays small. A run length above one means several neighboring IDs share the same bytes, which is common for open ocean. A run length of zero points to a leaf directory.
 
-1. reads the start of the file, once,
-2. looks up the tile in the directory,
-3. asks for exactly those bytes with an HTTP range request.
+## Tile IDs follow a Hilbert curve
+
+Instead of three numbers, each tile has one ID: all tiles of lower zooms come first, then tiles of this zoom in the order a Hilbert curve visits them.
+
+<figure>
+  <img src="/blog-media/hilbert-curve.png" alt="A Hilbert curve folding back and forth to fill a square" width="480" height="480" loading="lazy" style="max-width: 20rem" />
+  <figcaption>A Hilbert curve. Image: Geoff Richards, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Hilbert_curve_3.svg">Wikimedia Commons</a>.</figcaption>
+</figure>
+
+The curve never jumps, so tiles that are close on the map are mostly close in the file. One range request can then cover several neighbors.
+
+## Reading a tile
+
+1. Fetch the first 16 KB once. That is the header and root directory.
+2. Turn zoom, column and row into a tile ID.
+3. Find it by binary search, fetching a leaf directory if the entry points to one.
+4. Fetch exactly those bytes with an HTTP range request:
+
+```
+GET /roads.pmtiles
+Range: bytes=1048576-1053695
+```
 
 Any storage that supports range requests will do. There is no tile server to run, patch or scale.
 
-Tiles are numbered along a Hilbert curve, which keeps neighbors on the map close together in the file. Identical tiles, such as open ocean, can be stored once, and each tile can be compressed separately.
-
 ## Not only pictures and map features
 
-A tile can hold any bytes. This project's routing graph is a PMTiles file in which each tile is a compact binary list of roads. The browser fetches the roads around a [shortest path search](/blog/dijkstras-algorithm/) as it goes. See [how travel time areas are calculated](/blog/how-isochrones-are-so-fast/).
+A tile can hold any bytes. This project’s routing graph is a PMTiles file in which each tile is a compact binary list of roads, fetched as a [shortest path search](/blog/dijkstras-algorithm/) reaches it. The [isochrone article](/blog/how-isochrones-are-so-fast/) shows what is inside one.
 
 ## How it is used here
 
@@ -37,7 +65,7 @@ The files sit in Cloudflare R2 object storage.
 
 ## Things to get right
 
-- **Allow the site's origin.** If the file is on another domain, the storage needs a cross-origin (CORS) rule that allows range requests.
+- **Allow the site’s origin.** If the file is on another domain, the storage needs a cross-origin (CORS) rule that allows range requests.
 - **Never overwrite a published file.** Give each build a new name. Then the file can be cached for a long time, and a reader never gets directory entries from one version and bytes from another.
 - **Match the reader to the data.** With your own tile contents, put a version number inside each tile and refuse versions you do not understand.
 
