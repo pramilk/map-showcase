@@ -9,11 +9,15 @@ const profile = [100, 150, 120, 300].map((elevation, i) => ({
 
 describe('describeElevation', () => {
   it('gives the height and the climbing so far', () => {
-    expect(describeElevation(profile, 20, 'km')).toEqual(['Height 120 m', 'Climbed 50 m, descended 30 m']);
+    expect(describeElevation(profile, 20, 'km')).toEqual([
+      ['Height here', '120 m'],
+      ['Climbed', '↑ 50 m'],
+      ['Descended', '↓ 30 m'],
+    ]);
   });
 
   it('starts at the first sample and has nothing for no profile', () => {
-    expect(describeElevation(profile, -5, 'km')[0]).toBe('Height 100 m');
+    expect(describeElevation(profile, -5, 'km')[0]).toEqual(['Height here', '100 m']);
     expect(describeElevation([], 5, 'km')).toEqual([]);
   });
 });

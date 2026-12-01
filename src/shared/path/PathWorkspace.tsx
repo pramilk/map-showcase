@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Workspace } from '../components/Workspace';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
+import type { PopupContent } from '../map/PopupContent';
 import { browserRouter } from '../routing/browserRouter';
 import type { Router } from '../routing/RouteClient';
 import { AddPointForm } from './AddPointForm';
@@ -34,8 +35,8 @@ export interface PathView {
 export interface ToolView {
   /** What this tool says about the path, shown above the points. */
   summary: ReactNode;
-  /** Extra popup lines about the place this far along the path. */
-  details?: ((metres: number) => string[]) | undefined;
+  /** Extra popup rows about the place this far along the path. */
+  details?: ((metres: number) => PopupContent['rows']) | undefined;
   /** Something extra for this tool to draw. */
   overlay?: MapOverlay | undefined;
 }
@@ -104,11 +105,11 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   useEffect(() => {
     const position = hover === null || route.points.length < 2 ? null : positionAt(drawn.legs, hover);
     surface?.setOverlay(cursorOverlay(position?.point ?? null));
+    const text = position && hoverText(position, unit);
     surface?.setPopup(
-      position && {
-        point: position.point,
-        lines: [...hoverText(position, unit), ...(details?.(position.metres) ?? [])],
-      },
+      position && text
+        ? { point: position.point, title: text.title, rows: [...text.rows, ...(details?.(position.metres) ?? [])] }
+        : null,
     );
   }, [surface, hover, route, drawn.legs, unit, details]);
 

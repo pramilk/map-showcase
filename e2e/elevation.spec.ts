@@ -22,7 +22,7 @@ test('profiles a path from the address', async ({ page }) => {
   await page.getByRole('img', { name: /Elevation profile, from/ }).hover();
   const popup = page.locator('.path-popup');
   await expect(popup).toContainText('Between points 1 and 2');
-  await expect(popup).toContainText('Height 100 m');
+  await expect(popup).toContainText('Height here100 m');
   expect(requests).toBeGreaterThan(0);
 });
 

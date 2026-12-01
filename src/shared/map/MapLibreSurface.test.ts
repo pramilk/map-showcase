@@ -173,11 +173,10 @@ describe('MapLibreSurface', () => {
     expect(listener.mock.calls).toEqual([[{ lat: 1, lon: 2 }], [null]]);
     stop();
 
-    surface.setPopup({ point: { lat: 1, lon: 2 }, lines: ['<b>one</b>', 'two'] });
+    surface.setPopup({ point: { lat: 1, lon: 2 }, title: 'Here', rows: [['Distance', '1 mi']] });
     expect(popup.setLngLat).toHaveBeenCalledWith([2, 1]);
     const content = popup.setDOMContent.mock.calls[0]?.[0] as HTMLElement;
-    expect(content.children).toHaveLength(2);
-    expect(content.querySelector('b')).toBeNull();
+    expect(content.textContent).toBe('HereDistance1 mi');
     surface.setPopup(null);
     expect(popup.remove).toHaveBeenCalled();
   });

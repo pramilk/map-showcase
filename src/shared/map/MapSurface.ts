@@ -3,6 +3,7 @@ import type { CircleLayerSpecification, LineLayerSpecification, SymbolLayerSpeci
 import type { LatLon } from '../geo/LatLon';
 import type { BasemapId } from './basemaps';
 import type { MapCamera } from './MapCamera';
+import type { PopupContent } from './PopupContent';
 
 /** Symbol layers may use `badge-<number>` images, which are drawn when first needed. */
 export type OverlayLayer =
@@ -34,8 +35,8 @@ export interface MapSurface {
    * Returns an unsubscribe function.
    */
   onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void;
-  /** Shows a small popup of text lines at a place; null removes it. */
-  setPopup(popup: { point: LatLon; lines: readonly string[] } | null): void;
+  /** Shows a popup at a place; null removes it. */
+  setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
   /** Reports the view now and after every move. Returns an unsubscribe function. */
   onCamera(listener: (camera: MapCamera) => void): () => void;
   /**

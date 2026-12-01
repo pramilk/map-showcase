@@ -7,6 +7,8 @@ import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 import { BADGE_PIXEL_RATIO, badgeNumber, drawBadge } from './numberBadge';
+import type { PopupContent } from './PopupContent';
+import { popupElement } from './popupElement';
 
 export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
 
@@ -110,17 +112,14 @@ export class MapLibreSurface implements MapSurface {
     };
   }
 
-  setPopup(popup: { point: LatLon; lines: readonly string[] } | null): void {
+  setPopup(popup: (PopupContent & { point: LatLon }) | null): void {
     if (!popup) {
       this.#popup.remove();
       return;
     }
-    // Built as elements, so no text is ever read as HTML.
-    const content = document.createElement('div');
-    for (const line of popup.lines) content.appendChild(document.createElement('p')).textContent = line;
     this.#popup
       .setLngLat([popup.point.lon, popup.point.lat])
-      .setDOMContent(content)
+      .setDOMContent(popupElement(popup))
       .addTo(this.#map as MapLibreMap);
   }
 
