@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+test-results/
+playwright-report/
+.env
+
+# Local working documents, not published
+CLAUDE.md
+docs/

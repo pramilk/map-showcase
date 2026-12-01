@@ -1,0 +1,94 @@
+export interface Demo {
+  slug: string;
+  section: SectionId;
+  title: string;
+  summary: string;
+  /** SVG path for the card thumbnail, in a 260 x 120 box. */
+  thumbnail: string;
+  color: string;
+  status: 'live' | 'planned';
+}
+
+/** Navigation and home page sections. */
+export const SECTIONS = {
+  routing: 'Routing',
+  tools: 'Tools',
+  places: 'Places',
+  world: 'World',
+  live: 'Live data',
+} as const;
+
+export type SectionId = keyof typeof SECTIONS;
+
+/** The single list behind the home page cards and demo page metadata. */
+export const DEMOS: readonly Demo[] = [
+  {
+    slug: 'delivery-route-optimizer',
+    section: 'routing',
+    title: 'Delivery route optimizer',
+    summary: 'The best stop order for one driver, with priorities and deadlines.',
+    thumbnail: 'M20 85H60V40H150V85H210V40',
+    color: '#b4460f',
+    status: 'planned',
+  },
+  {
+    slug: 'travel-time-areas',
+    section: 'routing',
+    title: 'Travel time areas',
+    summary: 'How far you can get on foot, by bike or by car.',
+    thumbnail: 'M90 40L150 15L215 55L185 105L100 95Z',
+    color: '#14513f',
+    status: 'planned',
+  },
+  {
+    slug: 'distance-bearing-calculator',
+    section: 'tools',
+    title: 'Distance and bearing calculator',
+    summary: 'Measure between points on a map, along great circles.',
+    thumbnail: 'M20 100Q130 -20 240 90',
+    color: '#7a3d8c',
+    status: 'live',
+  },
+  {
+    slug: 'geojson-viewer',
+    section: 'tools',
+    title: 'GeoJSON viewer',
+    summary: 'Open a file and inspect it on a real map.',
+    thumbnail: 'M40 90L80 30L150 55L130 100Z',
+    color: '#1f5fa8',
+    status: 'planned',
+  },
+  {
+    slug: 'poi-explorer',
+    section: 'places',
+    title: 'Places explorer',
+    summary: 'Browse US places by category.',
+    thumbnail: 'M60 40h.1M90 60h.1M150 85h.1M165 45h.1M210 60h.1M120 25h.1',
+    color: '#b4460f',
+    status: 'planned',
+  },
+  {
+    slug: 'day-night-map',
+    section: 'world',
+    title: 'Day and night map',
+    summary: 'Where the sun is up right now.',
+    thumbnail: 'M0 95C60 20 110 20 150 70S230 110 260 50',
+    color: '#14231e',
+    status: 'planned',
+  },
+  {
+    slug: 'earthquake-map',
+    section: 'live',
+    title: 'Earthquake map',
+    summary: 'Recent earthquakes reported by USGS.',
+    thumbnail: 'M20 60H80L95 25L115 100L135 40L150 60H240',
+    color: '#a8281c',
+    status: 'planned',
+  },
+];
+
+export function demoBySlug(slug: string): Demo {
+  const demo = DEMOS.find((candidate) => candidate.slug === slug);
+  if (!demo) throw new Error(`Unknown demo: ${slug}`);
+  return demo;
+}

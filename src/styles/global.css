@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Theme tokens from DESIGN.md. A page picks one with data-theme on <html>. */
+:root,
+[data-theme="tool"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --text: #16202e;
+  --muted: #4a586b;
+  --line: #dde3ea;
+  --accent: #1558d6;
+  --on-accent: #ffffff;
+}
+
+[data-theme="home"] {
+  --bg: #f3f6f4;
+  --panel: #ffffff;
+  --text: #14231e;
+  --muted: #45564f;
+  --line: #c9d5cf;
+  --accent: #14513f;
+  --on-accent: #ffffff;
+}
+
+[data-theme="data"] {
+  --bg: #0e141b;
+  --panel: #141d27;
+  --text: #e6edf3;
+  --muted: #b4c2cf;
+  --line: #263442;
+  --accent: #ffb547;
+  --on-accent: #0e141b;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}

@@ -1,0 +1,32 @@
+import type { FaqEntry } from '../shared/site/FaqEntry';
+
+export const DISTANCE_PAGE = {
+  title: 'Distance and bearing calculator on a map | MapShowcase',
+  description:
+    'Click points on a street map to measure the distance and compass bearing between them. Distances follow the shortest path over the Earth.',
+  intro: 'Click the map, or type coordinates, to measure a path point by point.',
+  steps: [
+    'Click the map to drop your first point, or type a latitude and longitude.',
+    'Add more points. Each one shows the distance and bearing from the point before it.',
+    'Switch between miles, kilometres and nautical miles.',
+    'Copy the page address to share the same points with someone else.',
+  ],
+  method:
+    'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead.',
+} as const;
+
+export const DISTANCE_FAQ: readonly FaqEntry[] = [
+  {
+    question: 'Is this the driving distance?',
+    answer: 'No. It is the straight path over the Earth’s surface. Roads are almost always longer.',
+  },
+  {
+    question: 'Why does a long line look curved?',
+    answer: 'The shortest path on a globe is a great circle, which appears curved on a flat Web Mercator map.',
+  },
+  {
+    question: 'Are my points sent anywhere?',
+    answer:
+      'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. With the street basemap, the map provider can see which area you view. Choose the “None (private)” basemap to avoid that.',
+  },
+];

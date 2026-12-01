@@ -1,0 +1,84 @@
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import { wrapLongitude } from '../geo/angles';
+import type { LatLon } from '../geo/LatLon';
+import { BASEMAPS, type BasemapId } from './basemaps';
+import type { MapOverlay, MapSurface } from './MapSurface';
+
+export type MapEngine = Pick<
+  MapLibreMap,
+  'on' | 'off' | 'setStyle' | 'addSource' | 'getSource' | 'addLayer' | 'fitBounds' | 'remove'
+>;
+
+const FIT_PADDING_PX = 60;
+const FIT_MAX_ZOOM = 12;
+
+export class MapLibreSurface implements MapSurface {
+  readonly #map: MapEngine;
+  readonly #overlays = new Map<string, MapOverlay>();
+  #basemap: BasemapId;
+  #styleReady = false;
+
+  constructor(map: MapEngine, basemap: BasemapId) {
+    this.#map = map;
+    this.#basemap = basemap;
+    map.on('style.load', this.#handleStyleLoad);
+  }
+
+  setBasemap(id: BasemapId): void {
+    if (id === this.#basemap) return;
+    this.#basemap = id;
+    this.#styleReady = false;
+    this.#map.setStyle(BASEMAPS[id].style(), { diff: false });
+  }
+
+  setOverlay(overlay: MapOverlay): void {
+    this.#overlays.set(overlay.id, overlay);
+    if (this.#styleReady) this.#draw(overlay);
+  }
+
+  fitTo(points: readonly LatLon[]): void {
+    if (points.length === 0) return;
+    const lons = points.map((point) => point.lon);
+    const lats = points.map((point) => point.lat);
+    this.#map.fitBounds(
+      [
+        [Math.min(...lons), Math.min(...lats)],
+        [Math.max(...lons), Math.max(...lats)],
+      ],
+      { padding: FIT_PADDING_PX, maxZoom: FIT_MAX_ZOOM, animate: false },
+    );
+  }
+
+  onClick(listener: (point: LatLon) => void): () => void {
+    const handle = (event: MapMouseEvent) => listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });
+    this.#map.on('click', handle);
+    return () => this.#map.off('click', handle);
+  }
+
+  onError(listener: () => void): () => void {
+    const handle = () => listener();
+    this.#map.on('error', handle);
+    return () => this.#map.off('error', handle);
+  }
+
+  destroy(): void {
+    this.#overlays.clear();
+    this.#map.remove();
+  }
+
+  // A new style drops every source and layer, so overlays are drawn again each time one loads.
+  readonly #handleStyleLoad = (): void => {
+    this.#styleReady = true;
+    for (const overlay of this.#overlays.values()) this.#draw(overlay);
+  };
+
+  #draw(overlay: MapOverlay): void {
+    const source = this.#map.getSource<GeoJSONSource>(overlay.id);
+    if (source) {
+      source.setData(overlay.data);
+      return;
+    }
+    this.#map.addSource(overlay.id, { type: 'geojson', data: overlay.data });
+    for (const layer of overlay.layers) this.#map.addLayer({ ...layer, source: overlay.id });
+  }
+}

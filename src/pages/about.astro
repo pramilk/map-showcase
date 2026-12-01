@@ -1,0 +1,41 @@
+---
+import { MAP_DATA, SOFTWARE } from '../content/openSource';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Prose from '../shared/components/Prose.astro';
+import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
+---
+
+<BaseLayout
+  theme="tool"
+  title="About MapShowcase and the open source it uses"
+  description="What MapShowcase is, and the open source software and open map data it is built with."
+>
+  <Prose>
+    <h1>About MapShowcase</h1>
+    <p>MapShowcase is a collection of map tools and routing demos, built with open source software and open data.</p>
+    <p>The source code is on <a href={REPOSITORY_URL}>GitHub</a>.</p>
+    <p>If the site is useful to you, you can <a href={SUPPORT_URL} rel="noopener">buy me a coffee</a>.</p>
+
+    <h2>Open source software</h2>
+    <ul>
+      {
+        SOFTWARE.map(({ name, url, license, use }) => (
+          <li>
+            <a href={url}>{name}</a> ({license}): {use}
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2>Map data</h2>
+    <ul>
+      {
+        MAP_DATA.map(({ name, url, note }) => (
+          <li>
+            <a href={url}>{name}</a>: {note}
+          </li>
+        ))
+      }
+    </ul>
+  </Prose>
+</BaseLayout>

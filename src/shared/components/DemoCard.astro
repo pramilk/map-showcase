@@ -1,0 +1,23 @@
+---
+import type { Demo } from '../site/demos';
+
+interface Props {
+  demo: Demo;
+}
+
+const { demo } = Astro.props;
+const live = demo.status === 'live';
+const Card = live ? 'a' : 'div';
+---
+
+<Card class="flex flex-col border border-line bg-panel" href={live ? `/${demo.slug}/` : undefined}>
+  <svg viewBox="0 0 260 120" aria-hidden="true" class="w-full bg-[#e2ebe6]">
+    <path d="M0 40H260M0 85H260M60 0V120M150 0V120M210 0V120" stroke="#fff" stroke-width="5"></path>
+    <path d={demo.thumbnail} stroke={demo.color} stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"></path>
+  </svg>
+  <div class="p-4">
+    <h3 class="font-display text-lg font-bold">{demo.title}</h3>
+    <p class="mt-1 text-sm text-muted">{demo.summary}</p>
+    {!live && <p class="mt-2 text-sm font-semibold">Coming soon</p>}
+  </div>
+</Card>

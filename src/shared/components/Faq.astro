@@ -1,0 +1,19 @@
+---
+import type { FaqEntry } from '../site/FaqEntry';
+
+interface Props {
+  entries: readonly FaqEntry[];
+}
+
+const { entries } = Astro.props;
+---
+
+<h2 class="mt-10 text-2xl font-bold">Frequently asked questions</h2>
+{
+  entries.map(({ question, answer }) => (
+    <>
+      <h3 class="mt-5 font-semibold">{question}</h3>
+      <p class="mt-1 text-muted">{answer}</p>
+    </>
+  ))
+}

@@ -1,0 +1,70 @@
+export interface Credit {
+  name: string;
+  url: string;
+  license: string;
+  use: string;
+  /** npm package names this entry covers. */
+  packages: readonly string[];
+}
+
+/** Software the site ships or is built with. A test keeps it in step with package.json. */
+export const SOFTWARE: readonly Credit[] = [
+  {
+    name: 'MapLibre GL JS',
+    url: 'https://maplibre.org',
+    license: 'BSD-3-Clause',
+    use: 'Interactive maps',
+    packages: ['maplibre-gl'],
+  },
+  {
+    name: 'Astro',
+    url: 'https://astro.build',
+    license: 'MIT',
+    use: 'Page building and sitemap',
+    packages: ['astro', '@astrojs/react', '@astrojs/sitemap'],
+  },
+  {
+    name: 'React',
+    url: 'https://react.dev',
+    license: 'MIT',
+    use: 'Interactive controls',
+    packages: ['react', 'react-dom'],
+  },
+  { name: 'Tailwind CSS', url: 'https://tailwindcss.com', license: 'MIT', use: 'Styling', packages: [] },
+  {
+    name: 'Inter',
+    url: 'https://rsms.me/inter/',
+    license: 'OFL-1.1',
+    use: 'Text typeface, packaged by Fontsource',
+    packages: ['@fontsource-variable/inter'],
+  },
+  {
+    name: 'Space Grotesk',
+    url: 'https://github.com/floriankarsten/space-grotesk',
+    license: 'OFL-1.1',
+    use: 'Heading typeface, packaged by Fontsource',
+    packages: ['@fontsource-variable/space-grotesk'],
+  },
+  { name: 'TypeScript', url: 'https://www.typescriptlang.org', license: 'Apache-2.0', use: 'Language', packages: [] },
+  { name: 'Vitest', url: 'https://vitest.dev', license: 'MIT', use: 'Unit tests', packages: [] },
+  { name: 'Playwright', url: 'https://playwright.dev', license: 'Apache-2.0', use: 'Browser tests', packages: [] },
+  { name: 'Biome', url: 'https://biomejs.dev', license: 'MIT or Apache-2.0', use: 'Lint and format', packages: [] },
+  {
+    name: 'Wrangler',
+    url: 'https://github.com/cloudflare/workers-sdk',
+    license: 'MIT or Apache-2.0',
+    use: 'Deployment',
+    packages: [],
+  },
+];
+
+export const MAP_DATA = [
+  {
+    name: 'OpenStreetMap',
+    url: 'https://www.openstreetmap.org/copyright',
+    note: 'Street map data, available under the Open Database License.',
+  },
+  { name: 'OpenFreeMap', url: 'https://openfreemap.org', note: 'Hosts the street basemap.' },
+  { name: 'OpenMapTiles', url: 'https://openmaptiles.org', note: 'The basemap’s tile schema.' },
+  { name: 'Natural Earth', url: 'https://www.naturalearthdata.com', note: 'Public domain world coastline.' },
+] as const;

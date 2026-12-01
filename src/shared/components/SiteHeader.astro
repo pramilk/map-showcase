@@ -1,0 +1,10 @@
+---
+import { SECTIONS } from '../site/demos';
+---
+
+<header class="flex min-h-[4.5rem] flex-wrap items-center gap-x-6 border-b border-line px-5">
+  <a href="/" class="font-display flex min-h-11 items-center text-lg font-bold">MapShowcase</a>
+  <nav aria-label="Sections" class="flex flex-wrap gap-x-5 text-sm font-medium">
+    {Object.entries(SECTIONS).map(([id, label]) => <a class="flex min-h-11 items-center text-accent" href={`/#${id}`}>{label}</a>)}
+  </nav>
+</header>
