@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { Dialog } from '../../../shared/components/Dialog';
 import { RemoveButton } from '../../../shared/components/RemoveButton';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import type { Geocoder } from '../../../shared/geocode/Geocoder';
 import type { NewPlace, SavedPlace } from '../../../shared/places/SavedPlace';
+import { formatPoint } from '../../../shared/url/formatPoint';
+import { PasteStops } from './PasteStops';
 
 interface Props {
   /** The start and stops of the run, ready to be saved. */
   current: readonly NewPlace[];
   saved: readonly SavedPlace[];
   problem: string | null;
+  geocoder: Geocoder;
   onSave: (places: readonly NewPlace[]) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
@@ -20,7 +24,8 @@ const BUTTON =
 const LINK = 'min-h-10 cursor-pointer text-sm font-semibold text-accent underline underline-offset-4';
 
 /** Places kept in this browser, in a window of their own: save this run's, or put saved ones into it. */
-export function SavedPlaces({ current, saved, problem, onSave, onRemove, onClear, onAdd }: Props) {
+export function SavedPlaces(props: Props) {
+  const { current, saved, problem, geocoder, onSave, onRemove, onClear, onAdd } = props;
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
   return (
@@ -100,6 +105,16 @@ export function SavedPlaces({ current, saved, problem, onSave, onRemove, onClear
           </div>
         </>
       )}
+      <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+        <h3 className="text-sm font-semibold">Save a new place</h3>
+        <PasteStops
+          disabled={false}
+          geocoder={geocoder}
+          label="Address or coordinates to save"
+          action="Save place"
+          onAdd={(places) => onSave(places.map(({ point, name }) => ({ point, name: name ?? formatPoint(point) })))}
+        />
+      </div>
       <p className="text-xs text-muted">Kept in this browser only, and never put in the page address.</p>
     </Dialog>
   );

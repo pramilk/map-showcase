@@ -211,6 +211,19 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).not.toContain('MAIN');
   });
 
+  it('adds a new place straight into the saved ones', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Saved places' }));
+    fireEvent.change(screen.getByLabelText('Address or coordinates to save'), {
+      target: { value: '47.6, -122.3, Depot' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save place' }));
+    await settle();
+    expect(screen.getByRole('button', { name: 'Add Depot' })).toBeTruthy();
+    expect(window.location.hash).toBe('');
+  });
+
   it('can load an example and clear it', async () => {
     const delivery = router();
     render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);

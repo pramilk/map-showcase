@@ -225,6 +225,7 @@ export function DeliveryWorkspace(props: Props) {
                 current={runPlaces}
                 saved={saved.places}
                 problem={saved.problem}
+                geocoder={geocoder}
                 onSave={saved.save}
                 onRemove={saved.remove}
                 onClear={saved.clear}
