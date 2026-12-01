@@ -21,6 +21,9 @@ export interface FixtureEdge {
   len: number;
   access: number;
   carKmh?: number;
+  bikeKmh?: number;
+  bikeHill?: number;
+  walkHill?: number;
   brgStart?: number;
   brgEnd?: number;
   flags?: number;
@@ -66,9 +69,9 @@ export function encodeGraphTile({ x, y, nodes, edges, turns = [], version = GRAP
   add(Uint16Array.from(edges, (edge) => edge.len));
   add(Uint8Array.from(edges, (edge) => edge.access));
   add(Uint8Array.from(edges, (edge) => edge.carKmh ?? 36));
-  add(new Uint8Array(e)); // bike speed
-  add(new Uint8Array(e)); // bike hill factor
-  add(new Uint8Array(e)); // walk hill factor
+  add(Uint8Array.from(edges, (edge) => edge.bikeKmh ?? 15));
+  add(Uint8Array.from(edges, (edge) => edge.bikeHill ?? 64));
+  add(Uint8Array.from(edges, (edge) => edge.walkHill ?? 64));
   add(Uint8Array.from(edges, (edge) => edge.brgStart ?? 0));
   add(Uint8Array.from(edges, (edge) => edge.brgEnd ?? 0));
   add(

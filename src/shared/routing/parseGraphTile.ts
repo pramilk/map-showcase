@@ -10,7 +10,7 @@ type ArrayType<T> = {
 
 /**
  * Reads one tile. Sections are little-endian and padded to 4 bytes, so each array is a view onto the buffer.
- * The everyday-places sections at the end are not read: car routing does not use them.
+ * The everyday-places sections at the end are not read: routing does not use them.
  */
 export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
   if (buffer.byteLength < HEADER_BYTES) throw new Error(`Graph tile too short (${buffer.byteLength} bytes)`);
@@ -45,9 +45,9 @@ export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
   const len = take(Uint16Array, e);
   const access = take(Uint8Array, e);
   const carKmh = take(Uint8Array, e);
-  take(Uint8Array, e); // bike speed
-  take(Uint8Array, e); // bike hill factor
-  take(Uint8Array, e); // walk hill factor
+  const bikeKmh = take(Uint8Array, e);
+  const bikeHill = take(Uint8Array, e);
+  const walkHill = take(Uint8Array, e);
   const brgStart = take(Uint8Array, e);
   const brgEnd = take(Uint8Array, e);
   const edgeFlags = take(Uint8Array, e);
@@ -97,5 +97,23 @@ export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
     }
   }
 
-  return { n, key, lon, lat, first, nodeFlags, len, access, carKmh, brgStart, brgEnd, edgeFlags, toKey, turnBans };
+  return {
+    n,
+    key,
+    lon,
+    lat,
+    first,
+    nodeFlags,
+    len,
+    access,
+    carKmh,
+    bikeKmh,
+    bikeHill,
+    walkHill,
+    brgStart,
+    brgEnd,
+    edgeFlags,
+    toKey,
+    turnBans,
+  };
 }

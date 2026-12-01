@@ -1,31 +1,57 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Workspace } from '../components/Workspace';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
+import { browserRouter } from '../routing/browserRouter';
+import type { Router } from '../routing/RouteClient';
 import { AddPointForm } from './AddPointForm';
 import { type DistanceUnit, DISTANCE_UNITS } from './distanceUnits';
 import { GeoPath } from './GeoPath';
+import type { DrawnLeg } from './PathGeometry';
 import { PATH_HANDLE_LAYER_ID, pathOverlay } from './pathOverlay';
 import { PointList } from './PointList';
+import { SearchProgress } from './SearchProgress';
+import { TravelPicker } from './TravelPicker';
+import type { TravelChoice } from './travelChoice';
 import { UnitPicker } from './UnitPicker';
+import { useDrawnPath } from './useDrawnPath';
 import { useViewState } from './useViewState';
 import type { ViewState } from './viewState';
 
-interface Props {
-  /** The static heading and introduction, rendered by the page. */
-  children: ReactNode;
+export interface PathView {
+  path: GeoPath;
+  /** The legs as drawn: straight, or along the roads. */
+  legs: readonly DrawnLeg[];
+  unit: DistanceUnit;
+}
+
+/** What one tool adds to the workspace. */
+export interface ToolView {
   /** What this tool says about the path, shown above the points. */
-  summary: (path: GeoPath, unit: DistanceUnit) => ReactNode;
+  summary: ReactNode;
   /** Something extra for this tool to draw. */
   overlay?: MapOverlay | undefined;
 }
 
+interface Props {
+  /** The static heading and introduction, rendered by the page. */
+  children: ReactNode;
+  /** A hook that turns the path into this tool's content. Pass the same function on every render. */
+  useTool: (view: PathView) => ToolView;
+  /** How points are joined unless the address says otherwise. */
+  defaultMode?: TravelChoice;
+  router?: Router;
+}
+
 /** A tool built on a path of points: click, type or drag them; the address keeps the whole view. */
-export function PathWorkspace({ children, summary, overlay }: Props) {
-  const { state, setState, ready } = useViewState();
-  const { route, unit, basemap, camera } = state;
+export function PathWorkspace({ children, useTool, defaultMode = 'line', router = browserRouter }: Props) {
+  const { state, setState, ready } = useViewState(defaultMode);
+  const { route, unit, basemap, camera, mode } = state;
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const initial = useRef({ points: route.points, camera });
+  const drawn = useDrawnPath(route, mode, router);
+  const view = useMemo(() => ({ path: route, legs: drawn.legs, unit }), [route, drawn.legs, unit]);
+  const { summary, overlay } = useTool(view);
 
   const update = useCallback(
     (change: (current: ViewState) => Partial<ViewState>) => setState((current) => ({ ...current, ...change(current) })),
@@ -56,8 +82,8 @@ export function PathWorkspace({ children, summary, overlay }: Props) {
   }, [surface, camera]);
 
   useEffect(() => {
-    surface?.setOverlay(pathOverlay(route));
-  }, [surface, route]);
+    surface?.setOverlay(pathOverlay(route, drawn.legs));
+  }, [surface, route, drawn.legs]);
 
   // After the path, so it draws above it.
   useEffect(() => {
@@ -70,11 +96,16 @@ export function PathWorkspace({ children, summary, overlay }: Props) {
         <>
           {children}
           <div className="flex flex-col gap-3 border-t border-line pt-4">
-            <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
-            {summary(route, unit)}
+            <div className="flex flex-wrap gap-2">
+              <TravelPicker value={mode} path={route} onChange={(next) => update(() => ({ mode: next }))} />
+              <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
+            </div>
+            <SearchProgress searching={drawn.searching} problem={drawn.problem} />
+            {summary}
           </div>
           <PointList
             route={route}
+            legs={drawn.legs}
             unit={unit}
             onRemove={(index) => update((current) => ({ route: current.route.removeAt(index) }))}
           />

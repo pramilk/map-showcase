@@ -17,7 +17,10 @@ class FakeRewriter {
 const serve = (contentType: string, cf?: object) => {
   vi.stubGlobal('HTMLRewriter', FakeRewriter);
   const request = Object.assign(new Request('https://example.test/'), { cf });
-  const env = { ASSETS: { fetch: async () => new Response('x', { headers: { 'content-type': contentType } }) } };
+  const env = {
+    ASSETS: { fetch: async () => new Response('x', { headers: { 'content-type': contentType } }) },
+    DATA: { get: async () => null },
+  };
   return worker.fetch(request, env);
 };
 
@@ -31,6 +34,13 @@ describe('worker', () => {
     const response = await serve('text/html', { latitude: '47.60621', longitude: '-122.33207' });
     expect(written).toEqual(['-122.33,47.61']);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('sends data requests to the archive handler', async () => {
+    const env = { ASSETS: { fetch: vi.fn() }, DATA: { get: async () => null } };
+    const response = await worker.fetch(new Request('https://example.test/data/other.bin'), env);
+    expect(response.status).toBe(404);
+    expect(env.ASSETS.fetch).not.toHaveBeenCalled();
   });
 
   it('leaves other files and unknown positions alone', async () => {

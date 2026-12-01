@@ -8,6 +8,7 @@ export const ELEVATION_PAGE: ToolPageText = {
   steps: [
     'Click the map, or type a latitude and longitude, to see the height there.',
     'Add more points to draw a path. The chart shows the height along it.',
+    'The path follows walking routes by default. Switch to Bike or Drive, or Straight to ignore roads.',
     'Move your pointer along the chart to see where each height is on the map.',
     'Drag a point to move it, and switch to kilometres for heights in metres.',
     'Copy the page address to share the path.',
@@ -25,8 +26,9 @@ export const ELEVATION_PAGE: ToolPageText = {
       answer: 'The dataset includes the sea floor, so a point on the sea shows its depth as a negative height.',
     },
     {
-      question: 'Does the path follow roads or trails?',
-      answer: 'No. It goes straight from point to point. Add more points to follow a trail closely.',
+      question: 'Does the path follow roads and paths?',
+      answer:
+        'Yes for Walk, Bike and Drive, using OpenStreetMap roads and paths. Straight ignores them. There is no live traffic, and road routes are limited by distance.',
     },
     {
       question: 'Who sees my path?',

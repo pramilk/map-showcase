@@ -6,7 +6,9 @@ export const ROUTING_GRAPH_ZOOM = 12;
 /** Coordinates are stored as integer 1e-7 degrees. */
 export const COORD_SCALE = 1e7;
 
-/** Access bit, per edge; also the mode mask of a turn restriction row. */
+/** Access bits, per edge; also the mode mask of a turn restriction row. */
+export const ACCESS_WALK = 1;
+export const ACCESS_BIKE = 2;
 export const ACCESS_CAR = 4;
 
 // Node flags: bits 3-7 hold the node's car-road degree.
@@ -36,6 +38,8 @@ export const nodeKeyTile = (key: number) => Math.floor(key / NODE_KEY_TILE);
 export const nodeKeyIndex = (key: number) => key % NODE_KEY_TILE;
 /** A directed edge, identified globally (turn restrictions compare these). */
 export const edgeKey = (tile: number, index: number) => tile * EDGE_KEY_TILE + index;
+/** [tile key, edge index] of an edge key. */
+export const splitEdgeKey = (key: number): [number, number] => [Math.floor(key / EDGE_KEY_TILE), key % EDGE_KEY_TILE];
 
 /** Slippy-map tile holding a point. */
 export function tileOf(lon: number, lat: number, zoom: number): [number, number] {

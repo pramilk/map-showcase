@@ -7,6 +7,13 @@ describe('view state', () => {
     expect(encodeViewState(decodeViewState(`#${fragment}`))).toBe(fragment);
   });
 
+  it('keeps a travel mode only when it differs from the tool’s default', () => {
+    expect(decodeViewState('', 'walk').mode).toBe('walk');
+    expect(encodeViewState(decodeViewState('#mode=bike', 'walk'), 'walk')).toBe('mode=bike');
+    expect(encodeViewState(decodeViewState('#mode=walk', 'walk'), 'walk')).toBe('');
+    expect(decodeViewState('#mode=fly').mode).toBe('line');
+  });
+
   it('writes nothing for the default state', () => {
     expect(encodeViewState(DEFAULT_VIEW_STATE)).toBe('');
   });

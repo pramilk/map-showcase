@@ -4,6 +4,8 @@
   "compatibility_date": "2026-11-01",
   // Adds the visitor's approximate position to pages (src/worker/index.ts). Built files skip it.
   "main": "./src/worker/index.ts",
+  // Read-only use of the data archives built by Topaz (src/worker/serveArchive.ts).
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "poi-demo" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

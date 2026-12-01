@@ -1,19 +1,13 @@
-import { carSeconds } from './carCost';
+import { carProfile } from './carProfile';
 import type { GraphTile } from './GraphTile';
-import {
-  ACCESS_CAR,
-  EDGE_MOTORWAY,
-  EDGE_RESTRICTED,
-  edgeKey,
-  nodeKeyIndex,
-  nodeKeyTile,
-  tileKeyX,
-  tileKeyY,
-} from './graphFormat';
+import { EDGE_MOTORWAY, EDGE_RESTRICTED, edgeKey, nodeKeyIndex, nodeKeyTile, tileKeyX, tileKeyY } from './graphFormat';
 import { MinHeap } from './MinHeap';
 import type { SearchBounds } from './SearchBounds';
 import type { RoadPoint } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
+import type { Arrivals } from './tracePath';
+import type { TravelProfile } from './TravelProfile';
+import { WALK_METRES_PER_SECOND } from './walkProfile';
 
 export interface Travel {
   seconds: number;
@@ -21,6 +15,10 @@ export interface Travel {
 }
 
 export interface SearchOptions {
+  /** How the traveller moves; a car when left out. */
+  profile?: TravelProfile;
+  /** Keep what tracePath needs to recover the routes. */
+  paths?: boolean;
   /** Targets further than this are reported unreachable. It also bounds the work. */
   maxSeconds: number;
   /** Roads outside this box are not followed, which bounds the work when a target cannot be reached. */
@@ -32,10 +30,11 @@ export interface SearchOutcome {
   /** One entry per target, in order; null if it cannot be reached. */
   travel: (Travel | null)[];
   nodesSettled: number;
+  /** Present when `paths` was asked for. */
+  arrivals?: Arrivals;
 }
 
-/** The stretch between a requested point and its road node is covered on foot. */
-const WALK_METRES_PER_SECOND = 5.1 / 3.6;
+// The stretch between a requested point and its road node is covered on foot.
 const NODES_BETWEEN_ABORT_CHECKS = 4096;
 
 /**
@@ -51,7 +50,9 @@ export class OneToManySearch {
   }
 
   async run(source: RoadPoint, targets: readonly RoadPoint[], options: SearchOptions): Promise<SearchOutcome> {
-    const { maxSeconds, bounds, signal } = options;
+    const { maxSeconds, bounds, signal, profile = carProfile } = options;
+    const arrivals = options.paths ? new Map<number, Float64Array>() : undefined;
+    let arrivedBy: Float64Array | undefined;
     signal?.throwIfAborted();
     const travel: (Travel | null)[] = targets.map(() => null);
     const waiting = new Map<number, number[]>();
@@ -84,10 +85,15 @@ export class OneToManySearch {
           settled.set(tileKey, flags);
         }
         done = flags;
+        if (arrivals) {
+          arrivedBy = arrivals.get(tileKey) ?? new Float64Array(tile.n).fill(-1);
+          arrivals.set(tileKey, arrivedBy);
+        }
       }
       const i = nodeKeyIndex(at.node);
       if (!tile || i >= tile.n || done[i]) continue;
       done[i] = 1;
+      if (arrivedBy) arrivedBy[i] = at.edge;
       if (++nodesSettled % NODES_BETWEEN_ABORT_CHECKS === 0) signal?.throwIfAborted();
 
       const arrived = waiting.get(at.node);
@@ -104,15 +110,16 @@ export class OneToManySearch {
       // `at` is reused by the heap, but not before the next pop.
       const nodeFlags = tile.nodeFlags[i]!;
       for (let k = tile.first[i]!; k < tile.first[i + 1]!; k++) {
-        if (!(tile.access[k]! & ACCESS_CAR)) continue;
-        if (at.edge >= 0 && tile.edgeFlags[k]! & EDGE_RESTRICTED && isBanned(tile, k, at.edge)) continue;
-        const seconds = at.seconds + carSeconds(tile, nodeFlags, k, at.bearing, at.motorway);
+        if (!(tile.access[k]! & profile.access)) continue;
+        const restricted = at.edge >= 0 && tile.edgeFlags[k]! & EDGE_RESTRICTED;
+        if (restricted && isBanned(tile, k, at.edge, profile.restrictions)) continue;
+        const seconds = at.seconds + profile.seconds(tile, nodeFlags, k, at.bearing, at.motorway);
         if (seconds > maxSeconds) continue;
         const motorway = (tile.edgeFlags[k]! & EDGE_MOTORWAY) !== 0;
         heap.push(seconds, tile.toKey[k]!, at.metres + tile.len[k]!, tile.brgEnd[k]!, motorway, edgeKey(tile.key, k));
       }
     }
-    return { travel, nodesSettled };
+    return { travel, nodesSettled, ...(arrivals && { arrivals }) };
   }
 }
 
@@ -120,11 +127,11 @@ function isOutside(bounds: SearchBounds, lon: number, lat: number): boolean {
   return lon < bounds.minLon || lon > bounds.maxLon || lat < bounds.minLat || lat > bounds.maxLat;
 }
 
-function isBanned(tile: GraphTile, outEdge: number, inEdge: number): boolean {
+function isBanned(tile: GraphTile, outEdge: number, inEdge: number, modes: number): boolean {
   const bans = tile.turnBans.get(outEdge);
   if (!bans) return false;
   for (let j = 0; j < bans.length; j += 2) {
-    if (bans[j] === inEdge && bans[j + 1]! & ACCESS_CAR) return true;
+    if (bans[j] === inEdge && bans[j + 1]! & modes) return true;
   }
   return false;
 }

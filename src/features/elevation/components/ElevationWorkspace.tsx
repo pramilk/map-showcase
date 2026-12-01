@@ -1,7 +1,9 @@
-import { type ReactNode, useMemo, useState } from 'react';
-import type { GeoPath } from '../../../shared/path/GeoPath';
-import type { DistanceUnit } from '../../../shared/path/distanceUnits';
-import { PathWorkspace } from '../../../shared/path/PathWorkspace';
+import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
+import { PathWorkspace, type PathView, type ToolView } from '../../../shared/path/PathWorkspace';
+import { formatDistance } from '../../../shared/path/distanceUnits';
+import { formatDuration } from '../../../shared/path/formatDuration';
+import type { Router } from '../../../shared/routing/RouteClient';
 import { type ProfilePoint, useElevationProfile } from '../hooks/useElevationProfile';
 import type { ElevationSource } from '../services/ElevationSource';
 import { loadTerrainTile } from '../services/loadTerrainTile';
@@ -9,34 +11,41 @@ import { profileCursorOverlay } from '../services/profileCursorOverlay';
 import { TerrariumElevationSource } from '../services/TerrariumElevationSource';
 import { ElevationSummary } from './ElevationSummary';
 
-const terrain = new TerrariumElevationSource(loadTerrainTile);
+/** Where heights come from. Tests provide their own. */
+const Source = createContext<ElevationSource>(new TerrariumElevationSource(loadTerrainTile));
+
+function useElevationTool({ path, legs, unit }: PathView): ToolView {
+  const state = useElevationProfile(path, legs, useContext(Source));
+  const [hovered, setHovered] = useState<ProfilePoint | null>(null);
+  const overlay = useMemo(() => profileCursorOverlay(hovered?.point ?? null), [hovered]);
+  const seconds = totalSeconds(legs);
+  return {
+    overlay,
+    summary: (
+      <>
+        {legs.length > 0 && (
+          <p className="text-sm text-muted tabular-nums">
+            {formatDistance(totalMetres(legs), unit)}
+            {seconds !== null && `, about ${formatDuration(seconds)}`}
+          </p>
+        )}
+        <ElevationSummary state={state} unit={unit} onHover={setHovered} />
+      </>
+    ),
+  };
+}
 
 interface Props {
   children: ReactNode;
   source?: ElevationSource;
+  router?: Router;
 }
 
-export function ElevationWorkspace({ children, source = terrain }: Props) {
-  const [hovered, setHovered] = useState<ProfilePoint | null>(null);
-  const overlay = useMemo(() => profileCursorOverlay(hovered?.point ?? null), [hovered]);
-
-  return (
-    <PathWorkspace
-      overlay={overlay}
-      summary={(path, unit) => <PathElevation path={path} unit={unit} source={source} onHover={setHovered} />}
-    >
+export function ElevationWorkspace({ children, source, router }: Props) {
+  const workspace = (
+    <PathWorkspace useTool={useElevationTool} defaultMode="walk" {...(router && { router })}>
       {children}
     </PathWorkspace>
   );
-}
-
-/** A component, so that it can hold the loading state of the path it is given. */
-function PathElevation(props: {
-  path: GeoPath;
-  unit: DistanceUnit;
-  source: ElevationSource;
-  onHover: (point: ProfilePoint | null) => void;
-}) {
-  const state = useElevationProfile(props.path, props.source);
-  return <ElevationSummary state={state} unit={props.unit} onHover={props.onHover} />;
+  return source ? <Source value={source}>{workspace}</Source> : workspace;
 }

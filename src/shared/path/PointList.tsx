@@ -1,14 +1,17 @@
+import { formatDuration } from './formatDuration';
 import type { GeoPath } from './GeoPath';
+import type { DrawnLeg } from './PathGeometry';
 import { type DistanceUnit, formatBearing, formatDistance } from './distanceUnits';
 
 interface Props {
   route: GeoPath;
+  legs: readonly DrawnLeg[];
   unit: DistanceUnit;
   onRemove: (index: number) => void;
 }
 
 /** The points drawn as a route: numbered stops joined by a line, with each leg written on the way to its stop. */
-export function PointList({ route, unit, onRemove }: Props) {
+export function PointList({ route, legs, unit, onRemove }: Props) {
   if (route.points.length === 0) {
     return (
       <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
@@ -20,6 +23,7 @@ export function PointList({ route, unit, onRemove }: Props) {
     <ol aria-label="Points" className="flex flex-col">
       {route.points.map((point, index) => {
         const leg = route.legs[index - 1];
+        const drawn = legs[index - 1];
         return (
           // Points have no identity beyond their position in the list.
           // biome-ignore lint/suspicious/noArrayIndexKey: rows hold no state
@@ -34,7 +38,10 @@ export function PointList({ route, unit, onRemove }: Props) {
             <span className="flex min-w-0 flex-1 flex-col pb-3">
               {leg && (
                 <span className="py-2 text-xs text-muted tabular-nums">
-                  {formatDistance(leg.metres, unit)}, bearing {formatBearing(leg.bearing)}
+                  {formatDistance(drawn?.metres ?? leg.metres, unit)},{' '}
+                  {drawn && drawn.seconds !== null
+                    ? formatDuration(drawn.seconds)
+                    : `bearing ${formatBearing(leg.bearing)}`}
                 </span>
               )}
               <span className="font-medium tabular-nums">

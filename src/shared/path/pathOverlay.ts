@@ -1,12 +1,11 @@
 import type { Feature } from 'geojson';
-import { interpolateGreatCircle } from '../geo/geodesy';
 import type { LatLon } from '../geo/LatLon';
 import type { MapOverlay } from '../map/MapSurface';
 import type { GeoPath } from './GeoPath';
+import { type DrawnLeg, straightLegs } from './PathGeometry';
 
 /** The layer whose features are dragged to move a point. */
 export const PATH_HANDLE_LAYER_ID = 'path-handle';
-const SEGMENTS_PER_LEG = 64;
 /** The survey orange of the --route token; map paint cannot read CSS variables. */
 const COLOR = '#c2490f';
 
@@ -20,14 +19,11 @@ function unwrapped(points: readonly LatLon[]): [number, number][] {
   });
 }
 
-export function pathOverlay(route: GeoPath): MapOverlay {
-  const lines: Feature[] = route.legs.map((leg) => ({
+export function pathOverlay(route: GeoPath, legs: readonly DrawnLeg[] = straightLegs(route)): MapOverlay {
+  const lines: Feature[] = legs.map((leg) => ({
     type: 'Feature',
     properties: {},
-    geometry: {
-      type: 'LineString',
-      coordinates: unwrapped(interpolateGreatCircle(leg.from, leg.to, SEGMENTS_PER_LEG)),
-    },
+    geometry: { type: 'LineString', coordinates: unwrapped(leg.line) },
   }));
   const points: Feature[] = route.points.map(({ lat, lon }, index) => ({
     type: 'Feature',

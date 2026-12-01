@@ -44,6 +44,10 @@ import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
         <strong>Amazon Web Services</strong> hosts the terrain tiles used by the elevation tool. It receives your IP address
         and requests for the tiles along your path, only on that page.
       </li>
+      <li>
+        <strong>Road routes</strong> are calculated in your browser. This site serves the road data in pieces, so Cloudflare
+        receives requests that show roughly which area a route is in.
+      </li>
       <li><a href={SUPPORT_URL} rel="noopener">Buy Me a Coffee</a> is contacted only if you follow that link.</li>
     </ul>
 

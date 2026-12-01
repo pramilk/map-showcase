@@ -97,6 +97,13 @@ test('the address recreates points, units, map style and camera', async ({ page,
   await expect(copy).toHaveURL(page.url());
 });
 
+test('joins points straight by default and turns road modes off for long distances', async ({ page }) => {
+  await open(page, 'p=0,0;0,1&base=none');
+  await expect(page.getByRole('radio', { name: 'Straight' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Walk' })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Drive' })).toBeEnabled();
+});
+
 test('shows a scale bar that follows the units', async ({ page }) => {
   await open(page);
   const scale = page.locator('.maplibregl-ctrl-scale');

@@ -9,6 +9,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     'Click the map to drop your first point, or type a latitude and longitude.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
     'Drag a point on the map to move it.',
+    'Switch from Straight to Walk, Bike or Drive to measure along roads, for points close enough together.',
     'Switch between miles, kilometres and nautical miles.',
     'Copy the page address to share the same points and map view with someone else.',
   ],
@@ -17,7 +18,8 @@ export const DISTANCE_PAGE: ToolPageText = {
   faq: [
     {
       question: 'Is this the driving distance?',
-      answer: 'No. It is the straight path over the Earth’s surface. Roads are almost always longer.',
+      answer:
+        'Only if you choose Drive. Straight, the default, is the path over the Earth’s surface, and roads are almost always longer.',
     },
     {
       question: 'Why does a long line look curved?',

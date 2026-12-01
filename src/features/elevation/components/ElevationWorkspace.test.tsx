@@ -14,7 +14,7 @@ describe('ElevationWorkspace', () => {
   afterEach(cleanup);
 
   it('shows climb, descent, a chart and a table for a path', async () => {
-    window.history.replaceState(null, '', '/#p=0,0;0,1&u=km');
+    window.history.replaceState(null, '', '/#p=0,0;0,1&mode=line&u=km');
     render(<ElevationWorkspace source={rising}>Heading</ElevationWorkspace>);
     const chart = await screen.findByRole('img', { name: /Elevation profile/ });
     expect(chart.getAttribute('aria-label')).toContain('199 m');

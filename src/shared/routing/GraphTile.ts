@@ -1,6 +1,6 @@
 import { tileKey } from './graphFormat';
 
-/** The parts of one routing tile that car routing reads. */
+/** The parts of one routing tile that routing reads. */
 export interface GraphTile {
   /** Node count; 0 for a tile the archive does not have. */
   readonly n: number;
@@ -15,6 +15,10 @@ export interface GraphTile {
   readonly len: Uint16Array;
   readonly access: Uint8Array;
   readonly carKmh: Uint8Array;
+  readonly bikeKmh: Uint8Array;
+  /** Time multipliers times 64, for hills. */
+  readonly bikeHill: Uint8Array;
+  readonly walkHill: Uint8Array;
   /** Bearings, 256ths of a turn, at the edge's start and end. */
   readonly brgStart: Uint8Array;
   readonly brgEnd: Uint8Array;
@@ -38,6 +42,9 @@ export function emptyTile(x: number, y: number): GraphTile {
     len: new Uint16Array(0),
     access: bytes,
     carKmh: bytes,
+    bikeKmh: bytes,
+    bikeHill: bytes,
+    walkHill: bytes,
     brgStart: bytes,
     brgEnd: bytes,
     edgeFlags: bytes,

@@ -1,9 +1,13 @@
 // Serves the static site and writes the visitor's approximate position into map pages, so a map opens near them.
 // Cloudflare derives the position from the IP address. Nothing is stored or logged.
 import { INITIAL_VIEW_META, parseInitialView } from '../shared/map/initialView';
+import { ARCHIVE_PATH } from '../shared/routing/routingData';
+import { type ArchiveBucket, serveArchive } from './serveArchive';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
+  /** The R2 bucket of data archives, read only. */
+  DATA: ArchiveBucket;
 }
 
 declare const HTMLRewriter: new () => {
@@ -18,6 +22,7 @@ const DECIMALS = 2;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname.startsWith(ARCHIVE_PATH)) return serveArchive(request, env.DATA);
     const response = await env.ASSETS.fetch(request);
     if (!response.headers.get('content-type')?.startsWith('text/html')) return response;
 
