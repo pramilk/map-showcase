@@ -401,3 +401,75 @@ draw('elevation-pixel', 'A pixel with red 131, green 232 and blue 0 means a heig
     ],
   );
 }
+
+// How the viewer treats a file, in four steps.
+{
+  const box = (x, y, w, label, on) => [
+    rect(x, y, w, 40, { fill: on ? WASH : '#fff', stroke: on ? ORANGE : LINE }),
+    text(x + w / 2, y + 25, label, { anchor: 'middle', weight: on ? 700 : 400 }),
+  ];
+  const formats = ['GeoJSON', 'KML', 'GPX', 'WKT', 'CSV', 'Polyline'];
+  const arrow = (from, to, on) => path(points([from, to]), { stroke: on ? ORANGE : LINE, width: on ? 3 : 2 });
+  const frame = (step, title) =>
+    draw(`geofile-steps-${step}`, title, 330, [
+      text(320, 28, title, { anchor: 'middle', weight: 700 }),
+      formats.map((name, i) => box(20, 46 + i * 46, 120, name, step === 1 && i === 3)),
+      formats.map((_, i) => arrow([140, 66 + i * 46], [250, 181], step === 2)),
+      box(250, 161, 140, 'GeoJSON model', step === 2),
+      arrow([320, 201], [320, 252], step === 3),
+      box(250, 252, 140, 'Checks and fixes', step === 3),
+      arrow([390, 181], [490, 111], step === 4),
+      arrow([390, 181], [490, 251], step === 4),
+      box(490, 91, 130, 'The map', step === 4),
+      box(490, 231, 130, 'A new file', step === 4),
+      step === 1 && text(170, 300, 'Starts with POINT, LINESTRING…: WKT', { color: ORANGE, anchor: 'middle' }),
+    ]);
+  frame(1, 'The format is recognised from how the text begins');
+  frame(2, 'Each format has a reader that produces the same model');
+  frame(3, 'The model is checked, and fixed if you ask');
+  frame(4, 'The model is drawn, and written out in another format');
+}
+
+draw('geofile-order', 'Longitude comes first; swapped, the second value cannot be a latitude', 230, [
+  text(40, 46, 'Right: longitude, then latitude', { weight: 700, color: GREEN }),
+  rect(40, 60, 360, 44),
+  text(60, 88, '[ -122.3422 ,  47.6097 ]', { size: 18 }),
+  text(430, 88, 'Seattle', { color: GREEN, weight: 700 }),
+  text(40, 140, 'Wrong: latitude, then longitude', { weight: 700, color: ORANGE }),
+  rect(40, 154, 360, 44, { fill: WASH, stroke: ORANGE }),
+  text(60, 182, '[ 47.6097 ,  -122.3422 ]', { size: 18 }),
+  text(430, 176, 'a latitude of -122', { color: ORANGE, weight: 700 }),
+  text(430, 196, 'does not exist', { color: ORANGE }),
+]);
+
+{
+  const outline = [
+    [150, 50],
+    [90, 150],
+    [180, 240],
+    [440, 230],
+    [540, 130],
+    [440, 40],
+    [150, 50],
+  ];
+  const hole = [
+    [250, 110],
+    [390, 105],
+    [370, 180],
+    [260, 175],
+    [250, 110],
+  ];
+  const arrowHead = ([x, y], angle, color) =>
+    `<path d="M-9 -7L7 0L-9 7Z" fill="${color}" transform="translate(${x} ${y}) rotate(${angle})"/>`;
+  draw('geofile-winding', 'The outline runs counter-clockwise and the hole clockwise', 280, [
+    path(`${points(outline)}Z`, { stroke: GREEN, width: 3, fill: '#d8e6de' }),
+    path(`${points(hole)}Z`, { stroke: ORANGE, width: 3, fill: '#eef2f0' }),
+    arrowHead([120, 100], 121, GREEN),
+    arrowHead([310, 235], -2, GREEN),
+    arrowHead([490, 85], -138, GREEN),
+    arrowHead([320, 107], -2, ORANGE),
+    arrowHead([315, 178], 183, ORANGE),
+    text(320, 265, 'outline: counter-clockwise', { anchor: 'middle', color: GREEN, weight: 700 }),
+    text(320, 145, 'hole: clockwise', { anchor: 'middle', color: ORANGE, weight: 700 }),
+  ]);
+}

@@ -33,7 +33,7 @@ export interface MapSurface {
   setBasemap(id: BasemapId): void;
   setScaleUnit(unit: ScaleUnit): void;
   setOverlay(overlay: MapOverlay): void;
-  fitTo(points: readonly LatLon[]): void;
+  fitTo(points: readonly LatLon[], maxZoom?: number): void;
   /** Moves the view to include every point, if any is off the map or behind the panel. */
   showAll(points: readonly LatLon[]): void;
   /** Moves the view. Does nothing if it already looks there. */
@@ -43,6 +43,8 @@ export interface MapSurface {
    * Returns an unsubscribe function.
    */
   onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void;
+  /** Reports the `index` property of the topmost clicked feature of these layers. Returns an unsubscribe function. */
+  onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
   /** Shows a popup at a place; null removes it. */
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
   /** Reports the view now and after every move. Returns an unsubscribe function. */

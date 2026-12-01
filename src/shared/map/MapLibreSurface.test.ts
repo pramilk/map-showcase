@@ -51,6 +51,19 @@ function fakeEngine() {
 }
 
 describe('MapLibreSurface', () => {
+  it('reports which feature of a layer was clicked', () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const listener = vi.fn();
+    const stop = surface.onFeatureClick(['shapes'], listener);
+    fire('click', { point: {} });
+    spies.queryRenderedFeatures.mockReturnValue([{ properties: { index: 3 } }]);
+    fire('click', { point: {} });
+    expect(listener.mock.calls).toEqual([[3]]);
+    stop();
+    expect(spies.off).toHaveBeenCalled();
+  });
+
   it('draws overlays once the style loads, then updates data in place', () => {
     const { engine, spies, sources, fire } = fakeEngine();
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);

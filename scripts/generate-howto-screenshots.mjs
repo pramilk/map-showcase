@@ -41,6 +41,7 @@ const SHOTS = [
     path: '/distance-bearing-calculator/#p=47.60970,-122.34220;47.62050,-122.34930;47.62560,-122.33670&mode=walk',
   },
   { name: 'elevation', path: '/elevation-profile/#p=47.62050,-122.34930;47.63730,-122.35710;47.64640,-122.34370' },
+  { name: 'geojson', path: '/geojson-viewer/#ex=flight' },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];
 

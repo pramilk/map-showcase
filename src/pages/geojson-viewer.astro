@@ -1,0 +1,15 @@
+---
+import { GEO_VIEWER_PAGE } from '../content/geoViewer';
+import { GeoWorkspace } from '../features/geofile/components/GeoWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('geojson-viewer');
+---
+
+<ToolPageLayout demo={demo} page={GEO_VIEWER_PAGE}>
+  <GeoWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={GEO_VIEWER_PAGE.quickSteps} />
+  </GeoWorkspace>
+</ToolPageLayout>

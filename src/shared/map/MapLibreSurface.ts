@@ -89,7 +89,7 @@ export class MapLibreSurface implements MapSurface {
     if (this.#styleReady) this.#draw(overlay);
   }
 
-  fitTo(points: readonly LatLon[]): void {
+  fitTo(points: readonly LatLon[], maxZoom = FIT_MAX_ZOOM): void {
     if (points.length === 0) return;
     const lons = points.map((point) => point.lon);
     const lats = points.map((point) => point.lat);
@@ -98,7 +98,7 @@ export class MapLibreSurface implements MapSurface {
         [Math.min(...lons), Math.min(...lats)],
         [Math.max(...lons), Math.max(...lats)],
       ],
-      { padding: FIT_PADDING_PX, maxZoom: FIT_MAX_ZOOM, animate: false },
+      { padding: FIT_PADDING_PX, maxZoom, animate: false },
     );
   }
 
@@ -127,6 +127,17 @@ export class MapLibreSurface implements MapSurface {
       this.#map.off('click', layerId, over);
       this.#map.off('mouseleave', layerId, out);
     };
+  }
+
+  onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void {
+    const handle = ({ point }: MapMouseEvent) => {
+      const layers = layerIds.filter((id) => this.#map.getLayer(id));
+      if (layers.length === 0) return;
+      const index: unknown = this.#map.queryRenderedFeatures(point, { layers })[0]?.properties['index'];
+      if (typeof index === 'number') listener(index);
+    };
+    this.#map.on('click', handle);
+    return () => this.#map.off('click', handle);
   }
 
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void {

@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatArea } from '../../../shared/path/formatArea';
 import type { Reach } from '../services/ReachCalculator';
 import type { ReachRouter } from '../services/ReachClient';
-import { formatArea } from './ReachResults';
 import { ReachWorkspace } from './ReachWorkspace';
 import { reachOverlay } from './reachOverlay';
 

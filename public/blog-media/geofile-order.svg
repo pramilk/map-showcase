@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" width="640" height="230" font-family="system-ui, sans-serif">
+<title>Longitude comes first; swapped, the second value cannot be a latitude</title>
+<rect width="640" height="230" rx="12" fill="#eef2f0"/>
+<text x="40" y="46" font-size="14" fill="#14513f" font-weight="700" text-anchor="start">Right: longitude, then latitude</text>
+<rect x="40" y="60" width="360" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="60" y="88" font-size="18" fill="#14231e" font-weight="400" text-anchor="start">[ -122.3422 ,  47.6097 ]</text>
+<text x="430" y="88" font-size="14" fill="#14513f" font-weight="700" text-anchor="start">Seattle</text>
+<text x="40" y="140" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">Wrong: latitude, then longitude</text>
+<rect x="40" y="154" width="360" height="44" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="60" y="182" font-size="18" fill="#14231e" font-weight="400" text-anchor="start">[ 47.6097 ,  -122.3422 ]</text>
+<text x="430" y="176" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">a latitude of -122</text>
+<text x="430" y="196" font-size="14" fill="#c2490f" font-weight="400" text-anchor="start">does not exist</text>
+</svg>

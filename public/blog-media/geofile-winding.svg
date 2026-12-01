@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="system-ui, sans-serif">
+<title>The outline runs counter-clockwise and the hole clockwise</title>
+<rect width="640" height="280" rx="12" fill="#eef2f0"/>
+<path d="M150.0 50.0L90.0 150.0L180.0 240.0L440.0 230.0L540.0 130.0L440.0 40.0L150.0 50.0Z" fill="#d8e6de" stroke="#14513f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M250.0 110.0L390.0 105.0L370.0 180.0L260.0 175.0L250.0 110.0Z" fill="#eef2f0" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-9 -7L7 0L-9 7Z" fill="#14513f" transform="translate(120 100) rotate(121)"/>
+<path d="M-9 -7L7 0L-9 7Z" fill="#14513f" transform="translate(310 235) rotate(-2)"/>
+<path d="M-9 -7L7 0L-9 7Z" fill="#14513f" transform="translate(490 85) rotate(-138)"/>
+<path d="M-9 -7L7 0L-9 7Z" fill="#c2490f" transform="translate(320 107) rotate(-2)"/>
+<path d="M-9 -7L7 0L-9 7Z" fill="#c2490f" transform="translate(315 178) rotate(183)"/>
+<text x="320" y="265" font-size="14" fill="#14513f" font-weight="700" text-anchor="middle">outline: counter-clockwise</text>
+<text x="320" y="145" font-size="14" fill="#c2490f" font-weight="700" text-anchor="middle">hole: clockwise</text>
+</svg>
