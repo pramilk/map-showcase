@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BasemapPicker } from './BasemapPicker';
 import type { BasemapId } from './basemaps';
 import type { MapSurface, ScaleUnit } from './MapSurface';
@@ -17,6 +18,7 @@ export function MapCanvas({ basemap, onBasemapChange, scaleUnit, label, onSurfac
   const surfaceRef = useRef<MapSurface | null>(null);
   const latest = useRef({ basemap, scaleUnit });
   const [problem, setProblem] = useState<string | null>(null);
+  const [controlSlot, setControlSlot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,6 +28,7 @@ export function MapCanvas({ basemap, onBasemapChange, scaleUnit, label, onSurfac
         const surface = createMapSurface(container.current, latest.current.basemap, latest.current.scaleUnit);
         surface.onError(() => setProblem('Part of the map could not load. Try the "None (private)" map style.'));
         surfaceRef.current = surface;
+        setControlSlot(surface.controlSlot);
         onSurface(surface);
       })
       .catch(() => setProblem('The map could not start. It needs a browser with WebGL.'));
@@ -33,6 +36,7 @@ export function MapCanvas({ basemap, onBasemapChange, scaleUnit, label, onSurfac
       cancelled = true;
       surfaceRef.current?.destroy();
       surfaceRef.current = null;
+      setControlSlot(null);
       onSurface(null);
     };
   }, [onSurface]);
@@ -51,10 +55,7 @@ export function MapCanvas({ basemap, onBasemapChange, scaleUnit, label, onSurfac
   return (
     <section aria-label={label} className="relative h-full w-full">
       <div ref={container} className="h-full w-full" />
-      {/* Below the zoom and compass buttons. */}
-      <div className="absolute top-[7.5rem] right-2.5 z-10">
-        <BasemapPicker value={basemap} onChange={onBasemapChange} />
-      </div>
+      {controlSlot && createPortal(<BasemapPicker value={basemap} onChange={onBasemapChange} />, controlSlot)}
       {problem && (
         <p
           role="alert"

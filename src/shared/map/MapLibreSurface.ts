@@ -13,13 +13,15 @@ const FIT_PADDING_PX = 60;
 const FIT_MAX_ZOOM = 12;
 
 export class MapLibreSurface implements MapSurface {
+  readonly controlSlot: HTMLElement;
   readonly #map: MapEngine;
   readonly #scale: Pick<ScaleControl, 'setUnit'>;
   readonly #overlays = new Map<string, MapOverlay>();
   #basemap: BasemapId;
   #styleReady = false;
 
-  constructor(map: MapEngine, basemap: BasemapId, scale: Pick<ScaleControl, 'setUnit'>) {
+  constructor(map: MapEngine, basemap: BasemapId, scale: Pick<ScaleControl, 'setUnit'>, controlSlot: HTMLElement) {
+    this.controlSlot = controlSlot;
     this.#map = map;
     this.#scale = scale;
     this.#basemap = basemap;

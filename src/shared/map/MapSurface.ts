@@ -16,6 +16,8 @@ export type ScaleUnit = 'imperial' | 'metric' | 'nautical';
 
 /** What features need from a map. Overlays survive basemap changes. */
 export interface MapSurface {
+  /** An element among the map controls, for React to render a control into. */
+  readonly controlSlot: HTMLElement;
   setBasemap(id: BasemapId): void;
   setScaleUnit(unit: ScaleUnit): void;
   setOverlay(overlay: MapOverlay): void;

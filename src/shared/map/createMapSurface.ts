@@ -4,7 +4,9 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { BASEMAPS, type BasemapId } from './basemaps';
 import { MapLibreSurface } from './MapLibreSurface';
+import './mapControls.css';
 import type { MapSurface, ScaleUnit } from './MapSurface';
+import { PortalControl } from './PortalControl';
 
 /** Continental US. */
 const INITIAL_CENTER: [number, number] = [-98.5, 39.5];
@@ -25,8 +27,10 @@ export function createMapSurface(container: HTMLElement, basemap: BasemapId, uni
     cooperativeGestures: touch,
   });
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  const slot = new PortalControl();
+  map.addControl(slot, 'top-right');
   const scale = new maplibregl.ScaleControl({ unit, maxWidth: SCALE_WIDTH_PX });
   // On narrow touch screens the credits cover the bottom edge.
   map.addControl(scale, touch ? 'top-left' : 'bottom-left');
-  return new MapLibreSurface(map, basemap, scale);
+  return new MapLibreSurface(map, basemap, scale, slot.element);
 }

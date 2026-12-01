@@ -32,16 +32,15 @@ export function BasemapPicker({ value, onChange }: Props) {
   }, [open]);
 
   return (
-    <div ref={card} className="flex flex-col items-end rounded-lg bg-white text-[#16202e] shadow-md">
+    <div ref={card} className="flex flex-col items-end">
       <button
         type="button"
-        className="flex size-11 items-center justify-center"
         aria-label="Map style"
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((current) => !current)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="mx-auto size-5" fill="none" stroke="currentColor">
           <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" strokeWidth="2" strokeLinejoin="round" />
         </svg>
       </button>
