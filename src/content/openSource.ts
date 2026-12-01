@@ -31,6 +31,13 @@ export const SOFTWARE: readonly Credit[] = [
     packages: ['d3-contour'],
   },
   {
+    name: 'd3-geo',
+    url: 'https://d3js.org/d3-geo',
+    license: 'ISC',
+    use: 'Finding which country a point is in',
+    packages: ['d3-geo'],
+  },
+  {
     name: 'Astro',
     url: 'https://astro.build',
     license: 'MIT',
