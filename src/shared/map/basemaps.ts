@@ -3,7 +3,11 @@ import type { StyleSpecification } from 'maplibre-gl';
 interface Basemap {
   label: string;
   style: () => string | StyleSpecification;
+  /** Colors for the picker's thumbnail, sampled from the style. */
+  swatch: { land: string; water: string; road: string };
 }
+
+const OPENFREEMAP = 'https://tiles.openfreemap.org/styles';
 
 /** Natural Earth coastline served by this site, so "None" sends nothing to a third party. */
 const offlineStyle = (): StyleSpecification => ({
@@ -23,8 +27,26 @@ const offlineStyle = (): StyleSpecification => ({
 
 /** Add a basemap by adding an entry here. */
 export const BASEMAPS = {
-  bright: { label: 'Streets', style: () => 'https://tiles.openfreemap.org/styles/bright' },
-  none: { label: 'None (private)', style: offlineStyle },
+  bright: {
+    label: 'Bright',
+    style: () => `${OPENFREEMAP}/bright`,
+    swatch: { land: '#f8f4f0', water: '#aecfe2', road: '#e9ac77' },
+  },
+  positron: {
+    label: 'Positron',
+    style: () => `${OPENFREEMAP}/positron`,
+    swatch: { land: '#f2f3f0', water: '#c2c8ca', road: '#d5d5d5' },
+  },
+  fiord: {
+    label: 'Fiord',
+    style: () => `${OPENFREEMAP}/fiord`,
+    swatch: { land: '#45516e', water: '#38435c', road: '#5a6890' },
+  },
+  none: {
+    label: 'None (private)',
+    style: offlineStyle,
+    swatch: { land: '#eef1ec', water: '#eef1ec', road: '#7a8f85' },
+  },
 } satisfies Record<string, Basemap>;
 
 export type BasemapId = keyof typeof BASEMAPS;

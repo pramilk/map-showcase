@@ -45,6 +45,41 @@ test('adds a point when the map is clicked', async ({ page }) => {
   }).toPass();
 });
 
+test('switches map style from the control on the map', async ({ page }) => {
+  // A stand-in for the hosted style, so the test needs no network.
+  await page.route('https://tiles.openfreemap.org/**', (route) =>
+    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
+  );
+  await open(page);
+  await page.getByRole('button', { name: 'Map style' }).click();
+  await expect(page.getByRole('radio', { name: 'None (private)' })).toBeChecked();
+  await page.getByText('Positron').click();
+  await expect(page).toHaveURL(/#base=positron$/);
+  await expect(page.getByRole('radio', { name: 'Positron' })).toBeChecked();
+});
+
+test('shows a scale bar that follows the units', async ({ page }) => {
+  await open(page);
+  const scale = page.locator('.maplibregl-ctrl-scale');
+  await expect(scale).toContainText('mi');
+  await page.getByLabel('Units').selectOption('km');
+  await expect(scale).toContainText('km');
+});
+
+test('zooms the map with the mouse wheel instead of scrolling the page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a mouse wheel is a desktop input');
+  await open(page);
+  const scale = page.locator('.maplibregl-ctrl-scale');
+  await expect(scale).toContainText('mi');
+  const before = await scale.textContent();
+  await page.locator('.maplibregl-canvas').hover();
+  await expect(async () => {
+    await page.mouse.wheel(0, -600);
+    expect(await scale.textContent()).not.toBe(before);
+  }).toPass();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('says so when the street basemap cannot load', async ({ page }) => {
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
   await page.goto(PATH);

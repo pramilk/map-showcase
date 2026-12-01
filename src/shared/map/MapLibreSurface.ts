@@ -1,8 +1,8 @@
-import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, ScaleControl } from 'maplibre-gl';
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
-import type { MapOverlay, MapSurface } from './MapSurface';
+import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 
 export type MapEngine = Pick<
   MapLibreMap,
@@ -14,12 +14,14 @@ const FIT_MAX_ZOOM = 12;
 
 export class MapLibreSurface implements MapSurface {
   readonly #map: MapEngine;
+  readonly #scale: Pick<ScaleControl, 'setUnit'>;
   readonly #overlays = new Map<string, MapOverlay>();
   #basemap: BasemapId;
   #styleReady = false;
 
-  constructor(map: MapEngine, basemap: BasemapId) {
+  constructor(map: MapEngine, basemap: BasemapId, scale: Pick<ScaleControl, 'setUnit'>) {
     this.#map = map;
+    this.#scale = scale;
     this.#basemap = basemap;
     map.on('style.load', this.#handleStyleLoad);
   }
@@ -29,6 +31,10 @@ export class MapLibreSurface implements MapSurface {
     this.#basemap = id;
     this.#styleReady = false;
     this.#map.setStyle(BASEMAPS[id].style(), { diff: false });
+  }
+
+  setScaleUnit(unit: ScaleUnit): void {
+    this.#scale.setUnit(unit);
   }
 
   setOverlay(overlay: MapOverlay): void {

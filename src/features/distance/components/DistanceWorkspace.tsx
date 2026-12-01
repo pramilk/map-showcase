@@ -1,10 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Workspace } from '../../../shared/components/Workspace';
-import { BasemapPicker } from '../../../shared/map/BasemapPicker';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { DistanceRoute } from '../domain/DistanceRoute';
-import { formatDistance } from '../domain/distanceUnits';
+import { DISTANCE_UNITS, formatDistance } from '../domain/distanceUnits';
 import type { ViewState } from '../domain/viewState';
 import { useViewState } from '../hooks/useViewState';
 import { routeOverlay } from '../services/routeOverlay';
@@ -68,10 +67,19 @@ export function DistanceWorkspace({ children }: Props) {
             Clear all points
           </button>
           <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
-          <BasemapPicker value={basemap} onChange={(next) => update(() => ({ basemap: next }))} />
         </>
       }
-      map={ready && <MapCanvas basemap={basemap} label="Map" onSurface={setSurface} />}
+      map={
+        ready && (
+          <MapCanvas
+            basemap={basemap}
+            onBasemapChange={(next) => update(() => ({ basemap: next }))}
+            scaleUnit={DISTANCE_UNITS[unit].scale}
+            label="Map"
+            onSurface={setSurface}
+          />
+        )
+      }
     />
   );
 }

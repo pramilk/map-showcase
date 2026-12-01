@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { type MapEngine, MapLibreSurface } from './MapLibreSurface';
 import type { MapOverlay } from './MapSurface';
 
+const scale = { setUnit: vi.fn() };
+
 const overlay: MapOverlay = {
   id: 'o',
   data: { type: 'FeatureCollection', features: [] },
@@ -28,7 +30,7 @@ function fakeEngine() {
 describe('MapLibreSurface', () => {
   it('draws overlays once the style loads, then updates data in place', () => {
     const { engine, spies, sources, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright');
+    const surface = new MapLibreSurface(engine, 'bright', scale);
     surface.setOverlay(overlay);
     expect(spies.addSource).not.toHaveBeenCalled();
 
@@ -42,7 +44,7 @@ describe('MapLibreSurface', () => {
 
   it('restores overlays after a basemap change and ignores the current basemap', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright');
+    const surface = new MapLibreSurface(engine, 'bright', scale);
     surface.setOverlay(overlay);
     fire('style.load');
 
@@ -55,7 +57,7 @@ describe('MapLibreSurface', () => {
 
   it('reports wrapped click positions until unsubscribed', () => {
     const { engine, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright');
+    const surface = new MapLibreSurface(engine, 'bright', scale);
     const listener = vi.fn();
     const unsubscribe = surface.onClick(listener);
 
@@ -69,7 +71,7 @@ describe('MapLibreSurface', () => {
 
   it('fits the bounds of the points and does nothing without any', () => {
     const { engine, spies } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright');
+    const surface = new MapLibreSurface(engine, 'bright', scale);
     surface.fitTo([]);
     expect(spies.fitBounds).not.toHaveBeenCalled();
     surface.fitTo([
@@ -85,9 +87,14 @@ describe('MapLibreSurface', () => {
     );
   });
 
+  it('passes the unit to the scale bar', () => {
+    new MapLibreSurface(fakeEngine().engine, 'bright', scale).setScaleUnit('metric');
+    expect(scale.setUnit).toHaveBeenCalledWith('metric');
+  });
+
   it('reports errors and removes the map', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright');
+    const surface = new MapLibreSurface(engine, 'bright', scale);
     const listener = vi.fn();
     surface.onError(listener);
     fire('error');
