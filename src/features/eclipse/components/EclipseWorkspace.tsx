@@ -23,13 +23,31 @@ import {
   LAST_YEAR,
   yearOf,
 } from '../domain/eclipseViewState';
-import { type LunarEclipse, listLunarEclipses } from '../domain/lunarEclipse';
+import {
+  eclipsesAt,
+  type LunarEclipse,
+  listLunarEclipses,
+  type PlaceEclipse,
+  type PlaceHistory,
+} from '../domain/lunarEclipse';
+import { eclipseIdAt } from '../domain/placeEclipses';
 import { browserEclipseShapes, type ShapeMaker } from '../services/browserEclipseShapes';
 import type { ShapeJob } from '../services/eclipseMessages';
+import { EclipseHere } from './EclipseHere';
 import { ECLIPSE_PIN_LAYER_ID, eclipseOverlay } from './eclipseOverlay';
+import { ShadowPlayer } from './ShadowPlayer';
 import { SunDisc } from './SunDisc';
 
 const SPAN_YEARS = 10;
+const MINUTE = 60_000;
+/** How far either side of the greatest eclipse a solar eclipse is watched, in minutes. */
+const SOLAR_RANGE = 180;
+/** Minutes the watched time moves at each step of playing, and the least wait between steps. */
+const PLAY_STEP = 5;
+const PLAY_PAUSE_MS = 90;
+/** The eclipses listed for a place: lately seen, and next. */
+const PAST_SHOWN = 3;
+const NEXT_SHOWN = 5;
 const BUTTON =
   'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-40';
 
@@ -78,6 +96,57 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
   const [drawn, setDrawn] = useState<{ key: string; features: Feature[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const key = chosen ? `${type} ${chosen.id}` : '';
+
+  // Watching the eclipse go by: minutes from the greatest eclipse, or null for the whole eclipse at once.
+  const [offset, setOffset] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [shadow, setShadow] = useState<{ key: string; features: Feature[] } | null>(null);
+  const range =
+    type === 'lunar' && chosen
+      ? Math.ceil(((chosen as LunarEclipse).penumbral.end - chosen.peak) / MINUTE)
+      : SOLAR_RANGE;
+  const instant = chosen && offset !== null ? chosen.peak + offset * MINUTE : null;
+  const shadowKey = instant === null ? '' : `${key} ${instant}`;
+  const shadowShown = shadow?.key === shadowKey && shadowKey !== '' ? shadow.features : null;
+
+  // A different eclipse starts again from the whole of it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which eclipse
+  useEffect(() => {
+    setOffset(null);
+    setPlaying(false);
+    setShadow(null);
+  }, [key]);
+
+  // The shadow of the moment being watched, asked for as the time moves; an answer that is overtaken is dropped.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which eclipse and moment
+  useEffect(() => {
+    if (instant === null) return;
+    const controller = new AbortController();
+    makeShapes({ type: 'shadow', of: type, ms: instant }, controller.signal).then(
+      (features) => setShadow({ key: shadowKey, features }),
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [shadowKey, makeShapes]);
+
+  // Playing steps the time on, once the shadow of the moment before is drawn, so that it never runs ahead of the work.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `shadowShown` stands for the shadow being ready
+  useEffect(() => {
+    if (!playing || !chosen) return;
+    if (offset === null) {
+      setOffset(-range);
+      return;
+    }
+    if (!shadowShown) return;
+    const timer = setTimeout(
+      () =>
+        setOffset((current) =>
+          (current ?? -range) >= range ? -range : Math.min(range, (current ?? -range) + PLAY_STEP),
+        ),
+      PLAY_PAUSE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [playing, offset, shadowShown !== null, range, key]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which eclipse, as the object is made anew
   useEffect(() => {
     if (!chosen) return;
@@ -110,14 +179,55 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
 
   const features = drawn?.key === key ? drawn.features : undefined;
   // The sun and the moon as they are at the greatest eclipse, which is the moment the map shows.
+  const shownAt = instant ?? chosen?.peak ?? null;
   const bodies = useMemo(() => {
-    if (!chosen) return null;
-    const moon = moonAt(chosen.peak);
-    return { sun: subsolarPoint(chosen.peak), moon: moon.sublunar, moonPhase: moon.phaseAngle };
-  }, [chosen]);
+    if (shownAt === null) return null;
+    const moon = moonAt(shownAt);
+    return { sun: subsolarPoint(shownAt), moon: moon.sublunar, moonPhase: moon.phaseAngle };
+  }, [shownAt]);
   useEffect(() => {
-    surface?.setOverlay(eclipseOverlay(features ?? [], from, bodies));
-  }, [surface, features, from, bodies]);
+    surface?.setOverlay(eclipseOverlay(features ?? [], from, bodies, shadowShown));
+  }, [surface, features, from, bodies, shadowShown]);
+
+  // The eclipses this place has seen and will see, worked out once the place settles.
+  const [history, setHistory] = useState<{ place: string; value: PlaceHistory } | null>(null);
+  const [hereOpen, setHereOpen] = useState(true);
+  const placeKey = from ? `${from.lat},${from.lon}` : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which place
+  useEffect(() => {
+    if (!from || now === null) return;
+    const timer = setTimeout(
+      () =>
+        setHistory({
+          place: placeKey,
+          value: eclipsesAt(from, now, {
+            past: PAST_SHOWN,
+            next: NEXT_SHOWN,
+            fromYear: FIRST_YEAR,
+            untilYear: LAST_YEAR,
+          }),
+        }),
+      250,
+    );
+    return () => clearTimeout(timer);
+  }, [placeKey, now]);
+  const placeHistory = history?.place === placeKey ? history.value : null;
+  // A new place shows its eclipses again, even if the last was hidden.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new place is the reason
+  useEffect(() => setHereOpen(true), [placeKey]);
+  const choose = (eclipse: PlaceEclipse) => {
+    const found = eclipseIdAt(eclipse.type, eclipse.ms);
+    if (found) update({ type: eclipse.type, id: found });
+  };
+  const hereList = from && hereOpen && (
+    <EclipseHere
+      place={from}
+      history={placeHistory}
+      shown={chosen?.peak ?? null}
+      onChoose={choose}
+      onClose={() => setHereOpen(false)}
+    />
+  );
 
   const facts = useMemo(() => {
     if (!chosen || !from) return null;
@@ -179,6 +289,8 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
               }}
             />
             {!from && <p className="text-sm text-muted">Or click the map to see what happens there.</p>}
+            {/* On phones the map is above, with no room to float this on; it follows the place instead. */}
+            {hereList && <div className="md:hidden">{hereList}</div>}
             {facts && (
               <section aria-label="At your place" className="flex flex-col gap-2 text-sm">
                 <p role="status" className="font-semibold">
@@ -249,15 +361,50 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
       }
       map={
         ready && (
-          <MapCanvas
-            basemap={basemap}
-            onBasemapChange={(next) => update({ basemap: next })}
-            scaleUnit={DISTANCE_UNITS[unit].scale}
-            camera={camera ?? WORLD_CAMERA}
-            panelBeside
-            label="Map"
-            onSurface={setSurface}
-          />
+          <div className="relative size-full">
+            <MapCanvas
+              basemap={basemap}
+              onBasemapChange={(next) => update({ basemap: next })}
+              scaleUnit={DISTANCE_UNITS[unit].scale}
+              camera={camera ?? WORLD_CAMERA}
+              panelBeside
+              label="Map"
+              onSurface={setSurface}
+            />
+            {/* To the right of the map, beside its controls; on phones the same list is in the panel instead. */}
+            {hereList && (
+              <div className="absolute top-4 right-16 z-10 hidden max-h-[calc(100%-6rem)] w-72 overflow-y-auto rounded-2xl bg-panel p-4 shadow-[0_1px_3px_rgb(15_35_25/0.12),0_12px_32px_rgb(15_35_25/0.16)] md:block">
+                {hereList}
+              </div>
+            )}
+            {from && !hereOpen && (
+              <button
+                type="button"
+                className="absolute top-4 right-16 z-10 hidden min-h-11 cursor-pointer rounded-xl border border-line bg-panel px-3 text-sm font-semibold shadow-md hover:bg-tint md:block"
+                onClick={() => setHereOpen(true)}
+              >
+                Eclipses here
+              </button>
+            )}
+            {chosen && (
+              <ShadowPlayer
+                offset={offset}
+                range={range}
+                peak={chosen.peak}
+                playing={playing}
+                disabled={!features}
+                onOffset={(minutes) => {
+                  setPlaying(false);
+                  setOffset(minutes);
+                }}
+                onPlay={() => setPlaying((now) => !now)}
+                onWhole={() => {
+                  setPlaying(false);
+                  setOffset(null);
+                }}
+              />
+            )}
+          </div>
         )
       }
     />

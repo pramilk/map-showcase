@@ -24,7 +24,16 @@ const bodyPoint = ({ lat, lon }: LatLon, kind: string, icon: string): Feature =>
  * The eclipse's zones, path and greatest point, with the chosen place over them, and the sun and the moon where they
  * are overhead at the greatest eclipse. At a solar eclipse the dark moon is in front of the sun.
  */
-export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null, bodies?: Bodies | null): MapOverlay {
+export function eclipseOverlay(
+  shapes: readonly Feature[],
+  place: LatLon | null,
+  bodies?: Bodies | null,
+  /** The shadow of one moment: it takes the place of the zones of the whole eclipse. */
+  shadow?: readonly Feature[] | null,
+): MapOverlay {
+  const whole = shadow
+    ? shapes.filter((shape) => !['zone', 'moon'].includes(String(shape.properties?.['kind'])))
+    : shapes;
   // The moon after the sun, so that it is drawn over it.
   const sky: Feature[] = bodies
     ? [bodyPoint(bodies.sun, 'sun', SUN_ICON), bodyPoint(bodies.moon, 'moon', moonIcon(bodies.moonPhase))]
@@ -41,7 +50,7 @@ export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null,
   const kind = (name: string) => ['==', ['get', 'kind'], name] as ['==', ['get', string], string];
   return {
     id: 'eclipse',
-    data: { type: 'FeatureCollection', features: [...shapes, ...sky, ...pin] },
+    data: { type: 'FeatureCollection', features: [...whole, ...(shadow ?? []), ...sky, ...pin] },
     layers: [
       // Each zone covers the deeper ones inside it, so they darken step by step.
       {
@@ -49,6 +58,24 @@ export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null,
         type: 'fill',
         filter: kind('zone'),
         paint: { 'fill-color': '#0a1630', 'fill-opacity': 0.12 },
+      },
+      {
+        // The shadow of the moment being watched.
+        id: 'eclipse-shadow',
+        type: 'fill',
+        filter: kind('shadow'),
+        paint: { 'fill-color': '#0a1630', 'fill-opacity': 0.2 },
+      },
+      {
+        id: 'eclipse-umbra',
+        type: 'circle',
+        filter: kind('umbra'),
+        paint: {
+          'circle-radius': 5,
+          'circle-color': '#0a0f1c',
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+        },
       },
       {
         id: 'eclipse-moon',

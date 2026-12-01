@@ -125,4 +125,11 @@ describe('eclipsesAt', () => {
     expect(next.every((e) => new Date(e.ms).getUTCFullYear() <= 2027)).toBe(true);
     expect(eclipsesAt(LONDON, now, { ...range, past: 0 }).past).toHaveLength(0);
   });
+
+  it('never says a partial eclipse covered all of the Sun', () => {
+    const { past } = eclipsesAt(LONDON, now, { ...range, past: 50 });
+    const partial = past.filter((e) => e.type === 'solar' && e.kind === 'partial');
+    expect(partial.length).toBeGreaterThan(0);
+    expect(partial.every((e) => !e.detail.startsWith('100%'))).toBe(true);
+  });
 });

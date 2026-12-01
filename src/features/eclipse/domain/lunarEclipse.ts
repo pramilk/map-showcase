@@ -231,7 +231,8 @@ function solarAt(place: LatLon, afterMs: number, count: number, untilYear: numbe
     ms: local.max.ms,
     end: local.end.ms,
     kind: local.kind,
-    detail: `${Math.round(local.obscuration * 100)}% of the Sun covered${local.max.altitude > 0 ? '' : ', maximum below the horizon'}`,
+    // A partial eclipse that rounds to all of the Sun would read as total.
+    detail: `${local.kind === 'partial' ? Math.min(99, Math.round(local.obscuration * 100)) : Math.round(local.obscuration * 100)}% of the Sun covered${local.max.altitude > 0 ? '' : ', maximum below the horizon'}`,
   }));
 }
 

@@ -3,7 +3,11 @@ import type { CancelMessage, WorkerReply } from '../../../shared/workers/workerM
 import type { Eclipse } from '../domain/eclipse';
 import type { LunarEclipse } from '../domain/lunarEclipse';
 
-export type ShapeJob = { type: 'solar'; eclipse: Eclipse } | { type: 'lunar'; eclipse: LunarEclipse };
+export type ShapeJob =
+  | { type: 'solar'; eclipse: Eclipse }
+  | { type: 'lunar'; eclipse: LunarEclipse }
+  /** The shadow of one moment, for watching the eclipse go by. */
+  | { type: 'shadow'; of: 'solar' | 'lunar'; ms: number };
 
 export interface ShapeRequest {
   id: number;
