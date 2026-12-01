@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="system-ui, sans-serif">
+<title>Rotate so the middle is where equator and meridian cross</title>
+<rect width="640" height="280" rx="12" fill="#eef2f0"/>
+<circle cx="320" cy="135" r="105" fill="#d8e6de" stroke="#14513f" stroke-width="2"/>
+<path d="M215 135H425M320 30V240" fill="none" stroke="#52625b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M298 121L328 113L344 135L324 155L302 145Z" fill="#f6dccd" stroke="#c2490f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="135" r="4" fill="#c2490f"/>
+<path d="M248 66L278 58L294 80L274 100L252 90Z" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="270" cy="80" r="4" fill="#52625b"/>
+<path d="M270 80Q320 80 320 130" fill="none" stroke="#14231e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 5"/>
+<text x="320" y="266" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">Rotate so the middle is where equator and meridian cross</text>
+</svg>

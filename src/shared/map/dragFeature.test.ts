@@ -47,6 +47,20 @@ describe('dragFeature', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('keeps a shape that names its anchor under the pointer', () => {
+    const { map, listeners } = fakeMap();
+    const listener = vi.fn();
+    dragFeature(map, 'layer', listener);
+    const shape = {
+      features: [{ properties: { index: 0, anchorLon: 0, anchorLat: 5 }, geometry: { type: 'Polygon' } }],
+    };
+    // Taken hold of at the same spot as the point above, 20 px from its anchor.
+    listeners.get('mousedown')?.({ ...press(0), ...shape });
+    listeners.get('mousemove')?.({ point: { x: 1900, y: -10 } });
+    window.dispatchEvent(new Event('pointerup'));
+    expect(listener).toHaveBeenCalledWith(0, { lat: 1, lon: -170 });
+  });
+
   it('ignores features without an index, shows a move cursor and detaches', () => {
     const { map, listeners, canvas } = fakeMap();
     const detach = dragFeature(map, 'layer', vi.fn());

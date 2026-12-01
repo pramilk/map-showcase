@@ -21,7 +21,14 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
     canvas.style.cursor = 'grabbing';
 
     const geometry = event.features?.[0]?.geometry;
-    const anchor = geometry?.type === 'Point' ? map.project(geometry.coordinates as [number, number]) : event.point;
+    // A shape may name the position that follows the pointer, so that it does not jump to where it was taken hold of.
+    const { anchorLon, anchorLat } = event.features?.[0]?.properties ?? {};
+    const anchor =
+      typeof anchorLon === 'number' && typeof anchorLat === 'number'
+        ? map.project([anchorLon, anchorLat])
+        : geometry?.type === 'Point'
+          ? map.project(geometry.coordinates as [number, number])
+          : event.point;
     const offset = { x: event.point.x - anchor.x, y: event.point.y - anchor.y };
     let latest: LatLon | undefined;
     let frame = 0;

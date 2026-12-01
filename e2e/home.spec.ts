@@ -56,6 +56,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'day-night-map',
     'eclipse-map',
     'map-projection-explorer',
+    'country-size-comparison',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();

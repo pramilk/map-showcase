@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ANTIPODE_PAGE } from './antipode';
+import { COUNTRY_SIZE_PAGE } from './countrySize';
 import { DAY_NIGHT_PAGE } from './dayNight';
 import { DELIVERY_PAGE } from './deliveryOptimizer';
 import { DISTANCE_PAGE } from './distanceBearing';
@@ -22,6 +23,7 @@ describe('tool page pictures', () => {
       ANTIPODE_PAGE,
       DAY_NIGHT_PAGE,
       ECLIPSE_PAGE,
+      COUNTRY_SIZE_PAGE,
       PROJECTIONS_PAGE,
     ]) {
       expect(figures.length).toBeGreaterThan(0);

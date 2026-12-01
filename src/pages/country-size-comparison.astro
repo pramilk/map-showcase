@@ -1,0 +1,15 @@
+---
+import { COUNTRY_SIZE_PAGE } from '../content/countrySize';
+import { CountryWorkspace } from '../features/countrysize/components/CountryWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('country-size-comparison');
+---
+
+<ToolPageLayout demo={demo} page={COUNTRY_SIZE_PAGE}>
+  <CountryWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={COUNTRY_SIZE_PAGE.quickSteps} />
+  </CountryWorkspace>
+</ToolPageLayout>

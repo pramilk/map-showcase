@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="system-ui, sans-serif">
+<title>The flat map then stretches it for its new latitude</title>
+<rect width="640" height="280" rx="12" fill="#eef2f0"/>
+<rect x="60" y="30" width="520" height="205" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<path d="M60 175H580" fill="none" stroke="#52625b" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M178 161L208 153L224 175L204 195L182 185Z" fill="#f6dccd" stroke="#c2490f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="200" cy="175" r="4" fill="#c2490f"/>
+<path d="M400 40L460 24L492 68L452 108L408 88Z" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="200" y="220" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">at the equator</text>
+<text x="450" y="134" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">at home, far north</text>
+<text x="320" y="266" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">The flat map then stretches it for its new latitude</text>
+</svg>

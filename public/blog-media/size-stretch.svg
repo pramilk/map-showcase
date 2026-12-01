@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="system-ui, sans-serif">
+<title>The same square of ground, as Mercator draws it at three latitudes</title>
+<rect width="640" height="260" rx="12" fill="#eef2f0"/>
+<rect x="65" y="95" width="50" height="50" rx="2" fill="#f6dccd" stroke="#c2490f"/>
+<text x="90" y="240" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">equator</text>
+<rect x="200" y="70" width="100" height="100" rx="2" fill="#f6dccd" stroke="#c2490f"/>
+<text x="250" y="240" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">60°</text>
+<rect x="383.5" y="23.5" width="193" height="193" rx="2" fill="#f6dccd" stroke="#c2490f"/>
+<text x="480" y="240" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">75°</text>
+</svg>

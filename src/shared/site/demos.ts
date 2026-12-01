@@ -77,6 +77,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'country-size-comparison',
+    section: 'world',
+    title: 'Country size comparison',
+    summary: 'Drag countries to see how big they really are.',
+    thumbnail: 'M30 30h80v60H30zM150 50h50v35h-50z',
+    color: '#c2490f',
+    status: 'live',
+  },
+  {
     slug: 'poi-explorer',
     section: 'places',
     title: 'Places explorer',

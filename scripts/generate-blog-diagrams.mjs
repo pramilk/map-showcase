@@ -894,3 +894,50 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
     [95, 75, 55, 35, 18].map(ring),
   ]);
 }
+
+// Mercator's stretch, and moving a country by rotating the globe.
+{
+  const squares = [
+    ['equator', 1, 90],
+    ['60°', 2, 250],
+    ['75°', 3.86, 480],
+  ];
+  draw('size-stretch', 'The same square of ground, as Mercator draws it at three latitudes', 260, [
+    squares.map(([label, side, x]) => [
+      rect(x - 25 * side, 120 - 25 * side, 50 * side, 50 * side, { fill: WASH, stroke: ORANGE, rx: 2 }),
+      text(x, 240, label, { anchor: 'middle', weight: 700 }),
+    ]),
+  ]);
+  const globe = (parts) => [
+    `<circle cx="320" cy="135" r="105" fill="#d8e6de" stroke="${GREEN}" stroke-width="2"/>`,
+    path('M215 135H425M320 30V240', { stroke: MUTED, width: 1 }),
+    parts,
+  ];
+  const country = (x, y, color = ORANGE) => [
+    path(`M${x - 22} ${y - 14}L${x + 8} ${y - 22}L${x + 24} ${y}L${x + 4} ${y + 20}L${x - 18} ${y + 10}Z`, {
+      stroke: color,
+      fill: color === ORANGE ? WASH : 'none',
+      width: 2,
+    }),
+    dot(x, y, 4, color),
+  ];
+  const frame = (n, title, parts) =>
+    draw(`size-steps-${n}`, title, 280, [parts, text(320, 266, title, { anchor: 'middle', weight: 700 })]);
+  frame(1, 'A country on the globe, and its middle', globe(country(270, 80)));
+  frame(2, 'Rotate so the middle is where equator and meridian cross', [
+    globe([country(320, 135), country(270, 80, MUTED)]),
+    path('M270 80Q320 80 320 130', { stroke: INK, dash: '4 5' }),
+  ]);
+  frame(3, 'Rotate again, to the chosen place', [
+    globe([country(375, 180), country(320, 135, MUTED)]),
+    path('M320 135Q375 135 375 175', { stroke: INK, dash: '4 5' }),
+  ]);
+  frame(4, 'The flat map then stretches it for its new latitude', [
+    rect(60, 30, 520, 205, { fill: '#fff' }),
+    path('M60 175H580', { stroke: MUTED, width: 1 }),
+    country(200, 175),
+    path('M400 40L460 24L492 68L452 108L408 88Z', { stroke: MUTED, dash: '5 4' }),
+    text(200, 220, 'at the equator', { anchor: 'middle' }),
+    text(450, 134, 'at home, far north', { anchor: 'middle' }),
+  ]);
+}
