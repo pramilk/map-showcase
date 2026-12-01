@@ -89,7 +89,7 @@ Each leg of the chosen order is routed with [A*](/blog/a-star-and-other-routing-
 
 ## What your rules cost
 
-The planner solves the run a second time without any rules, and reports how much more driving yours add. That tells you what a promise to one customer is costing.
+After the route is shown, the planner solves the run again without its priorities, and again without any rules. The differences tell you what priority adds in time and how much earlier it gets those stops served, and what all your rules add together.
 
 ## How good is it?
 

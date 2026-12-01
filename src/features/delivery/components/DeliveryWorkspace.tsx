@@ -59,7 +59,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
   // Once asked for, the plan follows every change, until cancelled.
   const [live, setLive] = useState(false);
   const job = draft.job();
-  const { plan, planning, problem } = useDeliveryPlan(
+  const { plan, costs, planning, problem } = useDeliveryPlan(
     job,
     live,
     router,
@@ -162,7 +162,14 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
               </p>
             )}
             {plan && (
-              <PlanSummary plan={plan} settings={draft.settings} unit={unit} nameOf={nameOf} priorities={priorities} />
+              <PlanSummary
+                plan={plan}
+                settings={draft.settings}
+                unit={unit}
+                nameOf={nameOf}
+                priorities={priorities}
+                costs={costs}
+              />
             )}
             <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
           </div>

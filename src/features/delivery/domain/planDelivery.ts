@@ -6,8 +6,7 @@ import type { RoutingProblem } from './RoutingProblem';
 import type { StopRules } from './Stop';
 import { type Visit, walkRoute } from './walkRoute';
 
-const hasRules = ({ priority, place, after, from, to }: StopRules) =>
-  priority === true || place !== undefined || after !== undefined || from !== undefined || to !== undefined;
+export type { LeftOut };
 
 export interface OrderedDelivery extends Omit<DeliveryPlan, 'legs'> {
   /** Places in the order driven, as indices into the travel matrix (0 is the start). */
@@ -49,16 +48,6 @@ export function planDelivery(
   const visits: Visit[] = [];
   const totals = walkRoute(problem, order, (visit) => visits.push({ ...visit, stop: kept[visit.stop]! }));
 
-  let rulesCost: OrderedDelivery['rulesCost'] = null;
-  if (rules.some(hasRules)) {
-    const free = { ...problem, stops: rules.map(({ serviceMinutes }) => ({ serviceMinutes })) };
-    const best = walkRoute(free, optimizeStops(free));
-    rulesCost = {
-      driveSeconds: Math.max(0, totals.driveSeconds - best.driveSeconds),
-      finishSeconds: Math.max(0, totals.finish - best.finish),
-    };
-  }
-
   const returns = settings.returnToStart && order.length > 0;
   return {
     path: [0, ...visits.map(({ stop }) => stop + 1), ...(returns ? [0] : [])],
@@ -66,6 +55,5 @@ export function planDelivery(
     totals,
     broken: brokenRules(rules, order).map(({ stop, rule }) => ({ stop: kept[stop]!, rule })),
     leftOut,
-    rulesCost,
   };
 }

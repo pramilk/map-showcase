@@ -1,0 +1,29 @@
+import { formatDuration } from '../../../shared/path/formatDuration';
+import type { PlanCosts } from './planCosts';
+
+const MINUTE = 60;
+
+/** What priorities and rules cost, in plain sentences. */
+export function describeCosts({ rules, priority }: PlanCosts): string[] {
+  const lines: string[] = [];
+  if (priority) {
+    const { driveSeconds, finishSeconds, earlierSeconds } = priority;
+    const extra = Math.max(driveSeconds, finishSeconds);
+    const cost =
+      extra < MINUTE
+        ? 'Priority costs no extra time'
+        : `Priority costs ${formatDuration(finishSeconds)} (${formatDuration(driveSeconds)} more driving)`;
+    const gain = earlierSeconds < MINUTE ? '' : `, and reaches those stops ${formatDuration(earlierSeconds)} earlier`;
+    lines.push(`${cost}${gain}.`);
+  }
+  // With nothing but priorities, the line above has said it all.
+  const others = rules && (!priority || rules.driveSeconds - priority.driveSeconds >= MINUTE);
+  if (others) {
+    lines.push(
+      rules.driveSeconds < MINUTE
+        ? 'Your rules add no driving.'
+        : `All your rules together add ${formatDuration(rules.driveSeconds)} of driving.`,
+    );
+  }
+  return lines;
+}

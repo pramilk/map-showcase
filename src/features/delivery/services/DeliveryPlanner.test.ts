@@ -33,6 +33,15 @@ describe('DeliveryPlanner', () => {
     expect(route).toHaveBeenCalledTimes(2);
   });
 
+  it('works out the costs of the job it last planned, and no other', async () => {
+    const { planner: delivery } = planner();
+    const job = { start, stops: [{ point: end, priority: true }, { point: middle }], settings };
+    expect(delivery.costs(job)).toEqual({ rules: null, priority: null });
+    await delivery.plan(job, signal, () => {});
+    expect(delivery.costs(job).priority).toMatchObject({ driveSeconds: expect.any(Number) });
+    expect(delivery.costs({ ...job, start: middle })).toEqual({ rules: null, priority: null });
+  });
+
   it('leaves out stops far from the start or from any road', async () => {
     const { planner: delivery } = planner();
     const stops = [{ point: { lat: 10, lon: 10 } }, { point: offRoad }, { point: end }];

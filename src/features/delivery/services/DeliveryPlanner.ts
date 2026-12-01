@@ -4,6 +4,9 @@ import { RouteError } from '../../../shared/routing/RouteError';
 import type { PlannedLeg, RoutePlanner } from '../../../shared/routing/RoutePlanner';
 import type { TravelMatrixBuilder } from '../../../shared/routing/TravelMatrixBuilder';
 import type { DeliveryJob, DeliveryPlan, DeliveryProgress, LeftOut } from '../domain/DeliveryPlan';
+import { type PlanCosts, planCosts } from '../domain/planCosts';
+import type { RoutingProblem } from '../domain/RoutingProblem';
+import type { RouteTotals, Visit } from '../domain/walkRoute';
 import { planDelivery } from '../domain/planDelivery';
 
 /** Stops further than this from the start are left out: the search is meant for one city or region. */
@@ -23,6 +26,13 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 export class DeliveryPlanner {
   readonly #roads: Roads;
   readonly #legs = new Map<string, PlannedLeg>();
+  /** What the last plan was made from, for working out its costs afterwards. */
+  #last: {
+    job: string;
+    travel: RoutingProblem['travel'];
+    excluded: Map<number, LeftOut>;
+    plan: { totals: RouteTotals; visits: Visit[] };
+  } | null = null;
 
   constructor(roads: Roads) {
     this.#roads = roads;
@@ -73,7 +83,17 @@ export class DeliveryPlanner {
       await breathe();
       signal.throwIfAborted();
     }
+    this.#last = { job: JSON.stringify({ start, stops, settings }), travel: full, excluded, plan };
     return { ...plan, legs };
+  }
+
+  /** What the rules and priorities of the job last planned cost. */
+  costs(job: DeliveryJob): PlanCosts {
+    const last = this.#last;
+    if (!last || last.job !== JSON.stringify({ start: job.start, stops: job.stops, settings: job.settings })) {
+      return { rules: null, priority: null };
+    }
+    return planCosts(job.stops, last.travel, job.settings, last.excluded, last.plan);
   }
 
   /** The road between two places. If only the detailed search fails, a straight line stands in for it. */

@@ -7,10 +7,11 @@ import type { DeliveryPlanner } from './DeliveryPlanner';
 import { DeliveryService } from './DeliveryService';
 
 const job = { start: { lat: 0, lon: 0 }, stops: [], settings: DEFAULT_SETTINGS };
-const request = { id: 3, archiveUrl: 'u', job };
+const request = { id: 3, want: 'plan' as const, archiveUrl: 'u', job };
+const costs = () => ({ rules: null, priority: null });
 const result = { visits: [] } as unknown as DeliveryPlan;
 
-async function run(plan: DeliveryPlanner['plan'], service = new DeliveryService(() => ({ plan }))) {
+async function run(plan: DeliveryPlanner['plan'], service = new DeliveryService(() => ({ plan, costs }))) {
   const replies: DeliveryReply[] = [];
   await service.handle(request, (reply) => replies.push(reply));
   return replies;
@@ -19,6 +20,7 @@ async function run(plan: DeliveryPlanner['plan'], service = new DeliveryService(
 describe('DeliveryService', () => {
   it('relays progress and the plan, reusing one planner per archive', async () => {
     const create = vi.fn(() => ({
+      costs,
       plan: (async (_job, _signal, onProgress) => {
         onProgress({ phase: 'order', done: 0, total: 1 });
         return result;
@@ -32,9 +34,17 @@ describe('DeliveryService', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('answers a request for costs', async () => {
+    const service = new DeliveryService(() => ({ plan: async () => result, costs }));
+    const reply = vi.fn();
+    await service.handle({ ...request, want: 'costs' }, reply);
+    expect(reply).toHaveBeenCalledExactlyOnceWith({ id: 3, type: 'done', result: costs() });
+  });
+
   it('aborts the request a cancel names', async () => {
     let aborted = false;
     const service = new DeliveryService(() => ({
+      costs,
       plan: (_job, signal) =>
         new Promise((_resolve, reject) => {
           signal.addEventListener('abort', () => {

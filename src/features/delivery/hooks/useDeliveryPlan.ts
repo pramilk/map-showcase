@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DeliveryJob, DeliveryPlan, DeliveryProgress } from '../domain/DeliveryPlan';
+import type { PlanCosts } from '../domain/planCosts';
 import type { DeliveryRouter } from '../services/DeliveryClient';
 
 /** Waits for typing and dragging to settle before planning. */
@@ -14,6 +15,8 @@ export interface PlanState {
   /** The last plan for these places; it may be of older rules while a new one is made. */
   plan: DeliveryPlan | null;
   planning: Planning | null;
+  /** Follows the plan a little later; null until then. */
+  costs: PlanCosts | null;
   problem: string | null;
 }
 
@@ -26,7 +29,8 @@ export function useDeliveryPlan(
   router: DeliveryRouter,
   onProblem: () => void,
 ): PlanState {
-  const [result, setResult] = useState<{ places: string; plan: DeliveryPlan } | null>(null);
+  const [result, setResult] = useState<{ places: string; key: string; plan: DeliveryPlan } | null>(null);
+  const [costed, setCosted] = useState<{ key: string; costs: PlanCosts } | null>(null);
   const [planning, setPlanning] = useState<Planning | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const key = job ? JSON.stringify(job) : '';
@@ -52,7 +56,12 @@ export function useDeliveryPlan(
           progress = next;
           report();
         });
-        setResult({ places: placesOf(wanted), plan });
+        setResult({ places: placesOf(wanted), key, plan });
+        clearInterval(ticker);
+        setPlanning(null);
+        // The route is on screen; now plan it again without its rules, to say what they cost.
+        const costs = await router.costs(wanted, controller.signal);
+        setCosted({ key, costs });
       } catch (error) {
         if (controller.signal.aborted) return;
         setProblem(error instanceof Error ? error.message : String(error));
@@ -69,5 +78,6 @@ export function useDeliveryPlan(
     };
   }, [key, live, router]);
 
-  return { plan: result && job && result.places === placesOf(job) ? result.plan : null, planning, problem };
+  const plan = result && job && result.places === placesOf(job) ? result.plan : null;
+  return { plan, costs: plan && costed?.key === result?.key ? (costed?.costs ?? null) : null, planning, problem };
 }

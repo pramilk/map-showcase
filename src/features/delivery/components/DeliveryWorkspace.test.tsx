@@ -32,10 +32,16 @@ const reversed = (job: DeliveryJob): DeliveryPlan => ({
   legs: [],
   broken: [],
   leftOut: [],
-  rulesCost: null,
 });
 
-const router = (plan = vi.fn(async (job: DeliveryJob) => reversed(job))) => ({ plan }) satisfies DeliveryRouter;
+const router = (plan = vi.fn(async (job: DeliveryJob) => reversed(job))) =>
+  ({
+    plan,
+    costs: vi.fn(async () => ({
+      rules: { driveSeconds: 600, finishSeconds: 600 },
+      priority: { driveSeconds: 360, finishSeconds: 360, earlierSeconds: 1440 },
+    })),
+  }) satisfies DeliveryRouter;
 
 const settle = () => act(() => vi.advanceTimersByTimeAsync(1000));
 
@@ -72,6 +78,7 @@ describe('DeliveryWorkspace', () => {
     expect(screen.getByRole('region', { name: 'Plan' }).textContent).toContain('10:00 AM');
     expect(window.location.hash).toContain('stops=47.61000,-122.31000;47.62000,-122.32000');
     expect(window.location.hash).not.toContain('Bakery');
+    expect(screen.getByText(/Priority costs 6 min/)).toBeTruthy();
   });
 
   it('plans again when a rule changes, but not when a name does', async () => {

@@ -17,15 +17,7 @@ describe('planDelivery', () => {
     const plan = planDelivery([{}, {}, {}], travel, oneWay);
     expect(plan.visits.map((visit) => visit.stop)).toEqual([1, 2, 0]);
     expect(plan.path).toEqual([0, 2, 3, 1]);
-    expect(plan.rulesCost).toBeNull();
     expect(planDelivery([{}, {}, {}], travel, DEFAULT_SETTINGS).path.at(-1)).toBe(0);
-  });
-
-  it('says what the rules cost', () => {
-    const plan = planDelivery([{ place: 'first' }, {}, {}], travel, oneWay);
-    expect(plan.visits[0]?.stop).toBe(0);
-    // 3 km out and 2 km back instead of 3 km straight.
-    expect(plan.rulesCost).toEqual({ driveSeconds: 200, finishSeconds: 200 });
   });
 
   it('leaves out stops that cannot be served, keeping the others’ rules', () => {

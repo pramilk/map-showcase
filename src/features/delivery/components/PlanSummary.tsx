@@ -3,6 +3,8 @@ import { formatDuration } from '../../../shared/path/formatDuration';
 import { formatClock } from '../domain/clockTime';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
 import type { DeliverySettings } from '../domain/DeliverySettings';
+import type { PlanCosts } from '../domain/planCosts';
+import { describeCosts } from '../domain/describeCosts';
 import { describeProblems } from '../domain/describePlan';
 
 interface Props {
@@ -12,15 +14,16 @@ interface Props {
   nameOf: (stop: number) => string;
   /** The stops flagged as priority. */
   priorities: ReadonlySet<number>;
+  /** Null while still being worked out. */
+  costs: PlanCosts | null;
 }
 
 /** The answer at a glance: when the run ends, what it takes, and anything that needs attention. */
-export function PlanSummary({ plan, settings, unit, nameOf, priorities }: Props) {
-  const { totals, visits, rulesCost } = plan;
+export function PlanSummary({ plan, settings, unit, nameOf, priorities, costs }: Props) {
+  const { totals, visits } = plan;
   const problems = describeProblems(plan, settings, nameOf);
   const flagged = visits.filter((visit) => priorities.has(visit.stop));
   const lastPriority = Math.max(...flagged.map((visit) => visit.arrive));
-  const added = rulesCost && Math.round(rulesCost.driveSeconds / 60);
   return (
     <section aria-label="Plan" className="flex flex-col gap-2 rounded-xl bg-tint p-4">
       <p className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
@@ -42,11 +45,13 @@ export function PlanSummary({ plan, settings, unit, nameOf, priorities }: Props)
           {formatClock(lastPriority / 60)}
         </p>
       )}
-      {added !== null && (
-        <p className="text-sm tabular-nums">
-          {added > 0 ? `Your rules add ${added} min of driving.` : 'Your rules add no driving.'}
-        </p>
-      )}
+      {costs
+        ? describeCosts(costs).map((line) => (
+            <p key={line} className="text-sm tabular-nums">
+              {line}
+            </p>
+          ))
+        : visits.length > 1 && <p className="text-sm text-muted">Working out what your rules cost…</p>}
       {problems.length > 0 && (
         <ul role="alert" className="flex flex-col gap-1.5 border-t border-line pt-2 text-sm font-medium text-route">
           {problems.map((problem) => (

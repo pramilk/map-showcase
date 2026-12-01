@@ -22,8 +22,6 @@ export interface DeliveryPlan {
   legs: PlannedLeg[];
   broken: BrokenRule[];
   leftOut: { stop: number; reason: LeftOut }[];
-  /** What priorities, windows and ordering rules add; null when the job has none. */
-  rulesCost: { driveSeconds: number; finishSeconds: number } | null;
 }
 
 export type DeliveryPhase = 'roads' | 'order' | 'drawing';
