@@ -15,10 +15,10 @@ const hasLetters = (text: string) => /\p{L}/u.test(text);
 const isPosition = (text: string) =>
   (!hasLetters(text) && /[.,;-]/.test(text)) || parseLatLon(text.split(/[,;\s]+/, 2).join(',')) !== null;
 
-/** Whether what is typed so far could be an address or a place: long enough, with letters, and not a position. */
+/** Whether what is typed so far could be an address or a place: long enough, and not a position. A house number alone counts. */
 export const isAddressLike = (typed: string) => {
   const query = typed.trim();
-  return query.length >= MIN_TYPED && hasLetters(query) && !isPosition(query);
+  return query.length >= MIN_TYPED && !isPosition(query);
 };
 
 /**

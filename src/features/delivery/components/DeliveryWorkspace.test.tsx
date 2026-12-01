@@ -239,6 +239,18 @@ describe('DeliveryWorkspace', () => {
     expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).value).toBe('');
   });
 
+  it('asks as soon as a house number is typed', async () => {
+    const suggest = vi.fn(async () => []);
+    render(
+      <DeliveryWorkspace router={router()} suggester={{ suggest }}>
+        heading
+      </DeliveryWorkspace>,
+    );
+    fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: '22984' } });
+    await settle();
+    expect(suggest).toHaveBeenCalledExactlyOnceWith('22984', expect.anything());
+  });
+
   it('does not ask for suggestions for coordinates', async () => {
     const suggest = vi.fn(async () => []);
     render(
