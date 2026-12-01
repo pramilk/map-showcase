@@ -1,15 +1,12 @@
 // The point diametrically opposite another, and what is there.
 import { geoContains } from 'd3-geo';
 import type { MultiPolygon } from 'geojson';
-import { wrapLongitude } from '../../../shared/geo/angles';
+import { antipodeOf } from '../../../shared/geo/antipodeOf';
 import { sphericalDistance } from '../../../shared/geo/geodesy';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { CountryShape } from '../../../shared/world/worldCountries110m';
 
-export const antipodeOf = ({ lat, lon }: LatLon): LatLon => ({
-  lat: lat === 0 ? 0 : -lat,
-  lon: wrapLongitude(lon + 180),
-});
+export { antipodeOf };
 
 /** Straight through the middle: the mean diameter, in metres. */
 export const THROUGH_EARTH_M = 12_742_018;

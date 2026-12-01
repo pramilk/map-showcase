@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" width="640" height="270" font-family="system-ui, sans-serif">
+<title>The three twilights, by how far the sun is below the horizon</title>
+<rect width="640" height="270" rx="12" fill="#eef2f0"/>
+<rect x="20" y="20" width="600" height="60" rx="0" fill="#fdf0c2" stroke="#fdf0c2"/>
+<text x="40" y="55" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Day: sun above the horizon</text>
+<rect x="20" y="80" width="600" height="40" rx="0" fill="#c9d3ea" stroke="#c9d3ea"/>
+<text x="40" y="105" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Civil twilight, 0° to 6° below</text>
+<rect x="20" y="120" width="600" height="40" rx="0" fill="#97a6c9" stroke="#97a6c9"/>
+<text x="40" y="145" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Nautical twilight, 6° to 12°</text>
+<rect x="20" y="160" width="600" height="40" rx="0" fill="#66759c" stroke="#66759c"/>
+<text x="40" y="185" font-size="14" fill="#fff" font-weight="700" text-anchor="start">Astronomical twilight, 12° to 18°</text>
+<rect x="20" y="200" width="600" height="50" rx="0" fill="#2c375c" stroke="#2c375c"/>
+<text x="40" y="230" font-size="14" fill="#fff" font-weight="700" text-anchor="start">Night, more than 18° below</text>
+<path d="M20 80H620" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="610" y="74" font-size="14" fill="#c2490f" font-weight="700" text-anchor="end">horizon</text>
+<circle cx="520" cy="45" r="16" fill="#ffc21a"/>
+</svg>

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { CITIES, type Place, resolvePlace } from '../../../shared/gazetteer/cities';
+import { CITIES, type Place, resolvePlace } from './cities';
 
 /** A box for a city from the bundled list, or coordinates. Nothing typed here is sent anywhere. */
 export function PlaceSearch({ onPlace }: { onPlace: (place: Place) => void }) {

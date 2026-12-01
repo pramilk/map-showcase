@@ -777,3 +777,59 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
     `<path d="${toPath(land(true))}" fill="${ORANGE}" fill-opacity="0.35" stroke="${ORANGE}" stroke-width="0.7"/>`,
   ]);
 }
+
+// Twilight depths, then how night is traced.
+{
+  const bands = [
+    ['Day: sun above the horizon', '#fdf0c2', 60],
+    ['Civil twilight, 0° to 6° below', '#c9d3ea', 40],
+    ['Nautical twilight, 6° to 12°', '#97a6c9', 40],
+    ['Astronomical twilight, 12° to 18°', '#66759c', 40],
+    ['Night, more than 18° below', '#2c375c', 50],
+  ];
+  let y = 20;
+  draw('sun-twilight', 'The three twilights, by how far the sun is below the horizon', 270, [
+    bands.map(([label, color, height], i) => {
+      const band = [
+        rect(20, y, 600, height, { fill: color, stroke: color, rx: 0 }),
+        text(40, y + height / 2 + 5, label, { color: i > 2 ? '#fff' : INK, weight: 700 }),
+      ];
+      y += height;
+      return band;
+    }),
+    path('M20 80H620', { stroke: ORANGE, width: 3 }),
+    text(610, 74, 'horizon', { anchor: 'end', color: ORANGE, weight: 700 }),
+    dot(520, 45, 16, '#ffc21a'),
+  ]);
+}
+{
+  const cells = [];
+  for (let row = 0; row < 7; row++) for (let column = 0; column < 15; column++) cells.push([row, column]);
+  const at = (row, column) => [60 + column * 37, 50 + row * 30];
+  // A stand-in for the sun's depth: deepest towards the right.
+  const depth = (row, column) => Math.round((column - 7) * 3 + (3 - row) * 2);
+  const edge = (t) => points([0, 1, 2, 3, 4, 5, 6].map((row) => at(row, 7 + (t - (3 - row) * 2) / 3)));
+  const frame = (n, title, parts) =>
+    draw(`sun-steps-${n}`, title, 280, [parts, text(320, 262, title, { anchor: 'middle', weight: 700 })]);
+  frame(
+    1,
+    'A grid of sample points covers the world',
+    cells.map(([r, c]) => dot(...at(r, c), 3.5)),
+  );
+  frame(
+    2,
+    'At each: how far below the horizon is the sun?',
+    cells.map(([r, c]) => {
+      const [x, y] = at(r, c);
+      return text(x, y + 4, depth(r, c), { anchor: 'middle', size: 11, color: depth(r, c) > 0 ? ORANGE : MUTED });
+    }),
+  );
+  frame(3, 'Trace the line where the depth crosses a threshold', [
+    cells.map(([r, c]) => dot(...at(r, c), 2.5, depth(r, c) > 0 ? ORANGE : LINE)),
+    path(edge(0.8), { stroke: INK, width: 3 }),
+  ]);
+  frame(4, 'Four translucent areas over each other make the shading', [
+    rect(40, 36, 560, 208, { fill: '#fff' }),
+    [0.8, 6, 12, 18].map((t) => `<path d="${edge(t)}L600 230L600 50Z" fill="#0a1630" fill-opacity="0.18"/>`),
+  ]);
+}

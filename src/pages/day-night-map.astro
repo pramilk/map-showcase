@@ -1,0 +1,15 @@
+---
+import { DAY_NIGHT_PAGE } from '../content/dayNight';
+import { SunWorkspace } from '../features/sun/components/SunWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('day-night-map');
+---
+
+<ToolPageLayout demo={demo} page={DAY_NIGHT_PAGE}>
+  <SunWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={DAY_NIGHT_PAGE.quickSteps} />
+  </SunWorkspace>
+</ToolPageLayout>

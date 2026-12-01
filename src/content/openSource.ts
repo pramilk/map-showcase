@@ -27,7 +27,7 @@ export const SOFTWARE: readonly Credit[] = [
     name: 'd3-contour',
     url: 'https://d3js.org/d3-contour',
     license: 'ISC',
-    use: 'Outlines of travel time areas',
+    use: 'Outlines of travel time areas and of night',
     packages: ['d3-contour'],
   },
   {
@@ -36,6 +36,13 @@ export const SOFTWARE: readonly Credit[] = [
     license: 'ISC',
     use: 'Finding which country a point is in',
     packages: ['d3-geo'],
+  },
+  {
+    name: 'd3-geo-projection',
+    url: 'https://github.com/d3/d3-geo-projection',
+    license: 'ISC',
+    use: 'Map projections',
+    packages: ['d3-geo-projection'],
   },
   {
     name: 'Astro',

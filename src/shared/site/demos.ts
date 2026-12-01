@@ -89,10 +89,10 @@ export const DEMOS: readonly Demo[] = [
     slug: 'day-night-map',
     section: 'world',
     title: 'Day and night map',
-    summary: 'Where the sun is up right now.',
+    summary: 'Where the sun is up, with sunrise and sunset times.',
     thumbnail: 'M0 95C60 20 110 20 150 70S230 110 260 50',
     color: '#14231e',
-    status: 'planned',
+    status: 'live',
   },
   {
     slug: 'earthquake-map',

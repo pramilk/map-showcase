@@ -75,3 +75,15 @@ export function nearestCity(point: LatLon): { city: City; metres: number } | nul
   }
   return best;
 }
+
+/** Closer than this to a listed city, that city's time zone is the best guess without zone boundaries. */
+const ZONE_CITY_METRES = 800_000;
+
+/** A time zone for bare coordinates: a nearby listed city's, else the whole hour that matches the longitude. */
+export function guessZone(point: LatLon): string {
+  const near = nearestCity(point);
+  if (near && near.metres <= ZONE_CITY_METRES) return near.city.zone;
+  const hours = Math.round(point.lon / 15);
+  // The IANA "Etc/GMT" names have their signs reversed: Etc/GMT-3 is three hours ahead of UTC.
+  return hours === 0 ? 'UTC' : `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}`;
+}

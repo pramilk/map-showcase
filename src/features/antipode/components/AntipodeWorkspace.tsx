@@ -1,9 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from '../../../shared/components/Workspace';
+import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
+import { WORLD_CAMERA } from '../../../shared/map/worldCamera';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
@@ -18,7 +20,6 @@ import {
 } from '../domain/antipodeViewState';
 import { AntipodeResult } from './AntipodeResult';
 import { ANTIPODE_PIN_LAYER_ID, antipodeOverlay } from './antipodeOverlay';
-import { PlaceSearch } from './PlaceSearch';
 
 /** Cities whose other sides make a good first look. */
 const EXAMPLES = [
@@ -151,7 +152,7 @@ export function AntipodeWorkspace({ children }: { children: ReactNode }) {
             basemap={basemap}
             onBasemapChange={(next) => update({ basemap: next })}
             scaleUnit={DISTANCE_UNITS[unit].scale}
-            camera={camera ?? undefined}
+            camera={camera ?? WORLD_CAMERA}
             panelBeside
             label="Map"
             onSurface={setSurface}
