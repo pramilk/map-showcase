@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LatLon } from '../geo/LatLon';
 import type { Router } from '../routing/RouteClient';
 import type { GeoPath } from './GeoPath';
 import { LegCache } from './LegCache';
@@ -8,6 +9,11 @@ import { choiceFits, type TravelChoice } from './travelChoice';
 export interface DrawnPath {
   /** What to draw and measure now. A leg still being searched is a straight line. */
   legs: DrawnLeg[];
+  /**
+   * The road routes that legs being searched had a moment ago, to draw faintly beneath the straight lines until the
+   * new routes arrive. Empty when nothing is being replaced, and when no new route can be found.
+   */
+  replaced: (readonly LatLon[])[];
   /** Set while searching; `seconds` counts up. */
   searching: { done: number; total: number; seconds: number } | null;
   problem: string | null;
@@ -27,15 +33,34 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
   const [problem, setProblem] = useState<string | null>(null);
   const fits = choiceFits(choice, path);
 
+  /** The road route each leg last had, by its place in the path, for as long as the number of points and the way of travelling stay the same. */
+  const last = useRef<{ choice: TravelChoice; count: number; legs: (DrawnLeg | undefined)[] }>({
+    choice,
+    count: 0,
+    legs: [],
+  });
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `found` says the cache has changed
-  const legs = useMemo(
-    () =>
-      straightLegs(path).map((straight, index) => {
-        const [from, to] = [path.points[index], path.points[index + 1]];
-        return (choice !== 'line' && from && to && cache.current.get(choice, from, to)) || straight;
-      }),
-    [path, choice, found],
-  );
+  const { legs, replacing } = useMemo(() => {
+    const before = last.current.choice === choice && last.current.count === path.points.length ? last.current.legs : [];
+    const remembered: (DrawnLeg | undefined)[] = [];
+    const replacing: (readonly LatLon[])[] = [];
+    const drawn = straightLegs(path).map((straight, index) => {
+      const [from, to] = [path.points[index], path.points[index + 1]];
+      const routed = choice !== 'line' && from && to ? cache.current.get(choice, from, to) : undefined;
+      if (routed) {
+        remembered[index] = routed;
+        return routed;
+      }
+      // Moved on: the old route stays to be shown until a new one is found.
+      const old = choice !== 'line' ? before[index] : undefined;
+      remembered[index] = old;
+      if (old) replacing.push(old.line);
+      return straight;
+    });
+    last.current = { choice, count: path.points.length, legs: remembered };
+    return { legs: drawn, replacing };
+  }, [path, choice, found]);
 
   useEffect(() => {
     setProblem(null);
@@ -78,6 +103,8 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
 
   return {
     legs,
+    // Only while a new route is on its way: not for points too far apart, and not once a search has failed.
+    replaced: fits && !problem ? replacing : [],
     searching,
     problem: choice !== 'line' && !fits ? 'These points are too far apart for this way of travelling.' : problem,
   };

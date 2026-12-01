@@ -1,4 +1,5 @@
 import type { Feature } from 'geojson';
+import type { ExpressionSpecification } from 'maplibre-gl';
 import type { LatLon } from '../geo/LatLon';
 import type { MapOverlay } from './MapSurface';
 import { badgeId } from './numberBadge';
@@ -26,13 +27,38 @@ function unwrapped(points: readonly LatLon[]): [number, number][] {
   });
 }
 
-/** The lines of a route with labelled, draggable pins. */
-export function routeOverlay(lines: readonly (readonly LatLon[])[], pins: readonly MapPin[]): MapOverlay {
-  const lineFeatures: Feature[] = lines.map((line) => ({
-    type: 'Feature',
-    properties: {},
-    geometry: { type: 'LineString', coordinates: unwrapped(line) },
-  }));
+/** Only the lines that are the route now; a faded one is not hovered or measured. */
+const CURRENT_LINE: ExpressionSpecification = [
+  'all',
+  ['==', ['geometry-type'], 'LineString'],
+  ['!=', ['get', 'faded'], true],
+];
+
+/**
+ * The lines of a route with labelled, draggable pins. Faded lines are drawn beneath, for a route that is about to be
+ * replaced: they show where it was until the new one is found.
+ */
+export function routeOverlay(
+  lines: readonly (readonly LatLon[])[],
+  pins: readonly MapPin[],
+  faded: readonly (readonly LatLon[])[] = [],
+): MapOverlay {
+  const lineFeatures: Feature[] = [
+    ...faded.map(
+      (line): Feature => ({
+        type: 'Feature',
+        properties: { faded: true },
+        geometry: { type: 'LineString', coordinates: unwrapped(line) },
+      }),
+    ),
+    ...lines.map(
+      (line): Feature => ({
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: unwrapped(line) },
+      }),
+    ),
+  ];
   const pinFeatures: Feature[] = pins.map(({ point, label }, index) => ({
     type: 'Feature',
     properties: { index, badge: badgeId(label) },
@@ -43,16 +69,24 @@ export function routeOverlay(lines: readonly (readonly LatLon[])[], pins: readon
     data: { type: 'FeatureCollection', features: [...lineFeatures, ...pinFeatures] },
     layers: [
       {
+        // The route as it was, beneath everything else, until its replacement is found.
+        id: 'path-faded',
+        type: 'line',
+        filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'faded'], true]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': COLOR, 'line-width': 4, 'line-opacity': 0.4 },
+      },
+      {
         id: 'path-casing',
         type: 'line',
-        filter: ['==', ['geometry-type'], 'LineString'],
+        filter: CURRENT_LINE,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.9 },
       },
       {
         id: 'path-line',
         type: 'line',
-        filter: ['==', ['geometry-type'], 'LineString'],
+        filter: CURRENT_LINE,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': COLOR, 'line-width': 3.5 },
       },
@@ -60,7 +94,7 @@ export function routeOverlay(lines: readonly (readonly LatLon[])[], pins: readon
         // Unseen and wide, so the line is easy to point at.
         id: ROUTE_HOVER_LAYER_ID,
         type: 'line',
-        filter: ['==', ['geometry-type'], 'LineString'],
+        filter: CURRENT_LINE,
         paint: { 'line-width': 18, 'line-opacity': 0 },
       },
       {

@@ -9,6 +9,7 @@ import type {
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
+import { BODY_PIXEL_RATIO, drawBody } from './bodyIcons';
 import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
@@ -233,8 +234,15 @@ export class MapLibreSurface implements MapSurface {
   };
 
   readonly #addBadge = (id: string): void => {
+    if (this.#map.hasImage(id)) return;
+    // The sun and the moon are drawn the same way, as they are asked for.
+    const body = drawBody(id);
+    if (body) {
+      this.#map.addImage(id, body, { pixelRatio: BODY_PIXEL_RATIO });
+      return;
+    }
     const label = badgeLabel(id);
-    if (label === null || this.#map.hasImage(id)) return;
+    if (label === null) return;
     const image = drawBadge(label);
     if (image) this.#map.addImage(id, image, { pixelRatio: BADGE_PIXEL_RATIO });
   };

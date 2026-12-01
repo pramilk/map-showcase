@@ -94,8 +94,8 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   });
 
   useEffect(() => {
-    surface?.setOverlay(pathOverlay(route, drawn.legs));
-  }, [surface, route, drawn.legs]);
+    surface?.setOverlay(pathOverlay(route, drawn.legs, drawn.replaced));
+  }, [surface, route, drawn.legs, drawn.replaced]);
 
   useEffect(
     () =>

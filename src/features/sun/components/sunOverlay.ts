@@ -1,5 +1,6 @@
 import type { Feature } from 'geojson';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import { moonIcon, SUN_ICON } from '../../../shared/map/bodyIcons';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
 import { badgeId } from '../../../shared/map/numberBadge';
 
@@ -9,8 +10,6 @@ export const SUN_PIN_LAYER_ID = 'sun-handle';
 const NIGHT_COLOR = '#0a1630';
 /** Each of the four depths of night adds this much. */
 const NIGHT_OPACITY = 0.14;
-export const SUN_COLOR = '#ffc21a';
-export const MOON_COLOR = '#e8e6d8';
 
 const point = ({ lat, lon }: LatLon, properties: Record<string, unknown>): Feature => ({
   type: 'Feature',
@@ -18,16 +17,25 @@ const point = ({ lat, lon }: LatLon, properties: Record<string, unknown>): Featu
   geometry: { type: 'Point', coordinates: [lon, lat] },
 });
 
-/** Night over the map, the points with the sun and the moon overhead, and the chosen place. */
-export function sunOverlay(night: readonly Feature[], sun: LatLon, moon: LatLon, place: LatLon | null): MapOverlay {
+/**
+ * Night over the map, the sun and the moon where they are overhead (the moon in its phase), and the chosen place.
+ * `moonPhase` is the moon's phase angle: 0 new, 180 full.
+ */
+export function sunOverlay(
+  night: readonly Feature[],
+  sun: LatLon,
+  moon: LatLon,
+  moonPhase: number,
+  place: LatLon | null,
+): MapOverlay {
   return {
     id: 'sun',
     data: {
       type: 'FeatureCollection',
       features: [
         ...night,
-        point(sun, { kind: 'sun' }),
-        point(moon, { kind: 'moon' }),
+        point(sun, { kind: 'sun', icon: SUN_ICON }),
+        point(moon, { kind: 'moon', icon: moonIcon(moonPhase) }),
         ...(place ? [point(place, { kind: 'place', index: 0, badge: badgeId(1) })] : []),
       ],
     },
@@ -40,14 +48,9 @@ export function sunOverlay(night: readonly Feature[], sun: LatLon, moon: LatLon,
       },
       {
         id: 'sun-bodies',
-        type: 'circle',
+        type: 'symbol',
         filter: ['in', ['get', 'kind'], ['literal', ['sun', 'moon']]],
-        paint: {
-          'circle-radius': ['match', ['get', 'kind'], 'sun', 13, 9],
-          'circle-color': ['match', ['get', 'kind'], 'sun', SUN_COLOR, MOON_COLOR],
-          'circle-stroke-color': ['match', ['get', 'kind'], 'sun', '#f08c00', '#4a5270'],
-          'circle-stroke-width': 3,
-        },
+        layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
       },
       {
         id: 'sun-pin',

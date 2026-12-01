@@ -75,7 +75,10 @@ export function SunWorkspace({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (instant === null) return;
-    surface?.setOverlay(sunOverlay(nightShading(instant), subsolarPoint(instant), moonAt(instant).sublunar, from));
+    const moon = moonAt(instant);
+    surface?.setOverlay(
+      sunOverlay(nightShading(instant), subsolarPoint(instant), moon.sublunar, moon.phaseAngle, from),
+    );
   }, [surface, instant, from]);
 
   useEffect(() => {
@@ -155,13 +158,20 @@ export function SunWorkspace({ children }: { children: ReactNode }) {
               </div>
               <p className="flex flex-wrap gap-x-3 text-xs text-muted">
                 <span>
-                  <span aria-hidden="true" className="text-[#f08c00]">
-                    ●
-                  </span>{' '}
+                  <svg viewBox="0 0 20 20" aria-hidden="true" className="mr-1 inline size-4 align-text-bottom">
+                    <g stroke="#f08c00" strokeWidth="1.6" strokeLinecap="round">
+                      <path d="M10 1.5v2.4M10 16.1v2.4M1.5 10h2.4M16.1 10h2.4M4 4l1.7 1.7M14.3 14.3 16 16M4 16l1.7-1.7M14.3 5.7 16 4" />
+                    </g>
+                    <circle cx="10" cy="10" r="4.2" fill="#ffc21a" stroke="#f08c00" strokeWidth="1.4" />
+                  </svg>
                   Sun overhead
                 </span>
                 <span>
-                  <span aria-hidden="true">○</span> Moon overhead
+                  <svg viewBox="0 0 20 20" aria-hidden="true" className="mr-1 inline size-4 align-text-bottom">
+                    <circle cx="10" cy="10" r="7" fill="#434b6a" stroke="#2d3454" strokeWidth="1.2" />
+                    <path d="M10 3a7 7 0 0 1 0 14 4.6 7 0 0 0 0-14z" fill="#f1efe2" />
+                  </svg>
+                  Moon overhead
                 </span>
                 <span>Shading: twilight, then night</span>
               </p>

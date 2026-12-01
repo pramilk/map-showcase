@@ -1,13 +1,34 @@
 import type { Feature } from 'geojson';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import { moonIcon, SUN_ICON } from '../../../shared/map/bodyIcons';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
 import { badgeId } from '../../../shared/map/numberBadge';
 
 /** The layer whose pin is dragged to move the place. */
 export const ECLIPSE_PIN_LAYER_ID = 'eclipse-handle';
 
-/** The eclipse's zones, path and greatest point, with the chosen place over them. */
-export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null): MapOverlay {
+/** Where the sun and the moon are overhead at the moment shown, and the moon's phase angle (0 new, 180 full). */
+export interface Bodies {
+  sun: LatLon;
+  moon: LatLon;
+  moonPhase: number;
+}
+
+const bodyPoint = ({ lat, lon }: LatLon, kind: string, icon: string): Feature => ({
+  type: 'Feature',
+  properties: { kind, icon },
+  geometry: { type: 'Point', coordinates: [lon, lat] },
+});
+
+/**
+ * The eclipse's zones, path and greatest point, with the chosen place over them, and the sun and the moon where they
+ * are overhead at the greatest eclipse. At a solar eclipse the dark moon is in front of the sun.
+ */
+export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null, bodies?: Bodies | null): MapOverlay {
+  // The moon after the sun, so that it is drawn over it.
+  const sky: Feature[] = bodies
+    ? [bodyPoint(bodies.sun, 'sun', SUN_ICON), bodyPoint(bodies.moon, 'moon', moonIcon(bodies.moonPhase))]
+    : [];
   const pin: Feature[] = place
     ? [
         {
@@ -20,7 +41,7 @@ export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null)
   const kind = (name: string) => ['==', ['get', 'kind'], name] as ['==', ['get', string], string];
   return {
     id: 'eclipse',
-    data: { type: 'FeatureCollection', features: [...shapes, ...pin] },
+    data: { type: 'FeatureCollection', features: [...shapes, ...sky, ...pin] },
     layers: [
       // Each zone covers the deeper ones inside it, so they darken step by step.
       {
@@ -57,6 +78,18 @@ export function eclipseOverlay(shapes: readonly Feature[], place: LatLon | null)
           'circle-color': '#ffc21a',
           'circle-stroke-color': '#a33a00',
           'circle-stroke-width': 2,
+        },
+      },
+      {
+        id: 'eclipse-bodies',
+        type: 'symbol',
+        filter: ['in', ['get', 'kind'], ['literal', ['sun', 'moon']]],
+        layout: {
+          'icon-image': ['get', 'icon'],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          // The order of the source: the moon is drawn after the sun, so over it.
+          'symbol-z-order': 'source',
         },
       },
       {

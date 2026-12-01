@@ -1,5 +1,7 @@
 import type { Feature } from 'geojson';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { moonAt } from '../../../shared/astro/moon';
+import { subsolarPoint } from '../../../shared/astro/solar';
 import { Workspace } from '../../../shared/components/Workspace';
 import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
 import type { LatLon } from '../../../shared/geo/LatLon';
@@ -30,6 +32,9 @@ import { SunDisc } from './SunDisc';
 const SPAN_YEARS = 10;
 const BUTTON =
   'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-40';
+
+/** The clock time in UTC, to the minute. */
+const timeOfDay = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 
 const decadeOf = (year: number) => Math.floor(year / SPAN_YEARS) * SPAN_YEARS;
 
@@ -104,9 +109,15 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
   });
 
   const features = drawn?.key === key ? drawn.features : undefined;
+  // The sun and the moon as they are at the greatest eclipse, which is the moment the map shows.
+  const bodies = useMemo(() => {
+    if (!chosen) return null;
+    const moon = moonAt(chosen.peak);
+    return { sun: subsolarPoint(chosen.peak), moon: moon.sublunar, moonPhase: moon.phaseAngle };
+  }, [chosen]);
   useEffect(() => {
-    surface?.setOverlay(eclipseOverlay(features ?? [], from));
-  }, [surface, features, from]);
+    surface?.setOverlay(eclipseOverlay(features ?? [], from, bodies));
+  }, [surface, features, from, bodies]);
 
   const facts = useMemo(() => {
     if (!chosen || !from) return null;
@@ -143,6 +154,10 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
                 <p className="font-display text-lg font-bold tracking-tight">{longDate(chosen.peak)}</p>
                 <p className="text-sm text-muted">
                   {KIND_LABEL[chosen.kind]} eclipse of the {type === 'solar' ? 'sun' : 'moon'}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  The sun and the moon are shown where each is overhead at the greatest eclipse, at{' '}
+                  {timeOfDay(chosen.peak)} UTC.
                 </p>
               </div>
             )}
