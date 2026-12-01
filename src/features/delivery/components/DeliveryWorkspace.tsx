@@ -174,7 +174,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter, pl
                 className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-on-accent"
                 onClick={() => setLive(true)}
               >
-                Find the best order
+                {draft.settings.keepOrder ? 'Time my order' : 'Find the best order'}
               </button>
             )}
             {planning && (

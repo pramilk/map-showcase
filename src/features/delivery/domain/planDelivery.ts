@@ -44,7 +44,8 @@ export function planDelivery(
     settings,
   };
 
-  const order = optimizeStops(problem);
+  // A hand-set order is only timed and checked.
+  const order = settings.keepOrder ? rules.map((_, index) => index) : optimizeStops(problem);
   const visits: Visit[] = [];
   const totals = walkRoute(problem, order, (visit) => visits.push({ ...visit, stop: kept[visit.stop]! }));
 

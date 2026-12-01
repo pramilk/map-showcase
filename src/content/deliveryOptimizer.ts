@@ -13,6 +13,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     'To give several stops the same options, press “Select several”, tick them and apply once.',
     'Set when the driver leaves, the usual minutes at a stop and whether to return, under Shift.',
     'Press “Find the best order”. The list and the pins are renumbered in visiting order, with arrival times.',
+    'To set the order yourself, drag a stop by its dots. The planner then times your order and says how much longer it is than the best.',
     'Change anything, or drag a pin, and the plan updates. Point at the route to see a leg.',
     'Press “Share route” under the result to open the run in Google Maps in order, send that link or a link to the plan, or copy the stop list.',
     'Press “Save all places” to keep them, with names, in this browser and add them to a later run.',

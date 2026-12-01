@@ -20,6 +20,11 @@ describe('planDelivery', () => {
     expect(planDelivery([{}, {}, {}], travel, DEFAULT_SETTINGS).path.at(-1)).toBe(0);
   });
 
+  it('times a hand-set order as it is', () => {
+    const plan = planDelivery([{}, {}, {}], travel, { ...oneWay, keepOrder: true });
+    expect(plan.visits.map((visit) => visit.stop)).toEqual([0, 1, 2]);
+  });
+
   it('leaves out stops that cannot be served, keeping the others’ rules', () => {
     const blocked = travel.map((row) => row.slice());
     blocked[2]![0] = null;

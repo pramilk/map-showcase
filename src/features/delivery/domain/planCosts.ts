@@ -15,6 +15,8 @@ export interface PlanCosts {
   rules: Added | null;
   /** What the priorities alone add, and what they buy; null when there are none. */
   priority: (Added & { earlierSeconds: number }) | null;
+  /** For a hand-set order: what it adds compared with the best order found. */
+  ownOrder?: Added;
 }
 
 const hasRules = ({ priority, place, after, from, to }: StopRules) =>
@@ -38,6 +40,10 @@ export function planCosts(
   plan: { totals: RouteTotals; visits: readonly Visit[] },
 ): PlanCosts {
   const replan = (rules: readonly StopRules[]) => planDelivery(rules, travel, settings, excluded);
+  if (settings.keepOrder) {
+    const best = planDelivery(stops, travel, { ...settings, keepOrder: false }, excluded);
+    return { rules: null, priority: null, ownOrder: added(plan.totals, best.totals) };
+  }
   const priorities = stops.flatMap((stop, index) => (stop.priority ? [index] : []));
 
   let priority: PlanCosts['priority'] = null;

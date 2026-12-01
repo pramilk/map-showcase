@@ -24,6 +24,13 @@ describe('planCosts', () => {
     expect(rules).toEqual({ driveSeconds: 10, finishSeconds: 10 });
   });
 
+  it('compares a hand-set order with the best one', () => {
+    const own = { ...settings, keepOrder: true };
+    // East first, as listed, is 10 s longer than west first.
+    const { ownOrder } = planCosts([{}, {}], travel, own, new Map(), planDelivery([{}, {}], travel, own));
+    expect(ownOrder).toEqual({ driveSeconds: 10, finishSeconds: 10 });
+  });
+
   it('reports other rules without a priority figure, and nothing when there are no rules', () => {
     expect(costs([{ place: 'first' }, {}])).toEqual({ rules: { driveSeconds: 10, finishSeconds: 10 }, priority: null });
     expect(costs([{}, {}])).toEqual({ rules: null, priority: null });

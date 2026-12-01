@@ -46,6 +46,19 @@ export class DeliveryDraft {
     return new DeliveryDraft(this.start, stops, this.settings);
   }
 
+  /**
+   * Lists the stops in this order (their present indices) and keeps to it. Rules that name a stop still name the
+   * same one.
+   */
+  arrange(order: readonly number[]): DeliveryDraft {
+    const stops = order.flatMap((index) => {
+      const stop = this.stops[index];
+      if (!stop) return [];
+      return [stop.after === undefined ? stop : { ...stop, after: order.indexOf(stop.after) }];
+    });
+    return new DeliveryDraft(this.start, stops, { ...this.settings, keepOrder: true });
+  }
+
   /** Removes a stop. Rules that named a later stop still name the same one. */
   removeStop(index: number): DeliveryDraft {
     const stops = this.stops

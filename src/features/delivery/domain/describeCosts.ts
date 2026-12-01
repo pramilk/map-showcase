@@ -4,7 +4,14 @@ import type { PlanCosts } from './planCosts';
 const MINUTE = 60;
 
 /** What priorities and rules cost, in plain sentences. */
-export function describeCosts({ rules, priority }: PlanCosts): string[] {
+export function describeCosts({ rules, priority, ownOrder }: PlanCosts): string[] {
+  if (ownOrder) {
+    return [
+      ownOrder.finishSeconds < MINUTE
+        ? 'Your order is as quick as the best one found.'
+        : `Your order takes ${formatDuration(ownOrder.finishSeconds)} longer than the best one found.`,
+    ];
+  }
   const lines: string[] = [];
   if (priority) {
     const { driveSeconds, finishSeconds, earlierSeconds } = priority;

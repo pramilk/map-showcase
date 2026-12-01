@@ -17,6 +17,12 @@ describe('describeCosts', () => {
     ]);
   });
 
+  it('judges a hand-set order', () => {
+    const own = (seconds: number) => describeCosts({ rules: null, priority: null, ownOrder: added(seconds) });
+    expect(own(600)).toEqual(['Your order takes 10 min longer than the best one found.']);
+    expect(own(0)).toEqual(['Your order is as quick as the best one found.']);
+  });
+
   it('speaks of rules alone, or says nothing', () => {
     expect(describeCosts({ priority: null, rules: added(10) })).toEqual(['Your rules add no driving.']);
     expect(describeCosts({ priority: null, rules: null })).toEqual([]);

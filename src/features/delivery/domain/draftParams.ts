@@ -55,6 +55,7 @@ export function decodeDraft(params: URLSearchParams): DeliveryDraft {
     serviceMinutes: whole(params.get('svc'), 0, MAX_SERVICE_MINUTES) ?? DEFAULT_SETTINGS.serviceMinutes,
     returnToStart: params.get('ret') !== '0',
     shiftEndsAt: whole(params.get('end'), 0, DAY_MINUTES - 1),
+    ...(params.get('own') === '1' && { keepOrder: true }),
   };
   return new DeliveryDraft(
     parseLatLon(params.get('from') ?? ''),
@@ -70,10 +71,11 @@ export function encodeDraft({ start, stops, settings }: DeliveryDraft): string[]
   const parts: string[] = [];
   if (start) parts.push(`from=${formatPoint(start)}`);
   if (stops.length > 0) parts.push(`stops=${stops.map(encodeStop).join(';')}`);
-  const { departAt, serviceMinutes, returnToStart, shiftEndsAt } = settings;
+  const { departAt, serviceMinutes, returnToStart, shiftEndsAt, keepOrder } = settings;
   if (departAt !== DEFAULT_SETTINGS.departAt) parts.push(`dep=${departAt}`);
   if (serviceMinutes !== DEFAULT_SETTINGS.serviceMinutes) parts.push(`svc=${serviceMinutes}`);
   if (!returnToStart) parts.push('ret=0');
   if (shiftEndsAt !== undefined) parts.push(`end=${shiftEndsAt}`);
+  if (keepOrder) parts.push('own=1');
   return parts;
 }

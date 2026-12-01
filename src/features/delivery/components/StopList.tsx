@@ -10,6 +10,7 @@ import { BulkEditor } from './BulkEditor';
 import { SelectableStopRow } from './SelectableStopRow';
 import { StopRow } from './StopRow';
 import { StopRules } from './StopRules';
+import { useReorder } from './useReorder';
 
 interface Props {
   draft: DeliveryDraft;
@@ -25,6 +26,16 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
   /** The ticked stops while several are being changed together; null otherwise. */
   const [selected, setSelected] = useState<ReadonlySet<number> | null>(null);
   const { start, stops, settings } = draft;
+  // In visiting order once planned, otherwise as listed.
+  const order = plan
+    ? [...plan.visits.map((visit) => visit.stop), ...plan.leftOut.map(({ stop }) => stop)]
+    : stops.map((_, index) => index);
+  const { list, drag, handle } = useReorder(order.length, (from, to) => {
+    const next = [...order];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setOpen(null);
+    onChange(draft.arrange(next));
+  });
   if (!start && stops.length === 0) {
     return (
       <div className="flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm">
@@ -42,16 +53,13 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
   const labels = stopLabels(stops, plan);
   const numberOf = (index: number) => Number(labels[index]) || index + 1;
   const titled = (index: number) => `${labels[index]}. ${stopName(stops[index] as Stop)}`;
-  const order = plan
-    ? [...plan.visits.map((visit) => visit.stop), ...plan.leftOut.map(({ stop }) => stop)]
-    : stops.map((_, index) => index);
   const ticked = [...(selected ?? [])].filter((index) => index < stops.length);
 
   return (
     <div className="flex flex-col gap-1">
       {stops.length > 0 && !selected && (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted">Flag a stop to serve it early. Open it for times and order.</p>
+          <p className="text-xs text-muted">Flag to serve early. Open for times. Drag the dots to reorder.</p>
           {stops.length > 1 && (
             <button
               type="button"
@@ -66,6 +74,18 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
           )}
         </div>
       )}
+      {settings.keepOrder && stops.length > 1 && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-tint px-3 text-xs">
+          <span className="font-semibold">Keeping your order</span>
+          <button
+            type="button"
+            className="min-h-10 font-semibold text-accent underline underline-offset-4"
+            onClick={() => onChange(draft.withSettings({ keepOrder: undefined }))}
+          >
+            Find the best order instead
+          </button>
+        </div>
+      )}
       {selected && (
         <BulkEditor
           count={ticked.length}
@@ -76,7 +96,7 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
           onDone={() => setSelected(null)}
         />
       )}
-      <ol aria-label="Stops" className="flex flex-col gap-0.5">
+      <ol ref={list} aria-label="Stops" className="flex flex-col">
         {start ? (
           <li className="flex min-h-12 items-center gap-2.5 px-1 text-sm">
             <StopMarker label="S" />
@@ -90,7 +110,7 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
         ) : (
           <li className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">Click the map to set a new start.</li>
         )}
-        {order.map((index) => {
+        {order.map((index, position) => {
           const stop = stops[index];
           if (!stop) return null;
           const visit = plan?.visits.find((candidate) => candidate.stop === index);
@@ -120,6 +140,14 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
             <StopRow
               key={index}
               {...row}
+              reorder={handle(position)}
+              drop={
+                drag && drag.to === position && drag.from !== position
+                  ? drag.from > position
+                    ? 'above'
+                    : 'below'
+                  : undefined
+              }
               open={open === index}
               onToggle={() => setOpen(open === index ? null : index)}
               priority={stop.priority === true}

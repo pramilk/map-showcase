@@ -24,6 +24,11 @@ describe('draft in the address', () => {
     expect(again.stops).toEqual(draft.stops.map(({ name: _, ...stop }) => stop));
   });
 
+  it('keeps a hand-set order', () => {
+    expect(read('own=1').settings.keepOrder).toBe(true);
+    expect(encodeDraft(new DeliveryDraft(null, [], { ...DEFAULT_SETTINGS, keepOrder: true }))).toEqual(['own=1']);
+  });
+
   it('writes nothing for an empty run with default settings', () => {
     expect(encodeDraft(new DeliveryDraft())).toEqual([]);
     expect(read('')).toMatchObject({ start: null, stops: [], settings: DEFAULT_SETTINGS });

@@ -178,6 +178,19 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).not.toContain('Bakery');
   });
 
+  it('keeps an order set by hand, and can go back to the best one', async () => {
+    const delivery = router();
+    render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery\n47.62, -122.32, Florist');
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Move stop 1' }), { key: 'ArrowDown' });
+    await settle();
+    expect(window.location.hash).toContain('stops=47.62000,-122.32000;47.61000,-122.31000&own=1');
+    expect(screen.getByRole('button', { name: 'Time my order' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Find the best order instead' }));
+    await settle();
+    expect(window.location.hash).not.toContain('own=1');
+  });
+
   it('can load an example and clear it', async () => {
     const delivery = router();
     render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);

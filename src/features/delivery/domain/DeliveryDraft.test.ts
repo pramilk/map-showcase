@@ -50,6 +50,17 @@ describe('DeliveryDraft', () => {
     ]);
   });
 
+  it('arranges stops by hand, keeping "after" on the same stop', () => {
+    const draft = new DeliveryDraft(at(0), [{ point: at(1) }, { point: at(2), after: 0 }, { point: at(3) }]);
+    const arranged = draft.arrange([1, 2, 0]);
+    expect(arranged.stops.map((stop) => [stop.point.lat, stop.after])).toEqual([
+      [2, 2],
+      [3, undefined],
+      [1, undefined],
+    ]);
+    expect(arranged.settings.keepOrder).toBe(true);
+  });
+
   it('changes the start and the settings', () => {
     const draft = new DeliveryDraft(at(1)).withSettings({ returnToStart: false }).withStart(at(5));
     expect(draft).toMatchObject({ start: at(5), settings: { returnToStart: false, departAt: 540 } });
