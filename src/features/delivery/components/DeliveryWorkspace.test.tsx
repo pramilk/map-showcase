@@ -224,6 +224,19 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it('shows the start by its name, and still does after a reload', async () => {
+    const view = render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3, Depot Road\n47.61, -122.31, Bakery');
+    await settle();
+    expect(screen.getByText('Depot Road')).toBeTruthy();
+    expect(window.location.hash).not.toContain('Depot');
+    view.unmount();
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await settle();
+    expect(screen.getByText('Depot Road')).toBeTruthy();
+    expect(screen.getByText('Bakery')).toBeTruthy();
+  });
+
   it('can load an example and clear it', async () => {
     const delivery = router();
     render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);

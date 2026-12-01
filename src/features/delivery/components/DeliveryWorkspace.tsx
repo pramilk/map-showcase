@@ -27,6 +27,7 @@ import { stopLabels, stopName } from '../domain/stopText';
 import { type Planning, useDeliveryPlan } from '../hooks/useDeliveryPlan';
 import { browserDeliveryRouter } from '../services/browserDeliveryRouter';
 import type { DeliveryRouter } from '../services/DeliveryClient';
+import { RunNames } from '../services/RunNames';
 import { deliveryOverlay, legPopup } from './deliveryMap';
 import { PasteStops } from './PasteStops';
 import { PlanSummary } from './PlanSummary';
@@ -37,6 +38,7 @@ import { StopList } from './StopList';
 
 const browserPlaces = new BrowserPlaceRepository();
 const censusGeocoder = new WorkerGeocoder();
+const runNames = new RunNames();
 
 const PHASES = {
   roads: 'Timing the roads from each place',
@@ -83,6 +85,19 @@ export function DeliveryWorkspace(props: Props) {
   const keepCamera = useRef(false);
   /** The places of the route last brought into view. */
   const shown = useRef('');
+
+  // Names are not in the address: put back the ones this browser remembers, then remember them as they change.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    if (!restored.current) {
+      restored.current = true;
+      const names = runNames.read();
+      setState((current) => ({ ...current, draft: current.draft.withNames(names) }));
+      return;
+    }
+    runNames.write(draft);
+  }, [ready, draft, setState]);
 
   // A link to a run shows its plan straight away.
   useEffect(() => {
@@ -151,7 +166,7 @@ export function DeliveryWorkspace(props: Props) {
     if (added.length > 1) surface?.fitTo(allPoints(next));
   };
   const runPlaces = [
-    ...(draft.start ? [{ point: draft.start, name: stopName({ point: draft.start }) }] : []),
+    ...(draft.start ? [{ point: draft.start, name: draft.startName ?? stopName({ point: draft.start }) }] : []),
     ...draft.stops.map((stop) => ({ point: stop.point, name: stopName(stop), priority: stop.priority })),
   ];
 

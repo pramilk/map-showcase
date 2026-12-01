@@ -101,8 +101,10 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
           <li className="stop-row flex min-h-12 items-center gap-2.5 px-1 text-sm">
             <StopMarker label="S" />
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-medium">Start</span>
-              <span className="text-xs text-muted tabular-nums">{stopName({ point: start })}</span>
+              <span className="line-clamp-2 leading-snug font-medium break-words">{draft.startName ?? 'Start'}</span>
+              <span className="text-xs text-muted tabular-nums">
+                {draft.startName ? 'Start' : stopName({ point: start })}
+              </span>
             </span>
             <span className="font-semibold tabular-nums">{plan && formatClock(settings.departAt)}</span>
             <RemoveButton label="Remove the start" onClick={() => onChange(draft.withStart(null))} narrow />

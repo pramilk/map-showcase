@@ -48,7 +48,8 @@ export function googleMapsParts(points: readonly LatLon[], waypoints: number): M
 /** The run as text to paste into a message: time, name and position of each place, in order. */
 export function stopListText(draft: DeliveryDraft, plan: DeliveryPlan): string {
   const { start, stops, settings } = draft;
-  const lines = start ? [`${formatClock(settings.departAt)}  Start  (${formatPoint(start)})`] : [];
+  const from = draft.startName ? `Start: ${draft.startName}` : 'Start';
+  const lines = start ? [`${formatClock(settings.departAt)}  ${from}  (${formatPoint(start)})`] : [];
   plan.visits.forEach(({ stop, arrive }, i) => {
     const place = stops[stop];
     if (!place) return;

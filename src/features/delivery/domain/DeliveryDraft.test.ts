@@ -62,6 +62,13 @@ describe('DeliveryDraft', () => {
     expect(arranged.settings.keepOrder).toBe(true);
   });
 
+  it('keeps the name of the start through changes, and drops it with the start', () => {
+    const draft = new DeliveryDraft().add(at(1), '1 Main St').add(at(2)).withSettings({ returnToStart: false });
+    expect(draft.startName).toBe('1 Main St');
+    expect(draft.withStart(at(5)).startName).toBe('1 Main St');
+    expect(draft.withStart(null).startName).toBeUndefined();
+  });
+
   it('changes the start and the settings', () => {
     const draft = new DeliveryDraft(at(1)).withSettings({ returnToStart: false }).withStart(at(5));
     expect(draft).toMatchObject({ start: at(5), settings: { returnToStart: false, departAt: 540 } });
