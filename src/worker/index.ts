@@ -2,6 +2,7 @@
 // Cloudflare derives the position from the IP address. Nothing is stored or logged.
 import { INITIAL_VIEW_META, parseInitialView } from '../shared/map/initialView';
 import { ARCHIVE_PATH } from '../shared/routing/routingData';
+import { DEMOS } from '../shared/site/demos';
 import { type ArchiveBucket, serveArchive } from './serveArchive';
 
 interface Env {
@@ -9,6 +10,11 @@ interface Env {
   /** The R2 bucket of data archives, read only. */
   DATA: ArchiveBucket;
 }
+
+declare const caches: { default: import('./serveArchive').RangeStore };
+
+/** Only these pages have a map to centre; every other page stays cacheable. */
+const MAP_PAGES = new Set(DEMOS.filter((demo) => demo.status === 'live').map((demo) => `/${demo.slug}/`));
 
 declare const HTMLRewriter: new () => {
   on(
@@ -21,10 +27,14 @@ declare const HTMLRewriter: new () => {
 const DECIMALS = 2;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname.startsWith(ARCHIVE_PATH)) return serveArchive(request, env.DATA);
+  async fetch(request: Request, env: Env, context?: { waitUntil(work: Promise<unknown>): void }): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith(ARCHIVE_PATH)) {
+      const cache = typeof caches === 'undefined' ? undefined : caches.default;
+      return serveArchive(request, env.DATA, cache, (work) => context?.waitUntil(work));
+    }
     const response = await env.ASSETS.fetch(request);
-    if (!response.headers.get('content-type')?.startsWith('text/html')) return response;
+    if (!MAP_PAGES.has(pathname) || !response.headers.get('content-type')?.startsWith('text/html')) return response;
 
     const { cf } = request as Request & { cf?: { latitude?: string; longitude?: string } };
     const position = parseInitialView(`${cf?.longitude ?? ''},${cf?.latitude ?? ''}`);

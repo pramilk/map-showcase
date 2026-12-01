@@ -8,8 +8,8 @@ published: 2026-11-30
 Web maps are cut into tiles: small squares of data, four times as many at each zoom level. A browser asks for just the tiles it needs.
 
 <figure>
-  <img src="/blog-media/xyz-tiles.png" alt="The world divided into 1, 4 and 16 numbered tiles at the first three zoom levels" width="960" height="359" loading="lazy" />
-  <figcaption>Tile numbering by zoom, column and row. Image: AsPJT, CC0, via <a href="https://commons.wikimedia.org/wiki/File:XYZ_Tiles.png">Wikimedia Commons</a>.</figcaption>
+  <img src="/blog-media/xyz-tiles.webp" alt="The world divided into 1, 4 and 16 numbered tiles at the first three zoom levels" width="960" height="359" fetchpriority="high" />
+  <figcaption>Tile numbering by zoom, column and row. Image: AsPJT, CC0, via <a href="https://commons.wikimedia.org/wiki/File:XYZ_Tiles.webp">Wikimedia Commons</a>.</figcaption>
 </figure>
 
 Traditionally that takes either a server that answers tile requests or millions of separate files. [PMTiles](https://docs.protomaps.com/pmtiles/) replaces both with a single file.
@@ -31,7 +31,7 @@ A directory is a list of entries, each with a **tile ID**, an **offset**, a **le
 Instead of three numbers, each tile has one ID: all tiles of lower zooms come first, then tiles of this zoom in the order a Hilbert curve visits them.
 
 <figure>
-  <img src="/blog-media/hilbert-curve.png" alt="A Hilbert curve folding back and forth to fill a square" width="480" height="480" loading="lazy" style="max-width: 20rem" />
+  <img src="/blog-media/hilbert-curve.webp" alt="A Hilbert curve folding back and forth to fill a square" width="480" height="480" loading="lazy" style="max-width: 20rem" />
   <figcaption>A Hilbert curve. Image: Geoff Richards, public domain, via <a href="https://commons.wikimedia.org/wiki/File:Hilbert_curve_3.svg">Wikimedia Commons</a>.</figcaption>
 </figure>
 

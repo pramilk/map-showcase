@@ -1,5 +1,6 @@
 import { sphericalDistance } from '../geo/geodesy';
 import type { LatLon } from '../geo/LatLon';
+import { corridorTiles } from './corridorTiles';
 import { OneToManySearch } from './OneToManySearch';
 import { RouteError } from './RouteError';
 import { boundsAround } from './SearchBounds';
@@ -33,8 +34,8 @@ export class RoutePlanner {
     if (sphericalDistance(from, to) > maxLegMetres) {
       throw new RouteError(`${label} routes are limited to ${maxLegMetres / 1000} km between points. Add a point.`);
     }
-    const start = await this.#snap(from, mode);
-    const end = await this.#snap(to, mode);
+    for (const [x, y] of corridorTiles(from, to)) this.#tiles.prefetch?.(x, y);
+    const [start, end] = await Promise.all([this.#snap(from, mode), this.#snap(to, mode)]);
     const outcome = await this.#search.run(start, [end], {
       profile,
       maxSeconds: MAX_SECONDS,

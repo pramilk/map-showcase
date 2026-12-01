@@ -17,7 +17,20 @@ const ALLOWED = new Set([ROUTING_ARCHIVE]);
 const MAX_BYTES = 16 * 1024 * 1024;
 const RANGE = /^bytes=(\d+)-(\d+)$/;
 
-export async function serveArchive(request: Request, bucket: ArchiveBucket): Promise<Response> {
+/** The part of the Workers cache used here. */
+export interface RangeStore {
+  match(key: string): Promise<Response | undefined>;
+  put(key: string, response: Response): Promise<void>;
+}
+
+const partial = (body: BodyInit | null, headers: Headers) => new Response(body, { status: 206, headers });
+
+export async function serveArchive(
+  request: Request,
+  bucket: ArchiveBucket,
+  cache?: RangeStore,
+  later: (work: Promise<unknown>) => void = () => {},
+): Promise<Response> {
   const key = new URL(request.url).pathname.slice(ARCHIVE_PATH.length);
   if (!ALLOWED.has(key)) return new Response('Not found', { status: 404 });
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
@@ -28,17 +41,22 @@ export async function serveArchive(request: Request, bucket: ArchiveBucket): Pro
   // Whole-file requests are refused: the archive is gigabytes.
   if (!range || !(length > 0) || length > MAX_BYTES) return new Response('A byte range is required', { status: 416 });
 
+  // The cache holds whole responses only, so a range is stored under its own address.
+  const stored = `${new URL(request.url).origin}${ARCHIVE_PATH}${key}?range=${offset}-${length}`;
+  const hit = await cache?.match(stored);
+  if (hit) return partial(hit.body, new Headers(hit.headers));
+
   const object = await bucket.get(key, { range: { offset, length } });
   if (!object) return new Response('Not found', { status: 404 });
   const end = Math.min(offset + length, object.size) - 1;
-  return new Response(object.body, {
-    status: 206,
-    headers: {
-      'content-type': 'application/octet-stream',
-      'content-range': `bytes ${offset}-${end}/${object.size}`,
-      etag: object.httpEtag,
-      // The file name carries the build date and is never overwritten.
-      'cache-control': 'public, max-age=31536000, immutable',
-    },
+  const headers = new Headers({
+    'content-type': 'application/octet-stream',
+    'content-range': `bytes ${offset}-${end}/${object.size}`,
+    etag: object.httpEtag,
+    // The file name carries the build date and is never overwritten.
+    'cache-control': 'public, max-age=31536000, immutable',
   });
+  const bytes = await new Response(object.body).arrayBuffer();
+  if (cache) later(cache.put(stored, new Response(bytes, { headers })));
+  return partial(bytes, headers);
 }

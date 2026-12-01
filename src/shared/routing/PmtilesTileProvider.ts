@@ -22,6 +22,17 @@ export class PmtilesTileProvider implements TileProvider {
     return loading;
   }
 
+  // Each request takes a few hundred milliseconds, so asking for several at once matters far more than their size.
+  prefetch(x: number, y: number): void {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const tile = this.get(x + dx, y + dy);
+        // A failure here is not the search's concern: it asks again if it needs the tile.
+        if (tile instanceof Promise) tile.catch(() => {});
+      }
+    }
+  }
+
   async #load(x: number, y: number, key: number): Promise<GraphTile> {
     try {
       const response = await this.#archive.getZxy(ROUTING_GRAPH_ZOOM, x, y);

@@ -14,9 +14,9 @@ class FakeRewriter {
   }
 }
 
-const serve = (contentType: string, cf?: object) => {
+const serve = (contentType: string, cf?: object, path = '/elevation-profile/') => {
   vi.stubGlobal('HTMLRewriter', FakeRewriter);
-  const request = Object.assign(new Request('https://example.test/'), { cf });
+  const request = Object.assign(new Request(`https://example.test${path}`), { cf });
   const env = {
     ASSETS: { fetch: async () => new Response('x', { headers: { 'content-type': contentType } }) },
     DATA: { get: async () => null },
@@ -34,6 +34,12 @@ describe('worker', () => {
     const response = await serve('text/html', { latitude: '47.60621', longitude: '-122.33207' });
     expect(written).toEqual(['-122.33,47.61']);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('does not touch pages without a map, so they stay cacheable', async () => {
+    const response = await serve('text/html', { latitude: '1', longitude: '2' }, '/blog/');
+    expect(written).toEqual([]);
+    expect(response.headers.get('cache-control')).toBeNull();
   });
 
   it('sends data requests to the archive handler', async () => {

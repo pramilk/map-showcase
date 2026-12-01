@@ -26,6 +26,24 @@ describe('serveArchive', () => {
     expect((await ask(url, 'bytes=0-999999999')).status).toBe(416);
   });
 
+  it('answers a repeated range from the edge cache', async () => {
+    const entries = new Map<string, Response>();
+    const cache = {
+      match: async (key: string) => entries.get(key)?.clone(),
+      put: async (key: string, response: Response) => void entries.set(key, response),
+    };
+    const work: Promise<unknown>[] = [];
+    const fetchRange = () =>
+      serveArchive(new Request(url, { headers: { range: 'bytes=20-23' } }), bucket, cache, (p) => work.push(p));
+    get.mockClear();
+    await fetchRange();
+    await Promise.all(work);
+    const again = await fetchRange();
+    expect(again.status).toBe(206);
+    expect(again.headers.get('content-range')).toBe('bytes 20-23/100');
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a missing object', async () => {
     get.mockResolvedValueOnce(null as never);
     expect((await ask(url, 'bytes=0-1')).status).toBe(404);

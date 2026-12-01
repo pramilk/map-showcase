@@ -76,6 +76,8 @@ export class OneToManySearch {
       if (nextKey !== tileKey) {
         // Await only uncached tiles: a microtask per node would cost more than the search.
         const found = this.#tiles.get(tileKeyX(nextKey), tileKeyY(nextKey));
+        // Having had to wait once, ask for what lies around while waiting.
+        if (found instanceof Promise) this.#tiles.prefetch?.(tileKeyX(nextKey), tileKeyY(nextKey));
         tile = found instanceof Promise ? await found : found;
         signal?.throwIfAborted();
         tileKey = nextKey;

@@ -13,6 +13,16 @@ describe('PmtilesTileProvider', () => {
     expect(getZxy).toHaveBeenCalledTimes(1);
   });
 
+  it('loads a tile and its eight neighbours ahead of need, ignoring failures', async () => {
+    const getZxy = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    const provider = new PmtilesTileProvider({ getZxy });
+    provider.prefetch(10, 10);
+    expect(getZxy).toHaveBeenCalledTimes(9);
+    await vi.waitFor(async () => expect(provider.get(11, 11)).not.toBeInstanceOf(Promise));
+    provider.prefetch(10, 10);
+    expect(getZxy).toHaveBeenCalledTimes(10);
+  });
+
   it('treats a missing tile as empty and retries after a failure', async () => {
     const getZxy = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
     const provider = new PmtilesTileProvider({ getZxy });
