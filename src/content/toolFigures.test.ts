@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ANTIPODE_PAGE } from './antipode';
 import { DELIVERY_PAGE } from './deliveryOptimizer';
 import { DISTANCE_PAGE } from './distanceBearing';
 import { ELEVATION_PAGE } from './elevation';
@@ -9,7 +10,14 @@ import { TRAVEL_TIME_PAGE } from './travelTime';
 
 describe('tool page pictures', () => {
   it('has a file and words for every picture', () => {
-    for (const { figures } of [DELIVERY_PAGE, DISTANCE_PAGE, ELEVATION_PAGE, TRAVEL_TIME_PAGE, GEO_VIEWER_PAGE]) {
+    for (const { figures } of [
+      DELIVERY_PAGE,
+      DISTANCE_PAGE,
+      ELEVATION_PAGE,
+      TRAVEL_TIME_PAGE,
+      GEO_VIEWER_PAGE,
+      ANTIPODE_PAGE,
+    ]) {
       expect(figures.length).toBeGreaterThan(0);
       for (const { name, alt, caption } of figures) {
         expect(existsSync(`public/howto/${name}.webp`), name).toBe(true);

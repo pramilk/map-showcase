@@ -6,7 +6,9 @@ import { badgeId } from '../../../shared/map/numberBadge';
 /** The layer whose pins are dragged: 0 is your place, 1 the opposite one. */
 export const ANTIPODE_PIN_LAYER_ID = 'antipode-handle';
 
-const FLIPPED_COLOR = '#b4460f';
+const FLIPPED_COLOR = '#e8590c';
+/** Strong enough to stay orange over blue sea, where a faint wash turns grey. */
+const FLIPPED_OPACITY = 0.5;
 
 /** The opposite land underneath, then the two pins. */
 export function antipodeOverlay(from: LatLon | null, to: LatLon | null, land: readonly Feature[]): MapOverlay {
@@ -15,7 +17,7 @@ export function antipodeOverlay(from: LatLon | null, to: LatLon | null, land: re
       ? [
           {
             type: 'Feature' as const,
-            properties: { index, badge: badgeId(index === 0 ? 'A' : 'B') },
+            properties: { index, badge: badgeId(index + 1) },
             geometry: { type: 'Point' as const, coordinates: [point.lon, point.lat] },
           },
         ]
@@ -29,7 +31,7 @@ export function antipodeOverlay(from: LatLon | null, to: LatLon | null, land: re
         id: 'antipode-land',
         type: 'fill',
         filter: ['==', ['geometry-type'], 'Polygon'],
-        paint: { 'fill-color': FLIPPED_COLOR, 'fill-opacity': 0.22, 'fill-outline-color': FLIPPED_COLOR },
+        paint: { 'fill-color': FLIPPED_COLOR, 'fill-opacity': FLIPPED_OPACITY, 'fill-outline-color': '#a33a00' },
       },
       {
         id: 'antipode-pins',

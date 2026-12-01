@@ -77,6 +77,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'planned',
   },
   {
+    slug: 'antipode-map',
+    section: 'world',
+    title: 'Antipode map',
+    summary: 'What is on the other side of the world.',
+    thumbnail: 'M30 30h.1M230 90h.1M30 30L230 90',
+    color: '#7a3d8c',
+    status: 'live',
+  },
+  {
     slug: 'day-night-map',
     section: 'world',
     title: 'Day and night map',

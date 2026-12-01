@@ -42,6 +42,7 @@ const SHOTS = [
   },
   { name: 'elevation', path: '/elevation-profile/#p=47.62050,-122.34930;47.63730,-122.35710;47.64640,-122.34370' },
   { name: 'geojson', path: '/geojson-viewer/#ex=flight' },
+  { name: 'antipode', path: '/antipode-map/#from=40.42,-3.70&map=1.40/10/20' },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];
 

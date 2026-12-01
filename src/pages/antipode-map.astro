@@ -1,0 +1,15 @@
+---
+import { ANTIPODE_PAGE } from '../content/antipode';
+import { AntipodeWorkspace } from '../features/antipode/components/AntipodeWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('antipode-map');
+---
+
+<ToolPageLayout demo={demo} page={ANTIPODE_PAGE}>
+  <AntipodeWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={ANTIPODE_PAGE.quickSteps} />
+  </AntipodeWorkspace>
+</ToolPageLayout>

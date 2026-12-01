@@ -703,3 +703,77 @@ draw('format-csv', 'Each row of a CSV with latitude and longitude columns become
     }),
   ]);
 }
+
+// The antipode: through the Earth, in two steps, and all the land flipped.
+draw('antipode-through', 'A line through the centre joins a point and its antipode', 300, [
+  `<circle cx="320" cy="150" r="120" fill="#d8e6de" stroke="${GREEN}" stroke-width="2"/>`,
+  path('M200 150H440', { stroke: MUTED, dash: '4 6' }),
+  path('M236 65L404 235', { stroke: ORANGE, width: 3 }),
+  dot(236, 65, 9, ORANGE),
+  dot(404, 235, 9, ORANGE),
+  dot(320, 150, 5),
+  text(222, 55, 'you', { anchor: 'end', weight: 700 }),
+  text(418, 252, 'your antipode', { weight: 700 }),
+  text(332, 146, 'centre'),
+  text(446, 154, 'equator', { color: MUTED }),
+]);
+
+{
+  const x = (lon) => 40 + ((lon + 180) / 360) * 560;
+  const y = (lat) => 40 + ((90 - lat) / 180) * 200;
+  const [here, mirrored, there] = [
+    [-3.7, 40.4],
+    [-3.7, -40.4],
+    [176.3, -40.4],
+  ].map(([lon, lat]) => [x(lon), y(lat)]);
+  const base = [
+    rect(40, 40, 560, 200, { fill: '#fff' }),
+    path('M40 140H600M320 40V240', { stroke: LINE, width: 1 }),
+    dot(...here, 8, GREEN),
+    text(here[0] + 12, here[1] - 8, 'Madrid', { weight: 700, color: GREEN }),
+  ];
+  const frame = (n, title, parts) =>
+    draw(`antipode-steps-${n}`, title, 275, [base, parts, text(320, 262, title, { anchor: 'middle', weight: 700 })]);
+  frame(1, 'Latitude 40.4, longitude −3.7', []);
+  frame(2, 'Change the sign of the latitude: −40.4', [
+    path(points([here, mirrored]), { stroke: ORANGE, width: 2.5, dash: '6 6' }),
+    dot(...mirrored, 8, ORANGE),
+  ]);
+  frame(3, 'Add 180 to the longitude: 176.3, in New Zealand', [
+    dot(...mirrored, 5, MUTED),
+    path(points([mirrored, there]), { stroke: ORANGE, width: 2.5, dash: '6 6' }),
+    dot(...there, 8, ORANGE),
+    text(there[0] - 12, there[1] + 22, 'antipode', { anchor: 'end', weight: 700, color: ORANGE }),
+  ]);
+}
+
+{
+  // Node reads the TypeScript data file directly, dropping its types.
+  const { WORLD_COUNTRIES } = await import('../src/shared/world/worldCountries110m.ts');
+  const { geoEquirectangular, geoPath } = await import('d3-geo');
+  const projection = geoEquirectangular()
+    .scale(620 / (2 * Math.PI))
+    .translate([320, 165]);
+  const toPath = geoPath(projection).digits(1);
+  const land = (flip) => ({
+    type: 'MultiPolygon',
+    coordinates: WORLD_COUNTRIES.flatMap(({ polygons }) =>
+      polygons.map((polygon) =>
+        polygon.map((ring) => {
+          const pairs = [];
+          for (let i = 0; i < ring.length; i += 2) {
+            const [lon, lat] = [ring[i], ring[i + 1]];
+            pairs.push(flip ? [lon > 0 ? lon - 180 : lon + 180, -lat] : [lon, lat]);
+          }
+          // Reflecting turns a ring inside out, which on a sphere means "everything else": reverse it.
+          return flip ? pairs.reverse() : pairs;
+        }),
+      ),
+    ),
+  });
+  draw('antipode-land', 'Land, in grey, with all land moved to its antipode, in orange', 335, [
+    rect(10, 10, 620, 310, { fill: '#fff' }),
+    `<path d="${toPath(land(false))}" fill="#c5d2cb"/>`,
+    `<path d="${toPath(land(true))}" fill="${ORANGE}" fill-opacity="0.35" stroke="${ORANGE}" stroke-width="0.7"/>`,
+  ]);
+}

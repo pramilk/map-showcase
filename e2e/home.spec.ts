@@ -52,6 +52,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'distance-bearing-calculator',
     'elevation-profile',
     'geojson-viewer',
+    'antipode-map',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();

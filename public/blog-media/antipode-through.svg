@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui, sans-serif">
+<title>A line through the centre joins a point and its antipode</title>
+<rect width="640" height="300" rx="12" fill="#eef2f0"/>
+<circle cx="320" cy="150" r="120" fill="#d8e6de" stroke="#14513f" stroke-width="2"/>
+<path d="M200 150H440" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 6"/>
+<path d="M236 65L404 235" fill="none" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="236" cy="65" r="9" fill="#c2490f"/>
+<circle cx="404" cy="235" r="9" fill="#c2490f"/>
+<circle cx="320" cy="150" r="5" fill="#14231e"/>
+<text x="222" y="55" font-size="14" fill="#14231e" font-weight="700" text-anchor="end">you</text>
+<text x="418" y="252" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">your antipode</text>
+<text x="332" y="146" font-size="14" fill="#14231e" font-weight="400" text-anchor="start">centre</text>
+<text x="446" y="154" font-size="14" fill="#52625b" font-weight="400" text-anchor="start">equator</text>
+</svg>
