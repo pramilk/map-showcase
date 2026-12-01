@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { interpolateGreatCircle, sphericalBearing, sphericalDistance, vincentyInverse } from './geodesy';
+import {
+  interpolateGreatCircle,
+  sphericalBearing,
+  sphericalDistance,
+  vincentyDirect,
+  vincentyInverse,
+} from './geodesy';
 
 const origin = { lat: 0, lon: 0 };
 const east = { lat: 0, lon: 1 };
@@ -32,5 +38,15 @@ describe('geodesy', () => {
   it('handles antipodal and identical points', () => {
     expect(interpolateGreatCircle(origin, { lat: 0, lon: 180 }, 4)).toHaveLength(5);
     expect(interpolateGreatCircle(origin, origin, 4)).toHaveLength(2);
+  });
+});
+
+describe('vincentyDirect', () => {
+  it('lands where the inverse measures back to, also across the date line', () => {
+    const start = { lat: 21.3, lon: 179.5 };
+    const end = vincentyDirect(start, 75, 1_500_000);
+    expect(end.lon).toBeLessThan(0);
+    const back = vincentyInverse(start, end);
+    expect(back?.distance).toBeCloseTo(1_500_000, 2);
   });
 });

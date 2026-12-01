@@ -8,6 +8,7 @@ export const DISTANCE_PAGE: ToolPageText = {
   quickSteps: ['Click the map to start', 'Add more points', 'Read distance and bearing'],
   steps: [
     'Click the map to drop your first point, or type a latitude and longitude.',
+    'To find where a bearing leads, open “Go a distance on a bearing”: it adds the point that far from your last one.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
     'Drag a point on the map to move it, and point at a line to see how far along it you are.',
     'Switch from Straight to Walk, Bike or Drive to measure along roads, for points close enough together.',

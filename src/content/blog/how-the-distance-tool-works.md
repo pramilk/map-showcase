@@ -20,6 +20,10 @@ A **great circle** is the line a stretched string would follow over a globe. On 
 
 ![The path from Seattle to London: the great circle curves north, a line straight on the map runs lower and is longer on the ground](/blog-media/distance-great-circle.svg)
 
+## Going the other way
+
+“Go a distance on a bearing” answers the reverse question: starting here, heading this way for this far, where do you end up? It uses Vincenty’s **direct** formula on the same ellipsoid, and adds the answer as a point.
+
 ## Walk, Bike and Drive
 
 Routes are found in your browser by [A*](/blog/a-star-and-other-routing-algorithms/), searching from each point toward the next. Only the search is different from [Dijkstra](/blog/dijkstras-algorithm/): the route is the same.

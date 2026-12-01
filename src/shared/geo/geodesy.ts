@@ -1,5 +1,5 @@
 // Ported from dev-microtools src/lib/tools/geodesy.ts.
-import { normalizeBearing } from './angles';
+import { normalizeBearing, wrapLongitude } from './angles';
 import type { LatLon } from './LatLon';
 
 export const WGS84 = { a: 6_378_137, f: 1 / 298.257223563 } as const;
@@ -105,6 +105,50 @@ function centralAngle(p1: LatLon, p2: LatLon): number {
 }
 
 /** Great-circle distance on a sphere of mean radius (haversine), in metres. */
+/**
+ * Vincenty's direct formula: where you end up after `metres` on the initial `bearing` (degrees clockwise from north)
+ * from `start`, on the WGS 84 ellipsoid.
+ */
+export function vincentyDirect(start: LatLon, bearing: number, metres: number): LatLon {
+  const { a, f } = WGS84;
+  const alpha1 = bearing * RAD;
+  const [sinAlpha1, cosAlpha1] = [Math.sin(alpha1), Math.cos(alpha1)];
+  const tanU1 = (1 - f) * Math.tan(start.lat * RAD);
+  const cosU1 = 1 / Math.sqrt(1 + tanU1 * tanU1);
+  const sinU1 = tanU1 * cosU1;
+  const sigma1 = Math.atan2(tanU1, cosAlpha1);
+  const sinAlpha = cosU1 * sinAlpha1;
+  const cosSqAlpha = 1 - sinAlpha * sinAlpha;
+  const uSq = (cosSqAlpha * (a * a - B * B)) / (B * B);
+  const bigA = 1 + (uSq / 16384) * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)));
+  const bigB = (uSq / 1024) * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)));
+
+  let sigma = metres / (B * bigA);
+  for (let i = 0; i < 200; i++) {
+    const cos2SigmaM = Math.cos(2 * sigma1 + sigma);
+    const [sinSigma, cosSigma] = [Math.sin(sigma), Math.cos(sigma)];
+    const delta =
+      bigB *
+      sinSigma *
+      (cos2SigmaM +
+        (bigB / 4) *
+          (cosSigma * (-1 + 2 * cos2SigmaM ** 2) -
+            (bigB / 6) * cos2SigmaM * (-3 + 4 * sinSigma ** 2) * (-3 + 4 * cos2SigmaM ** 2)));
+    const previous = sigma;
+    sigma = metres / (B * bigA) + delta;
+    if (Math.abs(sigma - previous) < 1e-12) break;
+  }
+  const cos2SigmaM = Math.cos(2 * sigma1 + sigma);
+  const [sinSigma, cosSigma] = [Math.sin(sigma), Math.cos(sigma)];
+  const x = sinU1 * sinSigma - cosU1 * cosSigma * cosAlpha1;
+  const lat = Math.atan2(sinU1 * cosSigma + cosU1 * sinSigma * cosAlpha1, (1 - f) * Math.hypot(sinAlpha, x));
+  const lambda = Math.atan2(sinSigma * sinAlpha1, cosU1 * cosSigma - sinU1 * sinSigma * cosAlpha1);
+  const c = (f / 16) * cosSqAlpha * (4 + f * (4 - 3 * cosSqAlpha));
+  const longitude =
+    lambda - (1 - c) * f * sinAlpha * (sigma + c * sinSigma * (cos2SigmaM + c * cosSigma * (-1 + 2 * cos2SigmaM ** 2)));
+  return { lat: lat / RAD, lon: wrapLongitude(start.lon + longitude / RAD) };
+}
+
 export const sphericalDistance = (p1: LatLon, p2: LatLon): number => centralAngle(p1, p2) * MEAN_RADIUS_M;
 
 /** Initial great-circle bearing on a sphere, degrees. */

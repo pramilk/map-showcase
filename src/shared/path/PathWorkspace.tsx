@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from '../components/Workspace';
+import type { LatLon } from '../geo/LatLon';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
 import type { PopupContent } from '../map/PopupContent';
@@ -29,6 +30,8 @@ export interface PathView {
   /** The legs as drawn: straight, or along the roads. */
   legs: readonly DrawnLeg[];
   unit: DistanceUnit;
+  /** Adds a point at the end of the path. */
+  addPoint: (point: LatLon) => void;
   /** Describe the place this far along the path; null for none. */
   setHover: (metres: number | null) => void;
 }
@@ -61,13 +64,16 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const drawn = useDrawnPath(route, mode, router);
   const [hover, setHover] = useState<number | null>(null);
-  const view = useMemo(() => ({ path: route, legs: drawn.legs, unit, setHover }), [route, drawn.legs, unit]);
-  const { summary, overlay, details } = useTool(view);
-
   const update = useCallback(
     (change: (current: ViewState) => Partial<ViewState>) => setState((current) => ({ ...current, ...change(current) })),
     [setState],
   );
+  const addPoint = useCallback((point: LatLon) => update((current) => ({ route: current.route.add(point) })), [update]);
+  const view = useMemo(
+    () => ({ path: route, legs: drawn.legs, unit, addPoint, setHover }),
+    [route, drawn.legs, unit, addPoint],
+  );
+  const { summary, overlay, details } = useTool(view);
 
   useMapInteraction(surface, {
     camera,
