@@ -42,6 +42,8 @@ Roads come from OpenStreetMap, with hill factors from terrain tiles. They are pr
 
 ## How a tile is encoded
 
+The full layout is in [how the road data is stored](/blog/how-routing-data-is-stored/). In short:
+
 A tile is a gzip-compressed block of little-endian binary: a 48-byte header, then one array per property.
 
 ![A road tile: a header, then arrays for node positions, first edges, edge targets, lengths, one-byte properties and turn restrictions](/blog-media/distance-tile-layout.svg)

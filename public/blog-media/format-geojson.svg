@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="system-ui, sans-serif">
+<title>A feature collection holds features; each has a geometry and properties</title>
+<rect width="640" height="300" rx="12" fill="#eef2f0"/>
+<rect x="20" y="16" width="600" height="268" rx="10" fill="#fff" stroke="#14513f"/>
+<text x="32" y="38" font-size="14" fill="#14513f" font-weight="700" text-anchor="start">FeatureCollection</text>
+<rect x="36" y="50" width="276" height="218" rx="10" fill="#fff" stroke="#c5d2cb"/>
+<text x="48" y="72" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Feature</text>
+<rect x="328" y="50" width="276" height="218" rx="10" fill="#fff" stroke="#c5d2cb"/>
+<text x="340" y="72" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Feature</text>
+<rect x="48" y="82" width="252" height="80" rx="10" fill="#fff" stroke="#c2490f"/>
+<text x="60" y="104" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">geometry: what and where</text>
+<text x="60" y="128" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"type": "Point"</text>
+<text x="60" y="150" font-size="13" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"coordinates": [-122.34, 47.61]</text>
+<rect x="48" y="174" width="252" height="80" rx="10" fill="#fff" stroke="#c5d2cb"/>
+<text x="60" y="196" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">properties: anything else</text>
+<text x="60" y="220" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"name": "Pike Place"</text>
+<text x="60" y="242" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"kind": "market"</text>
+<rect x="340" y="82" width="252" height="80" rx="10" fill="#fff" stroke="#c2490f"/>
+<text x="352" y="104" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">geometry: what and where</text>
+<text x="352" y="128" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"type": "LineString"</text>
+<text x="352" y="150" font-size="13" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"coordinates": [[…], […]]</text>
+<rect x="340" y="174" width="252" height="80" rx="10" fill="#fff" stroke="#c5d2cb"/>
+<text x="352" y="196" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">properties: anything else</text>
+<text x="352" y="220" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"name": "Ferry route"</text>
+<text x="352" y="242" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">"minutes": 35</text>
+</svg>

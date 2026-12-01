@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" font-family="system-ui, sans-serif">
+<title>Each row of a CSV with latitude and longitude columns becomes a point</title>
+<rect width="640" height="240" rx="12" fill="#eef2f0"/>
+<rect x="20" y="30" width="360" height="150" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="36" y="58" font-size="15" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">name,lat,lon,visitors</text>
+<path d="M28 70H372" fill="none" stroke="#c5d2cb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="36" y="100" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">Market,47.6097,-122.3422,900</text>
+<text x="36" y="130" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">Needle,47.6205,-122.3493,700</text>
+<text x="36" y="160" font-size="14" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">Museum,47.6073,-122.3381,400</text>
+<rect x="440" y="30" width="180" height="150" rx="6" fill="#d8e6de" stroke="#c5d2cb"/>
+<path d="M382 95C420 95 440 120 492 120" fill="none" stroke="#c2490f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="500" cy="120" r="7" fill="#c2490f"/>
+<path d="M382 125C420 125 440 70 472 70" fill="none" stroke="#c2490f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="480" cy="70" r="7" fill="#c2490f"/>
+<path d="M382 155C420 155 440 145 532 145" fill="none" stroke="#c2490f" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="540" cy="145" r="7" fill="#c2490f"/>
+<text x="20" y="212" font-size="14" fill="#52625b" font-weight="400" text-anchor="start">Other columns become properties of the point</text>
+</svg>

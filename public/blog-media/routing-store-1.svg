@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" font-family="system-ui, sans-serif">
+<title>Roads and paths as lines of points, with tags such as one way and speed limit</title>
+<rect width="640" height="240" rx="12" fill="#eef2f0"/>
+<rect x="20" y="24" width="135" height="40" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="87" y="49" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">OpenStreetMap</text>
+<path d="M156 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="175" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="242" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">Graph</text>
+<path d="M311 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="330" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="397" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">Tiles</text>
+<path d="M466 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="485" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="552" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">One PMTiles file</text>
+false
+<path d="M250.0 180.0L300.0 150.0L360.0 165.0L420.0 125.0" fill="none" stroke="#52625b" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="180" r="3" fill="#14231e"/>
+<circle cx="300" cy="150" r="3" fill="#14231e"/>
+<circle cx="360" cy="165" r="3" fill="#14231e"/>
+<circle cx="420" cy="125" r="3" fill="#14231e"/>
+<text x="320" y="218" font-size="13" fill="#52625b" font-weight="400" text-anchor="middle">Roads and paths as lines of points, with tags such as one way and speed limit</text>
+</svg>

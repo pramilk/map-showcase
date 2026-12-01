@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="system-ui, sans-serif">
+<title>Each node says where its edges start; its edges are the entries up to the next start</title>
+<rect width="640" height="260" rx="12" fill="#eef2f0"/>
+<text x="20" y="30" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">first[ ]: one entry per node, plus one</text>
+<rect x="20" y="44" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="55" y="72" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">0</text>
+<text x="62" y="106" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">A</text>
+<rect x="110" y="44" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="145" y="72" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">2</text>
+<text x="152" y="106" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">B</text>
+<rect x="200" y="44" width="84" height="44" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="235" y="72" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">3</text>
+<text x="242" y="106" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">C</text>
+<rect x="290" y="44" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="325" y="72" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">5</text>
+<text x="332" y="106" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">D</text>
+<rect x="380" y="44" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="415" y="72" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">6</text>
+<text x="422" y="106" font-size="14" fill="#52625b" font-weight="400" text-anchor="middle">end</text>
+<text x="20" y="150" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">to[ ]: one entry per edge, all of a node’s edges together</text>
+<rect x="20" y="164" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="55" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">B</text>
+<text x="62" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">0</text>
+<rect x="110" y="164" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="145" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">C</text>
+<text x="152" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">1</text>
+<rect x="200" y="164" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="235" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">C</text>
+<text x="242" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">2</text>
+<rect x="290" y="164" width="84" height="44" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="325" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">A</text>
+<text x="332" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">3</text>
+<rect x="380" y="164" width="84" height="44" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="415" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">D</text>
+<text x="422" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">4</text>
+<rect x="470" y="164" width="84" height="44" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="505" y="192" font-size="18" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">B</text>
+<text x="512" y="226" font-size="12" fill="#52625b" font-weight="400" text-anchor="middle">5</text>
+<text x="20" y="250" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">C’s edges are numbers 3 and 4: from first[C] = 3 up to first[D] = 5</text>
+</svg>

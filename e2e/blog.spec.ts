@@ -10,6 +10,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('heading', { level: 2 })).toHaveText([
       'How the tools work',
       'Routing',
+      'Map file formats',
       'Maps and data',
     ]);
 
@@ -24,7 +25,7 @@ test.describe('without JavaScript', () => {
 
     // Each article leads to the others.
     const others = page.getByRole('navigation', { name: 'Other articles' });
-    await expect(others.getByRole('link')).toHaveCount(8);
+    await expect(others.getByRole('link')).toHaveCount(15);
     await others.getByRole('link', { name: /^Dijkstra/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dijkstra');
   });

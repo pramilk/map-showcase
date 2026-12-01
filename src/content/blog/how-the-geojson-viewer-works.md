@@ -17,6 +17,17 @@ Map data comes in many formats that say much the same thing in different ways. R
   <img src="/blog-media/geofile-steps-4.svg" alt="The model is drawn on the map and written out in the chosen format" />
 </step-through>
 
+## The formats
+
+| Format           | Used for                                  | Position order                 | More                                               |
+| ---------------- | ----------------------------------------- | ------------------------------ | -------------------------------------------------- |
+| GeoJSON          | web maps and APIs                         | longitude, latitude            | [GeoJSON](/blog/geojson-format/)                   |
+| KML              | Google Earth, sharing places with styling | longitude, latitude            | [KML](/blog/kml-format/)                           |
+| GPX              | GPS devices and fitness apps              | named `lat` and `lon`          | [GPX](/blog/gpx-format/)                           |
+| WKT              | databases                                 | longitude, latitude            | [WKT](/blog/wkt-format/)                           |
+| CSV              | spreadsheets                              | whatever the columns are named | [CSV](/blog/csv-with-coordinates/)                 |
+| Encoded polyline | routes in web services                    | latitude, longitude            | [Encoded polyline](/blog/encoded-polyline-format/) |
+
 ## The model
 
 A GeoJSON **feature** is a shape, called its geometry, with a set of named values, called properties. A geometry is a point, a line, a polygon (an area), several of any of these, or a collection:

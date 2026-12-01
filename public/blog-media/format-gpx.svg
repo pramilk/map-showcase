@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="system-ui, sans-serif">
+<title>GPX has three things: waypoints, routes and tracks</title>
+<rect width="640" height="260" rx="12" fill="#eef2f0"/>
+<text x="30" y="30" font-size="14" fill="#14513f" font-weight="700" text-anchor="start">wpt: a place on its own</text>
+<circle cx="500" cy="60" r="9" fill="#14513f"/>
+<text x="500" y="90" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">summit</text>
+<text x="30" y="52" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">rte: places to pass through, as planned</text>
+<path d="M60.0 215.0L200.0 90.0L330.0 190.0L470.0 150.0" fill="none" stroke="#c2490f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8 6"/>
+<circle cx="60" cy="215" r="6" fill="#c2490f"/>
+<circle cx="200" cy="90" r="6" fill="#c2490f"/>
+<circle cx="330" cy="190" r="6" fill="#c2490f"/>
+<circle cx="470" cy="150" r="6" fill="#c2490f"/>
+<text x="30" y="74" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">trk: where someone actually went, point after point</text>
+<path d="M60.0 200.0L110.0 170.0L150.0 178.0L200.0 140.0L255.0 150.0L300.0 110.0L350.0 118.0L400.0 90.0" fill="none" stroke="#14231e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="60" cy="200" r="3.5" fill="#14231e"/>
+<circle cx="110" cy="170" r="3.5" fill="#14231e"/>
+<circle cx="150" cy="178" r="3.5" fill="#14231e"/>
+<circle cx="200" cy="140" r="3.5" fill="#14231e"/>
+<circle cx="255" cy="150" r="3.5" fill="#14231e"/>
+<circle cx="300" cy="110" r="3.5" fill="#14231e"/>
+<circle cx="350" cy="118" r="3.5" fill="#14231e"/>
+<circle cx="400" cy="90" r="3.5" fill="#14231e"/>
+<text x="30" y="245" font-size="13" fill="#52625b" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">each point: lat, lon, and often &lt;ele> height and &lt;time></text>
+</svg>

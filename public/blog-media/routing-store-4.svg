@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" font-family="system-ui, sans-serif">
+<title>147,897 compressed tiles and an index, read by byte range</title>
+<rect width="640" height="240" rx="12" fill="#eef2f0"/>
+<rect x="20" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="87" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">OpenStreetMap</text>
+<path d="M156 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="175" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="242" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">Graph</text>
+<path d="M311 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="330" y="24" width="135" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="397" y="49" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">Tiles</text>
+<path d="M466 44h18" fill="none" stroke="#52625b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="485" y="24" width="135" height="40" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="552" y="49" font-size="13" fill="#14231e" font-weight="700" text-anchor="middle">One PMTiles file</text>
+false
+<rect x="200" y="140" width="50" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="225" y="165" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">index</text>
+<rect x="252" y="140" width="56" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="280" y="165" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">tile</text>
+<rect x="310" y="140" width="56" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="338" y="165" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">tile</text>
+<rect x="368" y="140" width="56" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="396" y="165" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">tile</text>
+<rect x="426" y="140" width="30" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="441" y="165" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">…</text>
+<text x="320" y="218" font-size="13" fill="#52625b" font-weight="400" text-anchor="middle">147,897 compressed tiles and an index, read by byte range</text>
+</svg>

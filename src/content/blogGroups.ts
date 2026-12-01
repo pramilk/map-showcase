@@ -2,6 +2,7 @@
 export const BLOG_GROUPS = {
   tools: { title: 'How the tools work', intro: 'What each tool on this site does, from input to result.' },
   routing: { title: 'Routing', intro: 'How the shortest and fastest ways are found on real roads.' },
+  formats: { title: 'Map file formats', intro: 'The formats places, lines and areas are written in, one at a time.' },
   maps: { title: 'Maps and data', intro: 'How the world is flattened, cut up and delivered to your screen.' },
 } as const;
 

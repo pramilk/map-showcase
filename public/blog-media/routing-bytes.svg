@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 170" width="640" height="170" font-family="system-ui, sans-serif">
+<title>Where the 3.1 MB of one dense tile go</title>
+<rect width="640" height="170" rx="12" fill="#eef2f0"/>
+<text x="20" y="30" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">One downtown Seattle tile, 3.1 MB before compression</text>
+<rect x="20" y="48" width="391.64627151051627" height="44" rx="4" fill="#14513f" stroke="#14513f"/>
+<rect x="20" y="108" width="12" height="12" rx="2" fill="#14513f" stroke="#14513f"/>
+<text x="40" y="119" font-size="13" fill="#14231e" font-weight="400" text-anchor="start">Edges: 14 bytes each: 2.1 MB</text>
+<rect x="414.64627151051627" y="48" width="126.44550669216062" height="44" rx="4" fill="#c2490f" stroke="#c2490f"/>
+<rect x="20" y="128" width="12" height="12" rx="2" fill="#c2490f" stroke="#c2490f"/>
+<text x="40" y="139" font-size="13" fill="#14231e" font-weight="400" text-anchor="start">Nodes: 13 bytes each: 0.7 MB</text>
+<rect x="544.0917782026769" y="48" width="72.90822179732312" height="44" rx="4" fill="#52625b" stroke="#52625b"/>
+<rect x="20" y="148" width="12" height="12" rx="2" fill="#52625b" stroke="#52625b"/>
+<text x="40" y="159" font-size="13" fill="#14231e" font-weight="400" text-anchor="start">Places and the rest: 0.4 MB</text>
+</svg>

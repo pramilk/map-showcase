@@ -473,3 +473,233 @@ draw('geofile-order', 'Longitude comes first; swapped, the second value cannot b
     text(320, 145, 'hole: clockwise', { anchor: 'middle', color: ORANGE, weight: 700 }),
   ]);
 }
+
+// The pictures of the file format articles and of how the road data is stored.
+const code = (x, y, value, color = INK, size = 14) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${color}" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">${xml(value)}</text>`;
+const panel = (x, y, w, h, label, color = LINE) => [
+  rect(x, y, w, h, { stroke: color, rx: 10 }),
+  text(x + 12, y + 22, label, { weight: 700, color: color === LINE ? INK : color }),
+];
+
+draw('format-geojson', 'A feature collection holds features; each has a geometry and properties', 300, [
+  panel(20, 16, 600, 268, 'FeatureCollection', GREEN),
+  panel(36, 50, 276, 218, 'Feature'),
+  panel(328, 50, 276, 218, 'Feature'),
+  [36, 328].map((x, i) => [
+    panel(x + 12, 82, 252, 80, 'geometry: what and where', ORANGE),
+    code(x + 24, 128, i ? '"type": "LineString"' : '"type": "Point"'),
+    code(x + 24, 150, i ? '"coordinates": [[…], […]]' : '"coordinates": [-122.34, 47.61]', INK, 13),
+    panel(x + 12, 174, 252, 80, 'properties: anything else'),
+    code(x + 24, 220, i ? '"name": "Ferry route"' : '"name": "Pike Place"'),
+    code(x + 24, 242, i ? '"minutes": 35' : '"kind": "market"'),
+  ]),
+]);
+
+draw('format-kml', 'A KML file is a tree: folders hold placemarks, which hold a name, a style and a shape', 280, [
+  [
+    [20, 20, '<kml>'],
+    [60, 62, '<Document>'],
+    [100, 104, '<Folder>  groups things, can nest'],
+    [140, 146, '<Placemark>  one thing on the map'],
+    [180, 188, '<name>, <description>, <ExtendedData>'],
+    [180, 218, '<styleUrl>  how to draw it'],
+    [180, 248, '<Point>, <LineString> or <Polygon>'],
+  ].map(([x, y, label], i) => [
+    rect(x, y, 620 - x, i > 3 ? 24 : 34, { fill: i === 3 ? WASH : '#fff', stroke: i === 3 ? ORANGE : LINE }),
+    code(x + 12, y + (i > 3 ? 17 : 22), label),
+  ]),
+]);
+
+{
+  const track = [
+    [60, 200],
+    [110, 170],
+    [150, 178],
+    [200, 140],
+    [255, 150],
+    [300, 110],
+    [350, 118],
+    [400, 90],
+  ];
+  draw('format-gpx', 'GPX has three things: waypoints, routes and tracks', 260, [
+    text(30, 30, 'wpt: a place on its own', { weight: 700, color: GREEN }),
+    dot(500, 60, 9, GREEN),
+    text(500, 90, 'summit', { anchor: 'middle' }),
+    text(30, 52, 'rte: places to pass through, as planned', { weight: 700, color: ORANGE }),
+    path(
+      points([
+        [60, 215],
+        [200, 90],
+        [330, 190],
+        [470, 150],
+      ]),
+      { stroke: ORANGE, dash: '8 6', width: 2.5 },
+    ),
+    [
+      [60, 215],
+      [200, 90],
+      [330, 190],
+      [470, 150],
+    ].map((at) => dot(...at, 6, ORANGE)),
+    text(30, 74, 'trk: where someone actually went, point after point', { weight: 700 }),
+    path(points(track), { stroke: INK, width: 3 }),
+    track.map((at) => dot(...at, 3.5)),
+    code(30, 245, 'each point: lat, lon, and often <ele> height and <time>', MUTED, 13),
+  ]);
+}
+
+draw('format-wkt', 'In WKT a polygon is a list of rings, each in its own parentheses', 260, [
+  path('M70 60L300 40L330 200L90 210Z', { stroke: GREEN, width: 3, fill: '#d8e6de' }),
+  path('M150 100L230 95L240 160L160 165Z', { stroke: ORANGE, width: 3, fill: '#eef2f0' }),
+  code(360, 80, 'POLYGON (', INK, 16),
+  code(380, 110, '(0 0, 10 0, 10 8, 0 8, 0 0),', GREEN, 14),
+  code(380, 140, '(3 3, 6 3, 6 6, 3 6, 3 3)', ORANGE, 14),
+  code(360, 170, ')', INK, 16),
+  text(360, 210, 'first ring: the outline', { color: GREEN, weight: 700 }),
+  text(360, 232, 'later rings: holes', { color: ORANGE, weight: 700 }),
+]);
+
+draw('format-csv', 'Each row of a CSV with latitude and longitude columns becomes a point', 240, [
+  rect(20, 30, 360, 150),
+  code(36, 58, 'name,lat,lon,visitors', INK, 15),
+  path('M28 70H372', { stroke: LINE }),
+  ['Market,47.6097,-122.3422,900', 'Needle,47.6205,-122.3493,700', 'Museum,47.6073,-122.3381,400'].map((row, i) =>
+    code(36, 100 + i * 30, row, INK, 14),
+  ),
+  rect(440, 30, 180, 150, { fill: '#d8e6de' }),
+  [
+    [500, 120],
+    [480, 70],
+    [540, 145],
+  ].map((at, i) => [
+    path(`M382 ${95 + i * 30}C420 ${95 + i * 30} 440 ${at[1]} ${at[0] - 8} ${at[1]}`, { stroke: ORANGE, width: 1.5 }),
+    dot(...at, 7, ORANGE),
+  ]),
+  text(20, 212, 'Other columns become properties of the point', { color: MUTED }),
+]);
+
+// Encoding one number of a polyline, in four steps: 38.5 degrees of latitude.
+{
+  const frame = (n, title, parts) =>
+    draw(`polyline-steps-${n}`, title, 230, [text(320, 30, title, { anchor: 'middle', weight: 700 }), parts]);
+  frame(1, '1. Multiply by 100,000 and round', [
+    code(200, 120, '38.5  →  3850000', ORANGE, 26),
+    text(320, 170, 'A whole number keeps five decimal places, about 1 metre', { anchor: 'middle', color: MUTED }),
+  ]);
+  frame(2, '2. Shift left one bit (and flip the bits if negative)', [
+    code(160, 120, '3850000 × 2  =  7700000', ORANGE, 24),
+    text(320, 170, 'The lowest bit now says whether the number was negative', { anchor: 'middle', color: MUTED }),
+  ]);
+  const chunks = [0, 17, 31, 10, 7];
+  frame(3, '3. Cut into pieces of 5 bits, lowest first', [
+    chunks.map((value, i) => [
+      rect(60 + i * 108, 80, 96, 60, { fill: WASH, stroke: ORANGE }),
+      code(60 + i * 108 + 22, 117, value.toString(2).padStart(5, '0'), INK, 20),
+    ]),
+    text(320, 180, 'values 0, 17, 31, 10, 7: they rebuild 7,700,000', { anchor: 'middle', color: MUTED }),
+  ]);
+  frame(4, '4. Mark all but the last, add 63, write the character', [
+    ['_', 'p', '~', 'i', 'F'].map((char, i) => [
+      rect(60 + i * 108, 70, 96, 80),
+      code(60 + i * 108 + 38, 108, char, ORANGE, 30),
+      text(60 + i * 108 + 48, 136, i < 4 ? `${[0, 17, 31, 10][i]} + 32 + 63` : '7 + 63', {
+        anchor: 'middle',
+        size: 12,
+        color: MUTED,
+      }),
+    ]),
+    code(260, 190, '38.5  =  _p~iF', INK, 20),
+  ]);
+}
+
+// From OpenStreetMap to one file, in four steps.
+{
+  const boxes = ['OpenStreetMap', 'Graph', 'Tiles', 'One PMTiles file'];
+  const notes = [
+    'Roads and paths as lines of points, with tags such as one way and speed limit',
+    'Junctions become nodes; each direction of road between them becomes an edge',
+    'The graph is cut into zoom 12 squares, each packed into binary arrays',
+    '147,897 compressed tiles and an index, read by byte range',
+  ];
+  const road = [
+    [250, 180],
+    [300, 150],
+    [360, 165],
+    [420, 125],
+  ];
+  const pictures = [
+    [path(points(road), { stroke: MUTED, width: 8 }), road.map((at) => dot(...at, 3))],
+    [path(points(road), { stroke: GREEN, width: 3 }), road.map((at) => dot(...at, 8, ORANGE))],
+    [0, 1, 2, 3, 4, 5].map((i) =>
+      rect(240 + (i % 3) * 60, 115 + Math.floor(i / 3) * 45, 56, 41, { fill: i === 1 ? WASH : '#fff' }),
+    ),
+    [
+      ['index', 200, 50],
+      ['tile', 252, 56],
+      ['tile', 310, 56],
+      ['tile', 368, 56],
+      ['…', 426, 30],
+    ].map(([label, x, w]) => [rect(x, 140, w, 40), text(x + w / 2, 165, label, { anchor: 'middle', size: 12 })]),
+  ];
+  boxes.forEach((_, step) => {
+    draw(`routing-store-${step + 1}`, notes[step], 240, [
+      boxes.map((label, i) => [
+        rect(20 + i * 155, 24, 135, 40, { fill: i === step ? WASH : '#fff', stroke: i === step ? ORANGE : LINE }),
+        text(87 + i * 155, 49, label, { anchor: 'middle', weight: i === step ? 700 : 400, size: 13 }),
+        i < 3 && path(`M${156 + i * 155} 44h18`, { stroke: MUTED }),
+      ]),
+      pictures[step],
+      text(320, 218, notes[step], { anchor: 'middle', color: MUTED, size: 13 }),
+    ]);
+  });
+}
+
+{
+  const first = [0, 2, 3, 5, 6];
+  const targets = ['B', 'C', 'C', 'A', 'D', 'B'];
+  draw('routing-csr', 'Each node says where its edges start; its edges are the entries up to the next start', 260, [
+    text(20, 30, 'first[ ]: one entry per node, plus one', { weight: 700 }),
+    first.map((value, i) => [
+      rect(20 + i * 90, 44, 84, 44, { fill: i === 2 ? WASH : '#fff', stroke: i === 2 ? ORANGE : LINE }),
+      code(55 + i * 90, 72, String(value), INK, 18),
+      text(62 + i * 90, 106, ['A', 'B', 'C', 'D', 'end'][i], { anchor: 'middle', color: MUTED }),
+    ]),
+    text(20, 150, 'to[ ]: one entry per edge, all of a node’s edges together', { weight: 700 }),
+    targets.map((value, i) => [
+      rect(20 + i * 90, 164, 84, 44, {
+        fill: i >= 3 && i < 5 ? WASH : '#fff',
+        stroke: i >= 3 && i < 5 ? ORANGE : LINE,
+      }),
+      code(55 + i * 90, 192, value, INK, 18),
+      text(62 + i * 90, 226, String(i), { anchor: 'middle', color: MUTED, size: 12 }),
+    ]),
+    text(20, 250, 'C’s edges are numbers 3 and 4: from first[C] = 3 up to first[D] = 5', {
+      color: ORANGE,
+      weight: 700,
+    }),
+  ]);
+}
+
+{
+  // Bytes of the downtown Seattle tile, measured: 52,104 nodes and 147,427 edges.
+  const parts = [
+    ['Edges: 14 bytes each', 2064, GREEN],
+    ['Nodes: 13 bytes each', 677, ORANGE],
+    ['Places and the rest', 397, MUTED],
+  ];
+  let x = 20;
+  draw('routing-bytes', 'Where the 3.1 MB of one dense tile go', 170, [
+    text(20, 30, 'One downtown Seattle tile, 3.1 MB before compression', { weight: 700 }),
+    parts.map(([label, kb, color], i) => {
+      const width = (kb / 3138) * 600;
+      const bar = [
+        rect(x, 48, width - 3, 44, { fill: color, stroke: color, rx: 4 }),
+        rect(20, 108 + i * 20, 12, 12, { fill: color, stroke: color, rx: 2 }),
+        text(40, 119 + i * 20, `${label}: ${(kb / 1000).toFixed(1)} MB`, { size: 13 }),
+      ];
+      x += width;
+      return bar;
+    }),
+  ]);
+}

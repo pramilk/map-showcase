@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" font-family="system-ui, sans-serif">
+<title>In WKT a polygon is a list of rings, each in its own parentheses</title>
+<rect width="640" height="260" rx="12" fill="#eef2f0"/>
+<path d="M70 60L300 40L330 200L90 210Z" fill="#d8e6de" stroke="#14513f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M150 100L230 95L240 160L160 165Z" fill="#eef2f0" stroke="#c2490f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="360" y="80" font-size="16" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">POLYGON (</text>
+<text x="380" y="110" font-size="14" fill="#14513f" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">(0 0, 10 0, 10 8, 0 8, 0 0),</text>
+<text x="380" y="140" font-size="14" fill="#c2490f" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">(3 3, 6 3, 6 6, 3 6, 3 3)</text>
+<text x="360" y="170" font-size="16" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">)</text>
+<text x="360" y="210" font-size="14" fill="#14513f" font-weight="700" text-anchor="start">first ring: the outline</text>
+<text x="360" y="232" font-size="14" fill="#c2490f" font-weight="700" text-anchor="start">later rings: holes</text>
+</svg>
