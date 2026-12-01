@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_COUNTRIES } from '../../../shared/world/worldCountries110m';
-import { unwrapRing } from './antipodalLand';
 import { antipodeOf, describeSide } from './antipode';
 
 describe('antipode', () => {
@@ -16,21 +15,5 @@ describe('antipode', () => {
     const farFromLand = describeSide({ lat: -30, lon: -140 }, WORLD_COUNTRIES);
     expect(farFromLand.ocean).toBe('Pacific Ocean');
     expect(farFromLand.land?.metres).toBeGreaterThan(500_000);
-  });
-
-  it('keeps a ring that crosses the date line in one piece', () => {
-    expect(
-      unwrapRing([
-        [179, 0],
-        [-179, 0],
-        [-178, 1],
-        [179, 0],
-      ]),
-    ).toEqual([
-      [179, 0],
-      [181, 0],
-      [182, 1],
-      [179, 0],
-    ]);
   });
 });

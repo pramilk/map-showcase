@@ -2,15 +2,9 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { Workspace } from '../../../shared/components/Workspace';
 import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
 import type { LatLon } from '../../../shared/geo/LatLon';
-import { MapCanvas } from '../../../shared/map/MapCanvas';
-import type { MapSurface } from '../../../shared/map/MapSurface';
-import { useMapInteraction } from '../../../shared/map/useMapInteraction';
-import { WORLD_CAMERA } from '../../../shared/map/worldCamera';
-import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import type { CountryShape } from '../../../shared/world/worldCountries110m';
-import { antipodalLand } from '../domain/antipodalLand';
 import { antipodeOf, describeSide } from '../domain/antipode';
 import {
   type AntipodeViewState,
@@ -18,17 +12,18 @@ import {
   EMPTY_ANTIPODE,
   encodeAntipodeView,
 } from '../domain/antipodeViewState';
+import { landOf, renderOverlay } from '../domain/globeViews';
+import { AntipodeGlobe } from './AntipodeGlobe';
 import { AntipodeResult } from './AntipodeResult';
-import { ANTIPODE_PIN_LAYER_ID, antipodeOverlay } from './antipodeOverlay';
+import { AntipodeWorldMap } from './AntipodeWorldMap';
 
-/** Cities whose other sides make a good first look. */
+/** Cities whose other sides make a good first look. The first is what the globes show before a place is chosen. */
+const MADRID = { label: 'Madrid', point: { lat: 40.42, lon: -3.7 } };
 const EXAMPLES = [
-  { label: 'Madrid', point: { lat: 40.42, lon: -3.7 } },
+  MADRID,
   { label: 'Shanghai', point: { lat: 31.23, lon: 121.47 } },
   { label: 'New York', point: { lat: 40.71, lon: -74.01 } },
 ];
-/** Wide enough to see the country around the place. */
-const PLACE_ZOOM = 4;
 
 export function AntipodeWorkspace({ children }: { children: ReactNode }) {
   const { state, setState, ready } = useFragmentState<AntipodeViewState>(
@@ -36,8 +31,7 @@ export function AntipodeWorkspace({ children }: { children: ReactNode }) {
     decodeAntipodeView,
     encodeAntipodeView,
   );
-  const { from, flipped, basemap, camera } = state;
-  const [surface, setSurface] = useState<MapSurface | null>(null);
+  const { from } = state;
   const unit = useDistanceUnit();
   /** The country outlines, which load after the page. */
   const [shapes, setShapes] = useState<readonly CountryShape[] | null>(null);
@@ -57,88 +51,45 @@ export function AntipodeWorkspace({ children }: { children: ReactNode }) {
   const to = useMemo(() => from && antipodeOf(from), [from]);
   const here = useMemo(() => from && shapes && describeSide(from, shapes), [from, shapes]);
   const there = useMemo(() => to && shapes && describeSide(to, shapes), [to, shapes]);
-  const land = useMemo(() => (flipped && shapes ? antipodalLand(shapes) : []), [flipped, shapes]);
+  const land = useMemo(() => shapes && landOf(shapes), [shapes]);
+  const overlay = useMemo(() => land && renderOverlay(land), [land]);
+  const place = useCallback((point: LatLon) => setState({ from: point }), [setState]);
 
-  const update = useCallback(
-    (change: Partial<AntipodeViewState>) => setState((current) => ({ ...current, ...change })),
-    [setState],
-  );
-  const place = useCallback((point: LatLon) => update({ from: point }), [update]);
-
-  useMapInteraction(surface, {
-    camera,
-    points: [],
-    dragLayerId: ANTIPODE_PIN_LAYER_ID,
-    onCamera: useCallback((next) => update({ camera: next }), [update]),
-    onClick: place,
-    // Dragging the far pin moves yours to the opposite of where it is put.
-    onDrag: useCallback((pin, point) => place(pin === 0 ? point : antipodeOf(point)), [place]),
-  });
-
-  useEffect(() => {
-    surface?.setOverlay(antipodeOverlay(from, to, land));
-  }, [surface, from, to, land]);
-
-  const look = (point: LatLon) => surface?.fitTo([point], PLACE_ZOOM);
-  const go = (point: LatLon) => {
-    place(point);
-    look(point);
-  };
+  const shownFrom = from ?? MADRID.point;
+  const where = (side: typeof here) => (side ? (side.country ?? side.ocean) : '');
   const button = 'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint';
 
   return (
     <Workspace
+      tall
       panel={
         <>
           <div data-started={from !== null}>{children}</div>
           <div className="flex flex-col gap-4 border-t border-line pt-4">
-            <PlaceSearch onPlace={go} />
+            <PlaceSearch onPlace={place} />
             {!from && (
               <div className="flex flex-col gap-2 rounded-xl bg-tint px-4 py-3 text-sm">
-                <p className="text-muted">Or click the map, or start from a city:</p>
+                <p className="text-muted">Or click a globe or the map, or start from a city:</p>
                 <div className="flex flex-wrap gap-2">
                   {EXAMPLES.map(({ label, point }) => (
-                    <button key={label} type="button" disabled={!ready} className={button} onClick={() => go(point)}>
+                    <button key={label} type="button" disabled={!ready} className={button} onClick={() => place(point)}>
                       {label}
                     </button>
                   ))}
                 </div>
               </div>
             )}
-            {from && to && (
-              <>
-                <AntipodeResult to={to} here={here} there={there} unit={unit} />
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" className={button} onClick={() => look(to)}>
-                    See the other side
-                  </button>
-                  <button type="button" className={button} onClick={() => look(from)}>
-                    Back to your side
-                  </button>
-                </div>
-              </>
-            )}
+            {from && to && <AntipodeResult to={to} here={here} there={there} unit={unit} />}
             {failed && (
               <p role="alert" className="text-sm text-route">
                 The country outlines could not be loaded. Reload the page to try again.
               </p>
             )}
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-4.5 accent-accent"
-                checked={flipped}
-                onChange={(event) => update({ flipped: event.target.checked })}
-              />
-              Draw the land from the other side, in orange
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
             {from && (
               <button
                 type="button"
-                className="min-h-11 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-                onClick={() => update({ from: null })}
+                className="min-h-11 self-end text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                onClick={() => setState(EMPTY_ANTIPODE)}
               >
                 Clear
               </button>
@@ -147,17 +98,28 @@ export function AntipodeWorkspace({ children }: { children: ReactNode }) {
         </>
       }
       map={
-        ready && (
-          <MapCanvas
-            basemap={basemap}
-            onBasemapChange={(next) => update({ basemap: next })}
-            scaleUnit={DISTANCE_UNITS[unit].scale}
-            camera={camera ?? WORLD_CAMERA}
-            panelBeside
-            label="Map"
-            onSurface={setSurface}
-          />
-        )
+        <div className="flex flex-col gap-4 p-4 md:h-full md:overflow-y-auto md:pl-[24.5rem]">
+          <div className="grid grid-cols-2 gap-3">
+            <AntipodeGlobe
+              point={shownFrom}
+              land={land}
+              markerClass="fill-route"
+              title={from ? `Here: ${where(here)}` : MADRID.label}
+              label="the globe of your side"
+              onPick={place}
+            />
+            {/* Picking on the far globe moves its place there, so yours follows to the opposite side. */}
+            <AntipodeGlobe
+              point={antipodeOf(shownFrom)}
+              land={land}
+              markerClass="fill-priority"
+              title={from ? `Other side: ${where(there)}` : 'Its antipode'}
+              label="the globe of the other side"
+              onPick={(point) => place(antipodeOf(point))}
+            />
+          </div>
+          <AntipodeWorldMap overlay={overlay} from={from} to={to} onPick={place} />
+        </div>
       }
     />
   );

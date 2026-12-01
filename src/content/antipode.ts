@@ -7,18 +7,19 @@ export const ANTIPODE_PAGE: ToolPageText = {
     'Pick a city or click the map to find its antipode, the point directly opposite on Earth, and see whether it is land or ocean. Runs in your browser.',
   quickSteps: ['Pick a city or click the map', 'Read what is opposite', 'Go to the other side'],
   steps: [
-    'Type a city from the list or a latitude and longitude, or click the map.',
+    'Type a city from the list or a latitude and longitude, or click a globe or the world map.',
     'The panel says which country or ocean is on the other side, and the nearest land if it is water.',
-    'Press “See the other side” to move the map there, and “Back to your side” to return.',
-    'Drag either pin: the other follows.',
-    'Orange shapes are the land from the other side of the world. Where orange covers land, you could dig from land to land.',
+    'The left globe shows your place and the right one the other side. Drag a globe to turn it, scroll to zoom.',
+    'On the flat world map, orange shapes are the land from the other side. Where orange covers grey, you could dig from land to land.',
+    '“Save SVG” and “Save PNG” keep a picture of the world map.',
     'Copy the page address to share the place.',
   ],
   figures: [
     {
       name: 'antipode',
-      alt: 'A world map with a pin in Spain and orange outlines of the land on the opposite side of the world',
-      caption: 'Madrid and the view of what is opposite: the orange New Zealand lies over Spain.',
+      alt: 'Two globes showing Spain and New Zealand, above a world map with the opposite land drawn in orange',
+      caption:
+        'Madrid on one globe and its antipode in New Zealand on the other, above the whole world and its opposite.',
     },
   ],
   method:
@@ -40,7 +41,7 @@ export const ANTIPODE_PAGE: ToolPageText = {
     {
       question: 'Is my location sent anywhere?',
       answer:
-        'No. The calculation and the city list are in your browser. The street map is loaded for the area you look at; choose the “None (private)” map style to avoid that.',
+        'No. The calculation, the city list and the drawings are all in your browser, and no map tiles are loaded.',
     },
   ],
 };

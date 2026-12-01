@@ -40,9 +40,11 @@ The orange shapes are all the land moved to the other side. Where orange lies on
 
 The reason is that land is bunched into one half of the globe, with the Pacific filling much of the other.
 
-## Drawing the flipped land
+## Drawing it
 
-Each point of every outline is reflected the same way. A flat map then has a problem: a shape that crosses longitude 180 would be drawn stretched right across the world. So longitudes are allowed to run past 180, keeping neighbouring points close, and the map draws the shape in one piece.
+The globes and the world map are drawn as vector shapes with [d3-geo](https://d3js.org/d3-geo), from outlines that come with the page: no map tiles are fetched. A globe is an **orthographic** view, the Earth as seen from far away, turned so the chosen place faces you; places on the far side are not drawn. The flat map is **equirectangular**, with latitude and longitude as plain x and y, so a place and its antipode are easy to compare.
+
+Each outline of the orange land is every point reflected the same way. Reflecting turns a shape inside out, and on a sphere an inside-out shape means “everything else”, so each outline is also reversed.
 
 ## Limits
 
@@ -53,5 +55,5 @@ The outlines are [Natural Earth](https://www.naturalearthdata.com/) at 1:110 mil
 The source is open:
 
 - [The antipode, countries and oceans](https://github.com/pramilk/map-showcase/blob/main/src/features/antipode/domain/antipode.ts)
-- [The flipped land](https://github.com/pramilk/map-showcase/blob/main/src/features/antipode/domain/antipodalLand.ts)
+- [The globes and the flipped land](https://github.com/pramilk/map-showcase/blob/main/src/features/antipode/domain/globeViews.ts)
 - [The city list search](https://github.com/pramilk/map-showcase/blob/main/src/shared/gazetteer/cities.ts)
