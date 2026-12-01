@@ -8,4 +8,6 @@ export interface ToolPageText {
   steps: readonly string[];
   method: string;
   faq: readonly FaqEntry[];
+  /** Slug of the blog article that explains the tool. */
+  article?: string;
 }

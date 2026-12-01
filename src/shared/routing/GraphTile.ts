@@ -23,8 +23,10 @@ export interface GraphTile {
   readonly brgStart: Uint8Array;
   readonly brgEnd: Uint8Array;
   readonly edgeFlags: Uint8Array;
-  /** Target of each edge as a global node key. */
+  /** Target of each edge as a global node key, and its coordinates. */
   readonly toKey: Float64Array;
+  readonly toLon: Int32Array;
+  readonly toLat: Int32Array;
   /** Leaving edge index -> flat [arrival edge key, modes, ...] of banned turns. */
   readonly turnBans: ReadonlyMap<number, readonly number[]>;
 }
@@ -49,6 +51,8 @@ export function emptyTile(x: number, y: number): GraphTile {
     brgEnd: bytes,
     edgeFlags: bytes,
     toKey: new Float64Array(0),
+    toLon: new Int32Array(0),
+    toLat: new Int32Array(0),
     turnBans: new Map(),
   };
 }

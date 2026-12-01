@@ -19,7 +19,8 @@
     "e2e": "astro build && playwright test",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run e2e",
     "deploy": "npm run check && wrangler deploy",
-    "bench:matrix": "vite build --ssr bench/matrix.ts --outDir test-results/bench --logLevel warn && node test-results/bench/matrix.js"
+    "bench:matrix": "vite build --ssr bench/matrix.ts --outDir test-results/bench --logLevel warn && node test-results/bench/matrix.js",
+    "bench:astar": "vite build --ssr bench/astar.ts --outDir test-results/bench --logLevel warn && node test-results/bench/astar.js"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

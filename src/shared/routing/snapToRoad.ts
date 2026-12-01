@@ -16,6 +16,9 @@ export interface RoadPoint {
   node: number;
   /** Metres from the requested point to the road node. */
   offsetM: number;
+  /** Where the node is. */
+  lat: number;
+  lon: number;
 }
 
 function nearestIn(
@@ -39,7 +42,7 @@ function nearestIn(
       }
       if (!usable) continue;
       const offsetM = sphericalDistance(point, { lat, lon });
-      if (!nearest || offsetM < nearest.offsetM) nearest = { node: nodeKey(tile.key, i), offsetM };
+      if (!nearest || offsetM < nearest.offsetM) nearest = { node: nodeKey(tile.key, i), offsetM, lat, lon };
     }
   }
   return nearest;

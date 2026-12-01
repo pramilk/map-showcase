@@ -45,6 +45,14 @@ test('the header leads to about, privacy and support', async ({ page }) => {
   await expect(header.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute('href', /buymeacoffee/);
 });
 
+test('each tool page leads to the article that explains it', async ({ page }) => {
+  for (const tool of ['distance-bearing-calculator', 'elevation-profile']) {
+    await page.goto(`/${tool}/#base=none`);
+    await page.getByRole('link', { name: /The technical details/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('tool works');
+  }
+});
+
 test('publishes the files search engines and previews need', async ({ page, request }) => {
   for (const file of ['/llms.txt', '/rss.xml', '/manifest.webmanifest', '/social.png', '/apple-touch-icon.png']) {
     expect((await request.get(file)).ok(), file).toBe(true);

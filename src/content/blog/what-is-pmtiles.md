@@ -57,7 +57,7 @@ A tile can hold any bytes. This project’s routing graph is a PMTiles file in w
 
 ## How it is used here
 
-- The routing engine reads a US road graph of about 2.4 GB. The route planning demos that use it are still being built.
+- Walk, Bike and Drive routes in the [distance](/distance-bearing-calculator/) and [elevation](/elevation-profile/) tools read a US road graph of about 2.4 GB.
 - A US places archive of about 540 MB is planned for the places explorer.
 - The street basemap is not one of these files. It comes from [OpenFreeMap](https://openfreemap.org).
 

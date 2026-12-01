@@ -38,6 +38,7 @@ export class RoutePlanner {
     const [start, end] = await Promise.all([this.#snap(from, mode), this.#snap(to, mode)]);
     const outcome = await this.#search.run(start, [end], {
       profile,
+      toward: end,
       maxSeconds: MAX_SECONDS,
       bounds: boundsAround([from, to]),
       paths: true,

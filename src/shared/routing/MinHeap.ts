@@ -1,6 +1,9 @@
 /** One frontier entry of a search. */
 export interface Frontier {
+  /** What the heap is ordered by: the cost so far, plus any estimate of what is left. */
   seconds: number;
+  /** Seconds actually spent getting here. */
+  cost: number;
   node: number;
   metres: number;
   /** Bearing on arrival; -1 at the origin. */
@@ -22,13 +25,23 @@ export class MinHeap {
   readonly #bearing: number[] = [];
   readonly #motorway: boolean[] = [];
   readonly #edge: number[] = [];
-  readonly #top: Frontier = { seconds: 0, node: 0, metres: 0, bearing: -1, motorway: false, edge: -1 };
+  readonly #cost: number[] = [];
+  readonly #top: Frontier = { seconds: 0, cost: 0, node: 0, metres: 0, bearing: -1, motorway: false, edge: -1 };
 
   get size(): number {
     return this.#seconds.length;
   }
 
-  push(seconds: number, node: number, metres: number, bearing: number, motorway: boolean, edge: number): void {
+  push(
+    seconds: number,
+    node: number,
+    metres: number,
+    bearing: number,
+    motorway: boolean,
+    edge: number,
+    cost: number = seconds,
+  ): void {
+    this.#cost.push(cost);
     const slot = this.#node.length;
     this.#node.push(node);
     this.#metres.push(metres);
@@ -64,6 +77,7 @@ export class MinHeap {
     top.bearing = this.#bearing[slot]!;
     top.motorway = this.#motorway[slot]!;
     top.edge = this.#edge[slot]!;
+    top.cost = this.#cost[slot]!;
 
     const lastKey = keys.pop()!;
     const lastSlot = slots.pop()!;

@@ -1,6 +1,7 @@
 import type { ToolPageText } from '../shared/site/ToolPageText';
 
 export const ELEVATION_PAGE: ToolPageText = {
+  article: 'how-the-elevation-tool-works',
   title: 'Elevation finder and profile map | MapShowcase',
   description:
     'Click a map to find the elevation of a place, or draw a path to see its elevation profile, total climb and descent.',

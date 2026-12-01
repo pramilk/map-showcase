@@ -15,6 +15,8 @@ const DISMOUNT_FACTOR = 1.5;
 export const bikeProfile: TravelProfile = {
   access: ACCESS_BIKE | ACCESS_WALK,
   restrictions: ACCESS_BIKE,
+  // 18 km/h roads, up to 2.2 times faster downhill.
+  maxMetresPerSecond: (18 * 2.25) / 3.6,
   seconds(tile, nodeFlags, k, inBearing) {
     const metres = tile.len[k]!;
     const ride = tile.access[k]! & ACCESS_BIKE;

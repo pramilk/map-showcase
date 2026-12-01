@@ -1,6 +1,7 @@
 import type { ToolPageText } from '../shared/site/ToolPageText';
 
 export const DISTANCE_PAGE: ToolPageText = {
+  article: 'how-the-distance-tool-works',
   title: 'Distance and bearing calculator on a map | MapShowcase',
   description:
     'Click points on a street map to measure the distance and compass bearing between them. Distances follow the shortest path over the Earth.',
@@ -14,7 +15,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     'Copy the page address to share the same points and map view with someone else.',
   ],
   method:
-    'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead.',
+    'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead. Walk, Bike and Drive routes are found in your browser with the A* algorithm over OpenStreetMap roads.',
   faq: [
     {
       question: 'Is this the driving distance?',

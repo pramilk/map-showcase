@@ -13,6 +13,8 @@ export interface ForeignTarget {
   dx: number;
   dy: number;
   index: number;
+  lon?: number;
+  lat?: number;
 }
 
 export interface FixtureEdge {
@@ -86,8 +88,8 @@ export function encodeGraphTile({ x, y, nodes, edges, turns = [], version = GRAP
   add(Int8Array.from(foreign, (target) => target.dx));
   add(Int8Array.from(foreign, (target) => target.dy));
   add(Uint32Array.from(foreign, (target) => target.index));
-  add(new Int32Array(foreign.length));
-  add(new Int32Array(foreign.length));
+  add(Int32Array.from(foreign, (target) => Math.round((target.lon ?? 0) * COORD_SCALE)));
+  add(Int32Array.from(foreign, (target) => Math.round((target.lat ?? 0) * COORD_SCALE)));
   add(Uint32Array.from(turns, (turn) => turn.outEdge));
   add(new Int8Array(turns.length));
   add(new Int8Array(turns.length));

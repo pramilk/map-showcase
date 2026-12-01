@@ -2,6 +2,7 @@ import { carProfile } from './carProfile';
 import type { GraphTile } from './GraphTile';
 import { EDGE_MOTORWAY, EDGE_RESTRICTED, edgeKey, nodeKeyIndex, nodeKeyTile, tileKeyX, tileKeyY } from './graphFormat';
 import { MinHeap } from './MinHeap';
+import { remainingSeconds } from './remainingSeconds';
 import type { SearchBounds } from './SearchBounds';
 import type { RoadPoint } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
@@ -15,6 +16,11 @@ export interface Travel {
 }
 
 export interface SearchOptions {
+  /**
+   * The single destination: search toward it (A*) instead of evenly in all directions (Dijkstra). The route found is
+   * the same, for less of the road graph.
+   */
+  toward?: { lat: number; lon: number };
   /** How the traveller moves; a car when left out. */
   profile?: TravelProfile;
   /** Keep what tracePath needs to recover the routes. */
@@ -50,7 +56,8 @@ export class OneToManySearch {
   }
 
   async run(source: RoadPoint, targets: readonly RoadPoint[], options: SearchOptions): Promise<SearchOutcome> {
-    const { maxSeconds, bounds, signal, profile = carProfile } = options;
+    const { maxSeconds, bounds, signal, profile = carProfile, toward } = options;
+    const estimate = toward && remainingSeconds(toward, profile.maxMetresPerSecond);
     const arrivals = options.paths ? new Map<number, Float64Array>() : undefined;
     let arrivedBy: Float64Array | undefined;
     signal?.throwIfAborted();
@@ -62,7 +69,8 @@ export class OneToManySearch {
 
     const settled = new Map<number, Uint8Array>();
     const heap = new MinHeap();
-    heap.push(source.offsetM / WALK_METRES_PER_SECOND, source.node, source.offsetM, -1, false, -1);
+    const first = source.offsetM / WALK_METRES_PER_SECOND;
+    heap.push(first, source.node, source.offsetM, -1, false, -1, first);
     let nodesSettled = 0;
     // Consecutive pops are usually in the same tile, so skip both lookups then.
     let tileKey = -1;
@@ -102,7 +110,7 @@ export class OneToManySearch {
       if (arrived) {
         for (const index of arrived) {
           const { offsetM } = targets[index]!;
-          const seconds = at.seconds + offsetM / WALK_METRES_PER_SECOND;
+          const seconds = at.cost + offsetM / WALK_METRES_PER_SECOND;
           if (seconds <= maxSeconds) travel[index] = { seconds, metres: at.metres + offsetM };
         }
         waiting.delete(at.node);
@@ -115,10 +123,12 @@ export class OneToManySearch {
         if (!(tile.access[k]! & profile.access)) continue;
         const restricted = at.edge >= 0 && tile.edgeFlags[k]! & EDGE_RESTRICTED;
         if (restricted && isBanned(tile, k, at.edge, profile.restrictions)) continue;
-        const seconds = at.seconds + profile.seconds(tile, nodeFlags, k, at.bearing, at.motorway);
+        const seconds = at.cost + profile.seconds(tile, nodeFlags, k, at.bearing, at.motorway);
         if (seconds > maxSeconds) continue;
         const motorway = (tile.edgeFlags[k]! & EDGE_MOTORWAY) !== 0;
-        heap.push(seconds, tile.toKey[k]!, at.metres + tile.len[k]!, tile.brgEnd[k]!, motorway, edgeKey(tile.key, k));
+        const order = estimate ? seconds + estimate(tile.toLon[k]!, tile.toLat[k]!) : seconds;
+        const metres = at.metres + tile.len[k]!;
+        heap.push(order, tile.toKey[k]!, metres, tile.brgEnd[k]!, motorway, edgeKey(tile.key, k), seconds);
       }
     }
     return { travel, nodesSettled, ...(arrivals && { arrivals }) };

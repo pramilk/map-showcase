@@ -54,8 +54,8 @@ export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
   const foreignDx = take(Int8Array, f);
   const foreignDy = take(Int8Array, f);
   const foreignIndex = take(Uint32Array, f);
-  take(Int32Array, f); // foreign longitude
-  take(Int32Array, f); // foreign latitude
+  const foreignLon = take(Int32Array, f);
+  const foreignLat = take(Int32Array, f);
   const banOut = take(Uint32Array, r);
   const banDx = take(Int8Array, r);
   const banDy = take(Int8Array, r);
@@ -86,13 +86,20 @@ export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
 
   const key = tileKey(x, y);
   const toKey = new Float64Array(e);
+  const toLon = new Int32Array(e);
+  const toLat = new Int32Array(e);
   for (let i = 0; i < n; i++) {
     for (let k = first[i]!; k < first[i + 1]!; k++) {
       if (edgeFlags[k]! & EDGE_FOREIGN) {
         const j = to[k]!;
         toKey[k] = nodeKey(tileKey(x + foreignDx[j]!, y + foreignDy[j]!), foreignIndex[j]!);
+        toLon[k] = foreignLon[j]!;
+        toLat[k] = foreignLat[j]!;
       } else {
-        toKey[k] = nodeKey(key, i + to[k]!);
+        const target = i + to[k]!;
+        toKey[k] = nodeKey(key, target);
+        toLon[k] = lon[target]!;
+        toLat[k] = lat[target]!;
       }
     }
   }
@@ -114,6 +121,8 @@ export function parseGraphTile(buffer: ArrayBuffer): GraphTile {
     brgEnd,
     edgeFlags,
     toKey,
+    toLon,
+    toLat,
     turnBans,
   };
 }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ACCESS_CAR, ACCESS_WALK } from './graphFormat';
+import { OneToManySearch } from './OneToManySearch';
 import { RoutePlanner } from './RoutePlanner';
+import { snapToRoad } from './snapToRoad';
 import { FixtureTiles } from './testing/FixtureTiles';
 import { ROAD_POINTS, STRAIGHT_ROAD } from './testing/straightRoad';
 
@@ -38,6 +40,18 @@ describe('RoutePlanner', () => {
       ]),
     );
     await expect(oneWay.leg(a, c, 'drive')).rejects.toThrow('no way between');
+  });
+
+  it('heads for the goal: the road leading away is not explored, and the answer matches', async () => {
+    const tiles = new FixtureTiles([everyone]);
+    const search = new OneToManySearch(tiles);
+    const from = await snapToRoad(b, tiles);
+    const to = await snapToRoad(c, tiles);
+    if (!from || !to) throw new Error('no road');
+    const everywhere = await search.run(from, [to], { maxSeconds: 3600 });
+    const toward = await search.run(from, [to], { maxSeconds: 3600, toward: to });
+    expect(toward.travel).toEqual(everywhere.travel);
+    expect(toward.nodesSettled).toBeLessThan(everywhere.nodesSettled);
   });
 
   it('stops when cancelled', async () => {

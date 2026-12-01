@@ -45,5 +45,14 @@ const structuredData = [
     <h2 class="mt-10 text-2xl font-bold">How it works</h2>
     <p class="mt-3 text-muted">{page.method}</p>
     <Faq entries={page.faq} />
+    {
+      page.article && (
+        <p class="mt-8">
+          <a class="font-medium text-accent underline underline-offset-4" href={`/blog/${page.article}/`}>
+            The technical details: algorithms, data and encoding
+          </a>
+        </p>
+      )
+    }
   </article>
 </BaseLayout>
