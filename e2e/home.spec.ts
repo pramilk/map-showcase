@@ -45,7 +45,12 @@ test('the header leads to about, privacy and support', async ({ page }) => {
   await expect(header.getByRole('link', { name: 'Buy me a coffee' })).toHaveAttribute('href', /buymeacoffee/);
 });
 
-test('publishes robots.txt and a sitemap', async ({ request }) => {
+test('publishes the files search engines and previews need', async ({ page, request }) => {
+  for (const file of ['/llms.txt', '/rss.xml', '/manifest.webmanifest', '/social.png', '/apple-touch-icon.png']) {
+    expect((await request.get(file)).ok(), file).toBe(true);
+  }
+  await page.goto('/');
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /social\.png$/);
   expect(await (await request.get('/robots.txt')).text()).toContain('sitemap-index.xml');
   expect((await request.get('/sitemap-index.xml')).ok()).toBe(true);
 });

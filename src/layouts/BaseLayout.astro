@@ -14,6 +14,7 @@ interface Props {
 
 const { title, description, theme, structuredData = [], noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const socialImage = new URL('/social.png', Astro.site).href;
 ---
 
 <!doctype html>
@@ -33,7 +34,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta name={INITIAL_VIEW_META} content="" />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title="MapShowcase blog" href="/rss.xml" />
+    <meta name="theme-color" content="#14513f" />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MapShowcase" />
     <meta property="og:title" content={title} />
