@@ -20,11 +20,19 @@ export interface Router {
   ): Promise<PlannedLeg[]>;
 }
 
-/** The page's side of the routing worker. A cancelled search ends the worker, which is the only way to stop it. */
+/** A cancelled search still running after this long is stopped by ending the worker. */
+const ABANDONED_MS = 4000;
+
+/**
+ * The page's side of the routing worker. A cancelled search is left to finish if it is quick, which keeps the roads
+ * already downloaded; ending the worker is the only way to stop a slow one.
+ */
 export class RouteClient implements Router {
   readonly #create: () => RoutingWorker;
   readonly #archiveUrl: () => string;
   #worker: RoutingWorker | undefined;
+  /** Cancelled searches the worker has not finished, with the timer that will stop it. */
+  readonly #abandoned = new Map<number, ReturnType<typeof setTimeout>>();
   #nextId = 1;
 
   constructor(create: () => RoutingWorker, archiveUrl: () => string) {
@@ -44,12 +52,19 @@ export class RouteClient implements Router {
     const id = this.#nextId++;
     return new Promise((resolve, reject) => {
       const stop = () => {
-        this.#discard();
+        this.#abandoned.set(
+          id,
+          setTimeout(() => this.#discard(), ABANDONED_MS),
+        );
         reject(signal.reason);
       };
       const finish = () => signal.removeEventListener('abort', stop);
       signal.addEventListener('abort', stop);
       worker.onmessage = ({ data }) => {
+        if (data.type !== 'progress') {
+          clearTimeout(this.#abandoned.get(data.id));
+          this.#abandoned.delete(data.id);
+        }
         if (data.id !== id) return;
         if (data.type === 'progress') {
           onProgress(data.done, data.total);
@@ -69,6 +84,8 @@ export class RouteClient implements Router {
   }
 
   #discard(): void {
+    for (const timer of this.#abandoned.values()) clearTimeout(timer);
+    this.#abandoned.clear();
     this.#worker?.terminate();
     this.#worker = undefined;
   }

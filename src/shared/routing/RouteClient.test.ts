@@ -28,17 +28,36 @@ describe('RouteClient', () => {
     expect(onProgress).toHaveBeenCalledWith(0, 1);
   });
 
-  it('ends the worker when cancelled or broken, and starts a new one next time', async () => {
+  it('keeps the worker after a quick cancelled search, and ends it only for a slow one', async () => {
+    vi.useFakeTimers();
     const create = vi.fn(fakeWorker);
     const client = new RouteClient(create, () => 'url');
-    const controller = new AbortController();
-    const cancelled = client.route(points, 'bike', controller.signal, vi.fn());
-    controller.abort();
-    await expect(cancelled).rejects.toThrow('abort');
+    const cancel = async () => {
+      const controller = new AbortController();
+      const answer = client.route(points, 'bike', controller.signal, vi.fn());
+      controller.abort();
+      await expect(answer).rejects.toThrow('abort');
+    };
+    await cancel();
+    const [first] = create.mock.results.map((result) => result.value as RoutingWorker);
+    first?.onmessage?.({ data: { id: 1, type: 'done', legs: [] } });
+    vi.advanceTimersByTime(10_000);
+    expect(first?.terminate).not.toHaveBeenCalled();
+
+    await cancel();
+    vi.advanceTimersByTime(10_000);
+    expect(first?.terminate).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('ends a broken worker and starts a new one next time', async () => {
+    const create = vi.fn(fakeWorker);
+    const client = new RouteClient(create, () => 'url');
 
     const broken = client.route(points, 'bike', new AbortController().signal, vi.fn());
-    create.mock.results[1]?.value.onerror();
+    create.mock.results[0]?.value.onerror();
     await expect(broken).rejects.toThrow('unexpectedly');
+    void client.route(points, 'bike', new AbortController().signal, vi.fn());
     expect(create).toHaveBeenCalledTimes(2);
     await expect(client.route(points, 'bike', AbortSignal.abort(), vi.fn())).rejects.toThrow('abort');
   });
