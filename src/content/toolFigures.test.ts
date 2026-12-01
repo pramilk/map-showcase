@@ -8,6 +8,7 @@ import { DISTANCE_PAGE } from './distanceBearing';
 import { ECLIPSE_PAGE } from './eclipse';
 import { ELEVATION_PAGE } from './elevation';
 import { GEO_VIEWER_PAGE } from './geoViewer';
+import { PROJECTIONS_PAGE } from './projections';
 import { TRAVEL_TIME_PAGE } from './travelTime';
 
 describe('tool page pictures', () => {
@@ -21,6 +22,7 @@ describe('tool page pictures', () => {
       ANTIPODE_PAGE,
       DAY_NIGHT_PAGE,
       ECLIPSE_PAGE,
+      PROJECTIONS_PAGE,
     ]) {
       expect(figures.length).toBeGreaterThan(0);
       for (const { name, alt, caption } of figures) {

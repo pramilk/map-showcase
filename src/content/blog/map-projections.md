@@ -90,3 +90,7 @@ A recent equal-area design by Šavrič, Patterson and Jenny, made to look as ple
 | Compare sizes or densities | Equal Earth or Mollweide  |
 | A general world map        | Winkel tripel or Robinson |
 | Exchange global grids      | Equirectangular           |
+
+## Try them
+
+The [map projection explorer](/map-projection-explorer/) draws the world in 18 projections, two at a time if you like, with the same circles and a reading of the distortion wherever you point. Its [drawing and measuring code](https://github.com/pramilk/map-showcase/blob/main/src/shared/projections/mapProjections.ts) is open.

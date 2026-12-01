@@ -68,6 +68,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'map-projection-explorer',
+    section: 'world',
+    title: 'Map projection explorer',
+    summary: 'The world flattened 18 ways, and what each distorts.',
+    thumbnail: 'M40 60C40 20 220 20 220 60S40 100 40 60M130 25V95M45 60H215',
+    color: '#1f5fa8',
+    status: 'live',
+  },
+  {
     slug: 'poi-explorer',
     section: 'places',
     title: 'Places explorer',

@@ -55,10 +55,11 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'antipode-map',
     'day-night-map',
     'eclipse-map',
+    'map-projection-explorer',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/How /);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/How |projection/i);
   }
 });
 

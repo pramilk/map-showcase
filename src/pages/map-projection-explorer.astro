@@ -1,0 +1,15 @@
+---
+import { PROJECTIONS_PAGE } from '../content/projections';
+import { ProjectionWorkspace } from '../features/projections/components/ProjectionWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('map-projection-explorer');
+---
+
+<ToolPageLayout demo={demo} page={PROJECTIONS_PAGE}>
+  <ProjectionWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={PROJECTIONS_PAGE.quickSteps} />
+  </ProjectionWorkspace>
+</ToolPageLayout>

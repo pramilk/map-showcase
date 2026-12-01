@@ -45,6 +45,7 @@ const SHOTS = [
   { name: 'antipode', path: '/antipode-map/#from=40.42,-3.70' },
   { name: 'day-night', path: '/day-night-map/#from=51.50000,-0.12000&d=2026-06-21&m=1230' },
   { name: 'eclipse', path: '/eclipse-map/#e=2026-08-12&map=2.20/55/-15' },
+  { name: 'projections', path: '/map-projection-explorer/#vs=mercator&tissot=1' },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];
 
