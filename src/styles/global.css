@@ -74,6 +74,11 @@
   --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
 }
 
+/* A tool's three starting steps make way once there is something on the map. */
+[data-started="true"] .tool-steps {
+  display: none;
+}
+
 body {
   background: var(--bg);
   color: var(--text);

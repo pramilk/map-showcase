@@ -41,26 +41,32 @@ export function StopRow(props: Props) {
         <DragHandle label={`Move stop ${marker}`} handlers={reorder} />
         <button
           type="button"
-          className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pr-1 pl-1 text-left text-sm transition-colors hover:bg-tint"
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pr-1 pl-0.5 text-left text-sm transition-colors hover:bg-tint"
           aria-expanded={open}
           title={open ? 'Close the options of this stop' : 'Times, order and other options'}
           onClick={onToggle}
         >
           <StopMarker label={marker} priority={priority} />
-          <StopSummary name={name} tags={tags} time={time} />
-          <svg
-            viewBox="0 0 12 12"
-            aria-hidden="true"
-            className={`size-3 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
-            stroke="currentColor"
-            strokeWidth="1.8"
-            fill="none"
-          >
-            <path d="M2 4.5l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <StopSummary
+            name={name}
+            tags={tags}
+            time={time}
+            trailing={
+              <svg
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+                className={`size-3 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+                stroke="currentColor"
+                strokeWidth="1.8"
+                fill="none"
+              >
+                <path d="M2 4.5l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            }
+          />
         </button>
         <PriorityToggle on={priority} stop={`stop ${marker}`} onToggle={onPriority} />
-        <RemoveButton label={removeLabel} onClick={onRemove} />
+        <RemoveButton label={removeLabel} onClick={onRemove} narrow />
       </div>
       {open && children}
     </li>

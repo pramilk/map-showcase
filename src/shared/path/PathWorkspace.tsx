@@ -112,7 +112,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
     <Workspace
       panel={
         <>
-          {children}
+          <div data-started={route.points.length > 0}>{children}</div>
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             <div className="flex flex-wrap gap-2">
               <TravelPicker value={mode} path={route} onChange={(next) => update(() => ({ mode: next }))} />

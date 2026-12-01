@@ -1,9 +1,17 @@
-/** A cross that removes one item from a list. `label` says which. */
-export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+interface Props {
+  /** Says what is removed. */
+  label: string;
+  onClick: () => void;
+  /** For rows short of room. */
+  narrow?: boolean;
+}
+
+/** A cross that removes one item from a list. */
+export function RemoveButton({ label, onClick, narrow = false }: Props) {
   return (
     <button
       type="button"
-      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink"
+      className={`flex h-11 ${narrow ? 'w-9' : 'w-11'} shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink`}
       aria-label={label}
       onClick={onClick}
     >

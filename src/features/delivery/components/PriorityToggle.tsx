@@ -10,7 +10,7 @@ export function PriorityToggle({ on, stop, onToggle }: Props) {
   return (
     <button
       type="button"
-      className={`flex size-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-tint ${on ? 'text-priority' : 'text-muted/60 hover:text-ink'}`}
+      className={`flex h-11 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-tint ${on ? 'text-priority' : 'text-muted/60 hover:text-ink'}`}
       aria-pressed={on}
       aria-label={`Priority for ${stop}`}
       title={on ? 'Priority: served early. Press to remove' : 'Make this a priority stop'}

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeliveryDraft } from '../domain/DeliveryDraft';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
+import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import { SharePlan } from './SharePlan';
 
 const at = (lat: number) => ({ lat, lon: -122 });
@@ -17,15 +18,7 @@ const plan = {
 const press = (name: string) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
 
 describe('SharePlan', () => {
-  beforeEach(() => {
-    // jsdom has the element but not its methods.
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function () {
-      this.open = false;
-    };
-  });
+  beforeEach(fakeDialog);
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();

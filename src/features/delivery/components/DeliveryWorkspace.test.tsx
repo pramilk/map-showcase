@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DeliveryJob, DeliveryPlan } from '../domain/DeliveryPlan';
 import type { DeliveryRouter } from '../services/DeliveryClient';
+import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import { DeliveryWorkspace } from './DeliveryWorkspace';
 
 vi.mock('../../../shared/map/MapCanvas', () => ({ MapCanvas: () => null }));
@@ -56,6 +57,7 @@ const rows = () => within(screen.getByRole('list', { name: 'Stops' })).getAllByR
 describe('DeliveryWorkspace', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    fakeDialog();
     window.history.replaceState(null, '', '/delivery-route-optimizer/');
   });
   afterEach(() => {
@@ -161,7 +163,8 @@ describe('DeliveryWorkspace', () => {
   it('saves all the places of a run and puts them into a later one', async () => {
     render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
     await type('47.6, -122.3\n47.61, -122.31, Bakery');
-    fireEvent.click(screen.getByRole('button', { name: 'Save all 2 places' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saved places' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save all 2 places of this run' }));
     await settle();
     expect(screen.getByRole('status').textContent).toBe('2 places saved in this browser.');
     fireEvent.click(screen.getByRole('button', { name: 'Clear all stops' }));

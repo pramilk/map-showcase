@@ -166,7 +166,8 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter, pl
     <Workspace
       panel={
         <>
-          {children}
+          {/* The three steps are for starting; once under way they give their room to the run. */}
+          <div data-started={allPoints(draft).length > 0}>{children}</div>
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             {!live && job && (
               <button
@@ -207,23 +208,26 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter, pl
                 nameOf={nameOf}
                 priorities={priorities}
                 costs={costs}
+                action={!planning && <SharePlan draft={draft} plan={plan} />}
               />
             )}
-            {plan && !planning && <SharePlan draft={draft} plan={plan} />}
-            <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
           </div>
-          <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
-          {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
-          <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} />
-          <SavedPlaces
-            current={runPlaces}
-            saved={saved.places}
-            problem={saved.problem}
-            onSave={saved.save}
-            onRemove={saved.remove}
-            onClear={saved.clear}
-            onAdd={addPlaces}
-          />
+          <div className="flex flex-col gap-2">
+            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces}>
+              <SavedPlaces
+                current={runPlaces}
+                saved={saved.places}
+                problem={saved.problem}
+                onSave={saved.save}
+                onRemove={saved.remove}
+                onClear={saved.clear}
+                onAdd={addPlaces}
+              />
+            </PasteStops>
+            <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
+            {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
+          </div>
+          <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
             {draft.stops.some(hasOptions) && (

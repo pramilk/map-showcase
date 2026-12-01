@@ -105,7 +105,7 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
               <span className="text-xs text-muted tabular-nums">{stopName({ point: start })}</span>
             </span>
             <span className="font-semibold tabular-nums">{plan && formatClock(settings.departAt)}</span>
-            <RemoveButton label="Remove the start" onClick={() => onChange(draft.withStart(null))} />
+            <RemoveButton label="Remove the start" onClick={() => onChange(draft.withStart(null))} narrow />
           </li>
         ) : (
           <li className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">Click the map to set a new start.</li>
