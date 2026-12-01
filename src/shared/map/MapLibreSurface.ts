@@ -32,6 +32,7 @@ export type MapEngine = Pick<
   | 'remove'
   | 'jumpTo'
   | 'getCenter'
+  | 'getBounds'
   | 'getZoom'
   | 'getBearing'
   | 'getPitch'
@@ -175,6 +176,11 @@ export class MapLibreSurface implements MapSurface {
     if (formatCamera(camera) === formatCamera(this.#camera())) return;
     const { lon, lat, zoom, bearing, pitch } = camera;
     this.#map.jumpTo({ center: [lon, lat], zoom, bearing, pitch });
+  }
+
+  bounds(): { north: number; south: number; east: number; west: number } {
+    const box = this.#map.getBounds();
+    return { north: box.getNorth(), south: box.getSouth(), east: box.getEast(), west: box.getWest() };
   }
 
   onCamera(listener: (camera: MapCamera) => void): () => void {

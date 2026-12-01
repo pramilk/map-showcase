@@ -1,6 +1,6 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
-import type { AddressSuggestion } from '../../../shared/geocode/geocodeApi';
+import type { AddressSuggestion, SuggestHint } from '../../../shared/geocode/geocodeApi';
 import type { Suggester } from '../../../shared/geocode/Suggester';
 import { isAddressLike, matchSavedPlaces } from '../../../shared/places/matchSavedPlaces';
 import type { SavedPlace } from '../../../shared/places/SavedPlace';
@@ -25,6 +25,8 @@ interface Props {
   geocoder: Geocoder;
   /** Completes the address being typed, below any saved places. */
   suggester?: Suggester | undefined;
+  /** Where the map is looking and where the visitor is, read when asking, so that nearby places come first. */
+  getHint?: (() => SuggestHint) | undefined;
   /** Saved places to offer while an address is typed. */
   saved?: readonly SavedPlace[];
   /** Names the box for those who cannot see it. */
@@ -52,13 +54,18 @@ export function PasteStops(props: Props) {
   // Offered for the line being typed, which is the last.
   const lines = text.split('\n');
   const typed = lines.at(-1) ?? '';
-  const quiet = disabled || searching;
+  // Closed when focus leaves the box, and open again when it returns or more is typed.
+  const [open, setOpen] = useState(true);
+  const quiet = disabled || searching || !open;
   const found = quiet ? [] : matchSavedPlaces(saved, typed);
   const matches = suggester ? found.slice(0, MAX_SAVED_WITH_SUGGESTIONS) : found;
   const completions = quiet ? [] : suggestions;
   const offeredCount = matches.length + completions.length;
   const box = useRef<HTMLTextAreaElement>(null);
   const offered = useRef<HTMLDivElement>(null);
+  // Read when asking, not a reason to ask again: the map moves while an address is typed.
+  const getHint = useRef(props.getHint);
+  getHint.current = props.getHint;
 
   // Ask for completions once typing pauses, and drop an answer that is overtaken by more typing.
   useEffect(() => {
@@ -70,7 +77,7 @@ export function PasteStops(props: Props) {
     const cancel = new AbortController();
     const timer = setTimeout(() => {
       suggester
-        .suggest(typed.trim(), cancel.signal)
+        .suggest(typed.trim(), cancel.signal, getHint.current?.())
         .then((list) => cancel.signal.aborted || setSuggestions(list))
         .catch(() => undefined);
     }, SUGGEST_DELAY_MS);
@@ -79,6 +86,31 @@ export function PasteStops(props: Props) {
       cancel.abort();
     };
   }, [suggester, disabled, typed]);
+
+  /** Focus moving from the box into its list keeps the list; anywhere else closes it. */
+  const closeUnlessInside = (event: FocusEvent) => {
+    const next = event.relatedTarget as Node | null;
+    if (!next || !offered.current?.contains(next)) setOpen(false);
+  };
+
+  const hasOffers = offeredCount > 0;
+  useEffect(() => {
+    const list = offered.current;
+    // The list is only there while something is offered.
+    if (!hasOffers || !list) return;
+    // Pressing an option must not take focus from the box first, or the list would close before the click.
+    const keepFocus = (event: MouseEvent) => event.preventDefault();
+    const leave = (event: globalThis.FocusEvent) => {
+      const next = event.relatedTarget as Node | null;
+      if (!next || !(list.contains(next) || next === box.current)) setOpen(false);
+    };
+    list.addEventListener('mousedown', keepFocus);
+    list.addEventListener('focusout', leave);
+    return () => {
+      list.removeEventListener('mousedown', keepFocus);
+      list.removeEventListener('focusout', leave);
+    };
+  }, [hasOffers]);
 
   /** The text without the line just chosen, ready for the next. */
   const withoutLast = () => {
@@ -162,7 +194,10 @@ export function PasteStops(props: Props) {
         onChange={(event) => {
           setText(event.target.value);
           setMessage(null);
+          setOpen(true);
         }}
+        onFocus={() => setOpen(true)}
+        onBlur={closeUnlessInside}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown') move(event, -1);
           if (event.key !== 'Enter' || event.shiftKey) return;

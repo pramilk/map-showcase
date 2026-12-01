@@ -2,7 +2,9 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { ProgressStatus } from '../../../shared/components/ProgressStatus';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import { useAllowedLocation } from '../../../shared/geo/useAllowedLocation';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import type { SuggestHint } from '../../../shared/geocode/geocodeApi';
 import { type Suggester, WorkerSuggester } from '../../../shared/geocode/Suggester';
 import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
@@ -75,8 +77,16 @@ export function DeliveryWorkspace(props: Props) {
     encodeDeliveryView,
   );
   const { draft, basemap, camera } = state;
-  const unit = useDistanceUnit();
+  const allowedLocation = useAllowedLocation();
   const [surface, setSurface] = useState<MapSurface | null>(null);
+  const getHint = useCallback(
+    (): SuggestHint => ({
+      ...(surface ? { view: surface.bounds() } : {}),
+      ...(allowedLocation ? { location: allowedLocation } : {}),
+    }),
+    [surface, allowedLocation],
+  );
+  const unit = useDistanceUnit();
   // Once asked for, the plan follows every change, until cancelled.
   const [live, setLive] = useState(false);
   const job = draft.job();
@@ -245,6 +255,7 @@ export function DeliveryWorkspace(props: Props) {
               onAdd={addPlaces}
               geocoder={geocoder}
               suggester={suggester}
+              getHint={getHint}
               saved={saved.places}
             >
               <SavedPlaces
@@ -253,6 +264,7 @@ export function DeliveryWorkspace(props: Props) {
                 problem={saved.problem}
                 geocoder={geocoder}
                 suggester={suggester}
+                getHint={getHint}
                 onSave={saved.save}
                 onRemove={saved.remove}
                 onClear={saved.clear}

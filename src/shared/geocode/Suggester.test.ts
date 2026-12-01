@@ -11,6 +11,16 @@ describe('WorkerSuggester', () => {
     );
   });
 
+  it('sends where the visitor is looking along with what is typed', async () => {
+    const send = vi.fn(async () => new Response(JSON.stringify({ suggestions: [] })));
+    const view = { north: 48, south: 47, east: -122, west: -123 };
+    await new WorkerSuggester(send as typeof fetch).suggest('1 main', undefined, { view });
+    expect(send).toHaveBeenCalledWith(
+      '/api/suggest',
+      expect.objectContaining({ body: JSON.stringify({ query: '1 main', hint: { view } }) }),
+    );
+  });
+
   it('offers nothing, rather than an error, when the service fails', async () => {
     const down = vi.fn(async () => new Response('', { status: 502 }));
     expect(await new WorkerSuggester(down as typeof fetch).suggest('x')).toEqual([]);

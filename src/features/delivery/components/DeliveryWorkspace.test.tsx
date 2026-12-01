@@ -225,7 +225,7 @@ describe('DeliveryWorkspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove stop 1' }));
     fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: '1 main' } });
     await settle();
-    expect(suggest).toHaveBeenCalledExactlyOnceWith('1 main', expect.anything());
+    expect(suggest).toHaveBeenCalledExactlyOnceWith('1 main', expect.anything(), expect.anything());
     expect(search).not.toHaveBeenCalled();
     const saved = screen.getByRole('list', { name: 'From your saved places' });
     expect(within(saved).getAllByRole('button')).toHaveLength(1);
@@ -239,6 +239,26 @@ describe('DeliveryWorkspace', () => {
     expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).value).toBe('');
   });
 
+  it('closes the suggestions when focus leaves the box, and brings them back when it returns', async () => {
+    const suggest = vi.fn(async () => [{ text: '1 Main St, Seattle, WA 98101' }]);
+    render(
+      <DeliveryWorkspace router={router()} suggester={{ suggest }}>
+        heading
+      </DeliveryWorkspace>,
+    );
+    const box = screen.getByLabelText('Type or paste places');
+    fireEvent.change(box, { target: { value: '1 main' } });
+    await settle();
+    expect(screen.getByRole('list', { name: 'Suggested addresses' })).toBeTruthy();
+    fireEvent.blur(box, { relatedTarget: document.body });
+    expect(screen.queryByRole('list', { name: 'Suggested addresses' })).toBeNull();
+    fireEvent.focus(box);
+    expect(screen.getByRole('list', { name: 'Suggested addresses' })).toBeTruthy();
+    // Moving into the list itself keeps it.
+    fireEvent.blur(box, { relatedTarget: screen.getByRole('button', { name: '1 Main St, Seattle, WA 98101' }) });
+    expect(screen.getByRole('list', { name: 'Suggested addresses' })).toBeTruthy();
+  });
+
   it('asks as soon as a house number is typed', async () => {
     const suggest = vi.fn(async () => []);
     render(
@@ -248,7 +268,7 @@ describe('DeliveryWorkspace', () => {
     );
     fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: '22984' } });
     await settle();
-    expect(suggest).toHaveBeenCalledExactlyOnceWith('22984', expect.anything());
+    expect(suggest).toHaveBeenCalledExactlyOnceWith('22984', expect.anything(), expect.anything());
   });
 
   it('does not ask for suggestions for coordinates', async () => {

@@ -11,6 +11,12 @@ export interface GeocodeMatch {
   lon: number;
 }
 
+/** Where the visitor is looking and, if the browser already allows it, where they are: to rank suggestions near them. */
+export interface SuggestHint {
+  view?: { north: number; south: number; east: number; west: number } | undefined;
+  location?: { lat: number; lon: number } | undefined;
+}
+
 /** An address or place offered while one is typed: only its name; its position is looked up once it is chosen. */
 export interface AddressSuggestion {
   text: string;

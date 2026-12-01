@@ -47,6 +47,8 @@ export interface MapSurface {
   onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
   /** Shows a popup at a place; null removes it. */
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
+  /** The area the map shows now, as a box that holds it. */
+  bounds(): { north: number; south: number; east: number; west: number };
   /** Reports the view now and after every move. Returns an unsubscribe function. */
   onCamera(listener: (camera: MapCamera) => void): () => void;
   /**
