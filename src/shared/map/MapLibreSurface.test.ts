@@ -28,6 +28,9 @@ function fakeEngine() {
     getZoom: vi.fn(() => 10),
     getBearing: vi.fn(() => 0),
     getPitch: vi.fn(() => 0),
+    getCanvas: vi.fn(() => document.createElement('canvas')),
+    getLayer: vi.fn(() => ({})),
+    queryRenderedFeatures: vi.fn((): unknown[] => []),
   };
   const fire = (type: string, event?: unknown) => listeners.get(type)?.(event);
   return { engine: spies as unknown as MapEngine, spies, sources, fire };
@@ -113,6 +116,23 @@ describe('MapLibreSurface', () => {
     surface.setCamera({ ...camera, zoom: 12 });
     expect(spies.jumpTo).toHaveBeenCalledWith({ center: [-122.33, 47.61], zoom: 12, bearing: 0, pitch: 0 });
     stop();
+  });
+
+  it('does not report a click on a draggable feature, until dragging is removed', () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const listener = vi.fn();
+    surface.onClick(listener);
+    const stop = surface.onDrag('handles', vi.fn());
+    spies.queryRenderedFeatures.mockReturnValue([{}]);
+    // The fake keeps one listener per event, so the click is fired after the drag has registered its own.
+    fire('click', { point: {}, lngLat: { lat: 0, lng: 0 } });
+    expect(listener).not.toHaveBeenCalled();
+    stop();
+    spies.on.mockClear();
+    surface.onClick(listener);
+    fire('click', { point: {}, lngLat: { lat: 0, lng: 0 } });
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('reports errors and removes the map', () => {

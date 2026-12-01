@@ -4,6 +4,8 @@ import type { LatLon } from '../../../shared/geo/LatLon';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
 import type { DistanceRoute } from '../domain/DistanceRoute';
 
+/** The layer whose features are dragged to move a point. */
+export const ROUTE_HANDLE_LAYER_ID = 'distance-route-handle';
 const SEGMENTS_PER_LEG = 64;
 /** The survey orange of the --route token; map paint cannot read CSS variables. */
 const COLOR = '#c2490f';
@@ -27,9 +29,9 @@ export function routeOverlay(route: DistanceRoute): MapOverlay {
       coordinates: unwrapped(interpolateGreatCircle(leg.from, leg.to, SEGMENTS_PER_LEG)),
     },
   }));
-  const points: Feature[] = route.points.map(({ lat, lon }) => ({
+  const points: Feature[] = route.points.map(({ lat, lon }, index) => ({
     type: 'Feature',
-    properties: {},
+    properties: { index },
     geometry: { type: 'Point', coordinates: [lon, lat] },
   }));
   return {
@@ -60,6 +62,13 @@ export function routeOverlay(route: DistanceRoute): MapOverlay {
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 3,
         },
+      },
+      {
+        // Unseen, and larger than the dot, so it is easy to grab with a finger.
+        id: ROUTE_HANDLE_LAYER_ID,
+        type: 'circle',
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: { 'circle-radius': 18, 'circle-opacity': 0 },
       },
     ],
   };

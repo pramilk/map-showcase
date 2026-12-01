@@ -6,7 +6,7 @@ import { DistanceRoute } from '../domain/DistanceRoute';
 import { DISTANCE_UNITS } from '../domain/distanceUnits';
 import type { ViewState } from '../domain/viewState';
 import { useViewState } from '../hooks/useViewState';
-import { routeOverlay } from '../services/routeOverlay';
+import { ROUTE_HANDLE_LAYER_ID, routeOverlay } from '../services/routeOverlay';
 import { AddPointForm } from './AddPointForm';
 import { PointList } from './PointList';
 import { TotalReadout } from './TotalReadout';
@@ -36,9 +36,13 @@ export function DistanceWorkspace({ children }: Props) {
     if (!initial.current.camera) surface.fitTo(initial.current.points);
     const stopCamera = surface.onCamera((next) => update(() => ({ camera: next })));
     const stopClick = surface.onClick((point) => update((current) => ({ route: current.route.add(point) })));
+    const stopDrag = surface.onDrag(ROUTE_HANDLE_LAYER_ID, (index, point) =>
+      update((current) => ({ route: current.route.moveTo(index, point) })),
+    );
     return () => {
       stopCamera();
       stopClick();
+      stopDrag();
     };
   }, [surface, update]);
 

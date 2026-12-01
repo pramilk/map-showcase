@@ -1,0 +1,72 @@
+import type { Map as MapLibreMap, MapLayerMouseEvent, MapLayerTouchEvent, MapMouseEvent } from 'maplibre-gl';
+import { wrapLongitude } from '../geo/angles';
+import type { LatLon } from '../geo/LatLon';
+
+export type DragEngine = Pick<MapLibreMap, 'on' | 'off' | 'getCanvas'>;
+
+/**
+ * Lets the features of one layer be dragged by mouse or finger. Each feature needs an integer `index` property,
+ * which is reported with every new position, at most once per frame. Returns a function that undoes it all.
+ */
+export function dragFeature(map: DragEngine, layerId: string, listener: (index: number, point: LatLon) => void) {
+  const canvas = map.getCanvas();
+  let stopDrag: (() => void) | undefined;
+
+  const start = (event: MapLayerMouseEvent | MapLayerTouchEvent) => {
+    const index = Number(event.features?.[0]?.properties['index']);
+    if (!Number.isInteger(index) || ('points' in event && event.points.length > 1)) return;
+    // Keeps the map still while the feature moves.
+    event.preventDefault();
+    stopDrag?.();
+    canvas.style.cursor = 'grabbing';
+
+    let latest: LatLon | undefined;
+    let frame = 0;
+    const flush = () => {
+      frame = 0;
+      if (latest) listener(index, latest);
+      latest = undefined;
+    };
+    const move = ({ lngLat }: MapMouseEvent | MapLayerTouchEvent) => {
+      latest = { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) };
+      frame ||= requestAnimationFrame(flush);
+    };
+    // Stops the page scrolling under a finger that is dragging.
+    const holdPage = (touch: Event) => touch.preventDefault();
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      flush();
+      map.off('mousemove', move);
+      map.off('touchmove', move);
+      canvas.removeEventListener('touchmove', holdPage);
+      // The window hears a release that happens outside the map.
+      for (const type of ['pointerup', 'pointercancel', 'touchend']) window.removeEventListener(type, stop);
+      canvas.style.cursor = '';
+      stopDrag = undefined;
+    };
+    map.on('mousemove', move);
+    map.on('touchmove', move);
+    canvas.addEventListener('touchmove', holdPage, { passive: false });
+    for (const type of ['pointerup', 'pointercancel', 'touchend']) window.addEventListener(type, stop);
+    stopDrag = stop;
+  };
+
+  const hover = () => {
+    if (!stopDrag) canvas.style.cursor = 'grab';
+  };
+  const leave = () => {
+    if (!stopDrag) canvas.style.cursor = '';
+  };
+  map.on('mousedown', layerId, start);
+  map.on('touchstart', layerId, start);
+  map.on('mouseenter', layerId, hover);
+  map.on('mouseleave', layerId, leave);
+
+  return () => {
+    stopDrag?.();
+    map.off('mousedown', layerId, start);
+    map.off('touchstart', layerId, start);
+    map.off('mouseenter', layerId, hover);
+    map.off('mouseleave', layerId, leave);
+  };
+}

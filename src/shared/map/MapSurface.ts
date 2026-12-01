@@ -27,7 +27,11 @@ export interface MapSurface {
   setCamera(camera: MapCamera): void;
   /** Reports the view now and after every move. Returns an unsubscribe function. */
   onCamera(listener: (camera: MapCamera) => void): () => void;
-  /** Returns an unsubscribe function. */
+  /**
+   * Makes a layer's features draggable; each needs an integer `index` property. Returns an unsubscribe function.
+   */
+  onDrag(layerId: string, listener: (index: number, point: LatLon) => void): () => void;
+  /** A click on a draggable feature is not reported. Returns an unsubscribe function. */
   onClick(listener: (point: LatLon) => void): () => void;
   /** Called when the basemap or its tiles fail to load. Returns an unsubscribe function. */
   onError(listener: () => void): () => void;

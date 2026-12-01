@@ -3,6 +3,7 @@ import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
 import { formatCamera } from './cameraParam';
+import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 
@@ -21,6 +22,9 @@ export type MapEngine = Pick<
   | 'getZoom'
   | 'getBearing'
   | 'getPitch'
+  | 'getCanvas'
+  | 'getLayer'
+  | 'queryRenderedFeatures'
 >;
 
 const FIT_PADDING_PX = 60;
@@ -31,6 +35,7 @@ export class MapLibreSurface implements MapSurface {
   readonly #map: MapEngine;
   readonly #scale: Pick<ScaleControl, 'setUnit'>;
   readonly #overlays = new Map<string, MapOverlay>();
+  readonly #draggable = new Set<string>();
   #basemap: BasemapId;
   #styleReady = false;
 
@@ -84,8 +89,22 @@ export class MapLibreSurface implements MapSurface {
     return () => this.#map.off('moveend', handle);
   }
 
+  onDrag(layerId: string, listener: (index: number, point: LatLon) => void): () => void {
+    this.#draggable.add(layerId);
+    const detach = dragFeature(this.#map, layerId, listener);
+    return () => {
+      this.#draggable.delete(layerId);
+      detach();
+    };
+  }
+
   onClick(listener: (point: LatLon) => void): () => void {
-    const handle = (event: MapMouseEvent) => listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });
+    const handle = (event: MapMouseEvent) => {
+      const layers = [...this.#draggable].filter((id) => this.#map.getLayer(id));
+      // Pressing a draggable feature is the start of a drag, not a click on the map.
+      if (layers.length > 0 && this.#map.queryRenderedFeatures(event.point, { layers }).length > 0) return;
+      listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });
+    };
     this.#map.on('click', handle);
     return () => this.#map.off('click', handle);
   }

@@ -13,6 +13,12 @@ describe('DistanceRoute', () => {
     expect(route.totalMetres).toBeCloseTo(2 * 111_319.49, 0);
   });
 
+  it('moves a point and remeasures, ignoring a point that is not there', () => {
+    const route = new DistanceRoute([a, b]);
+    expect(route.moveTo(1, a).totalMetres).toBe(0);
+    expect(route.moveTo(5, a)).toBe(route);
+  });
+
   it('removes a point', () => {
     expect(new DistanceRoute([a, b]).removeAt(0).points).toEqual([b]);
   });

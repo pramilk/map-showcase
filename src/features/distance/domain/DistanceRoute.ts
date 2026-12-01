@@ -34,6 +34,11 @@ export class DistanceRoute {
     return this.isFull ? this : new DistanceRoute([...this.points, point]);
   }
 
+  moveTo(index: number, point: LatLon): DistanceRoute {
+    if (!this.points[index]) return this;
+    return new DistanceRoute(this.points.map((existing, i) => (i === index ? point : existing)));
+  }
+
   removeAt(index: number): DistanceRoute {
     return new DistanceRoute(this.points.filter((_, i) => i !== index));
   }

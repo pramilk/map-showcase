@@ -8,6 +8,7 @@ export const DISTANCE_PAGE = {
   steps: [
     'Click the map to drop your first point, or type a latitude and longitude.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
+    'Drag a point on the map to move it.',
     'Switch between miles, kilometres and nautical miles.',
     'Copy the page address to share the same points and map view with someone else.',
   ],

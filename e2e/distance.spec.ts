@@ -48,6 +48,27 @@ test('adds a point when the map is clicked', async ({ page }) => {
   }).toPass();
 });
 
+test('drags a point to a new place', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'uses a mouse');
+  await open(page, 'p=0,0;0,1&base=none&map=7.00/0.00000/0.50000');
+  await expect(page.getByText('Natural Earth').first()).toBeAttached();
+  const total = page.locator('strong');
+  await expect(total).toHaveText('69.17 mi');
+  const box = await page.locator('.maplibregl-canvas').boundingBox();
+  if (!box) throw new Error('no map');
+  // The camera is centred between the points, in the part of the map right of the panel.
+  const centre = { x: box.x + (box.width + 384) / 2, y: box.y + box.height / 2 };
+  const halfLeg = (0.5 / 360) * 512 * 2 ** 7;
+  await expect(async () => {
+    await page.mouse.move(centre.x + halfLeg, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + halfLeg, centre.y - 120, { steps: 8 });
+    await page.mouse.up();
+    await expect(total).not.toHaveText('69.17 mi', { timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole('list', { name: 'Points' }).getByRole('listitem')).toHaveCount(2);
+});
+
 test('switches map style from the control on the map', async ({ page }) => {
   // A stand-in for the hosted style, so the test needs no network.
   await page.route('https://tiles.openfreemap.org/**', (route) =>
