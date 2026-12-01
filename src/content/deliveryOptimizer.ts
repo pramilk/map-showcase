@@ -15,9 +15,28 @@ export const DELIVERY_PAGE: ToolPageText = {
     'Press “Find the best order”. The list and the pins are renumbered in visiting order, with arrival times.',
     'To set the order yourself, drag a stop by its dots. The planner then times your order and says how much longer it is than the best.',
     'Change anything, or drag a pin, and the plan updates. Point at the route to see a leg.',
-    'Press “Share route” under the result to open the run in Google Maps in order, send that link or a link to the plan, or copy the stop list.',
-    'Press “Save all places” to keep them, with names, in this browser and add them to a later run.',
+    'Press “Share” beside the finishing time to open the run in Google Maps in order, send that link or a link to the plan, or copy the stop list.',
+    'Press the bookmark on a place to keep it in this browser, or open “Saved” to keep the whole run. Add saved places to a later run from there, or pick one as you type its address.',
     'The page address opens the same run again. Names are not included.',
+  ],
+  figures: [
+    {
+      name: 'delivery-plan',
+      alt: 'Eight stops in Seattle numbered in visiting order along a blue route, with the finishing time and driving time',
+      caption:
+        'A planned run: pins in visiting order, the finishing time, and what the priority and other rules cost. The square green pin is a priority stop.',
+    },
+    {
+      name: 'delivery-options',
+      alt: 'An open stop showing its name, priority box, position, visit-after rule and arrival window',
+      caption:
+        'Open a stop for its options. The bookmark saves the place, the flag makes it a priority and the dots drag it to another position.',
+    },
+    {
+      name: 'delivery-share',
+      alt: 'The Share route window with Google Maps, plan link and stop list choices',
+      caption: 'Share the run as Google Maps directions in order, as a link to this plan or as text.',
+    },
   ],
   method:
     'Your browser times the drive between every pair of places over OpenStreetMap roads, then searches for the visiting order with the lowest cost: the time the run takes, plus penalties for late arrivals, broken rules and priority stops served late. The search is simulated annealing. It finds very good orders but does not prove they are the best possible.',

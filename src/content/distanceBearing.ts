@@ -14,6 +14,13 @@ export const DISTANCE_PAGE: ToolPageText = {
     'Switch between miles and kilometres.',
     'Copy the page address to share the same points and map view with someone else.',
   ],
+  figures: [
+    {
+      name: 'distance',
+      alt: 'A walking path through three numbered points in Seattle, with the total distance and each leg listed',
+      caption: 'Three points measured along walking routes, with the total and each leg.',
+    },
+  ],
   method:
     'Distances are geodesics on the WGS 84 ellipsoid, calculated with Vincenty’s formulae. They measure the shortest path over the Earth’s surface, not the distance by road. For nearly opposite points on the globe, a spherical approximation is used instead. Walk, Bike and Drive routes are found in your browser with the A* algorithm over OpenStreetMap roads.',
   faq: [

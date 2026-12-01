@@ -9,9 +9,17 @@ export const TRAVEL_TIME_PAGE: ToolPageText = {
   steps: [
     'Click the map where you start from. Drag the pin to move it.',
     'Slide to set the travel time, from 1 to 30 minutes.',
-    'Tick Walk, Bike and Drive to compare them. Each shows the ground it reaches, in the colour of its outline on the map.',
+    'Walk, Bike and Drive start ticked; untick any you do not need. Each shows the ground it reaches, in the colour of its outline on the map.',
     'Switch between miles and kilometres.',
     'Copy the page address to share the same place, time and map view.',
+  ],
+  figures: [
+    {
+      name: 'travel-time',
+      alt: 'Outlines around central Seattle showing how far fifteen minutes goes on foot, by bike and by car',
+      caption:
+        'Fifteen minutes from one place: walking in green, cycling in brown and driving in red, with the area of each.',
+    },
   ],
   method:
     'Your browser searches outwards from the pin over OpenStreetMap roads and paths until the time is used up, writes the times onto a grid, and traces the outline of the cells reached in time. Walking and cycling allow for hills; cycling and driving add delays for turns and signals.',

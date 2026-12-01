@@ -14,6 +14,13 @@ export const ELEVATION_PAGE: ToolPageText = {
     'Drag a point to move it, and switch to kilometres for heights in metres.',
     'Copy the page address to share the path.',
   ],
+  figures: [
+    {
+      name: 'elevation',
+      alt: 'A walking path over Queen Anne hill in Seattle beside a chart of its height, with climb, descent and highest point',
+      caption: 'A walk over a hill: the chart shows the height along the path, with the climb and descent.',
+    },
+  ],
   method:
     'Heights come from AWS Terrain Tiles, an open dataset in which each pixel of a map tile encodes a height. The path is sampled at about 200 evenly spaced places and each height is blended from the four nearest pixels. Longer paths use coarser tiles. Climb and descent ignore changes under 3 metres, which are usually noise.',
   faq: [
