@@ -8,6 +8,8 @@ export interface Annealing {
   /** A worse order is first accepted readily if it is worse by about this much. */
   startTemperature: number;
   random: () => number;
+  /** Told the order held after each change tried, with the temperature; for showing the search at work. */
+  onStep?: (step: number, order: readonly number[], temperature: number) => void;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface Annealing {
 export function annealOrder(
   start: readonly number[],
   cost: (order: readonly number[]) => number,
-  { steps, startTemperature, random }: Annealing,
+  { steps, startTemperature, random, onStep }: Annealing,
 ): number[] {
   let order = start.slice();
   let candidate = start.slice();
@@ -30,10 +32,13 @@ export function annealOrder(
   for (let step = 0; step < steps; step++, temperature *= cooling) {
     randomChange(order, candidate, random);
     const value = cost(candidate);
-    if (value > current && random() >= Math.exp((current - value) / temperature)) continue;
-    [order, candidate] = [candidate, order];
-    current = value;
-    if (value < bestCost - 1e-6) {
+    const kept = value <= current || random() < Math.exp((current - value) / temperature);
+    if (kept) {
+      [order, candidate] = [candidate, order];
+      current = value;
+    }
+    onStep?.(step, order, temperature);
+    if (kept && value < bestCost - 1e-6) {
       best = order.slice();
       bestCost = value;
     }

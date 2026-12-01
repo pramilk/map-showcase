@@ -1,0 +1,113 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DeliveryJob, DeliveryPlan } from '../domain/DeliveryPlan';
+import type { DeliveryRouter } from '../services/DeliveryClient';
+import { DeliveryWorkspace } from './DeliveryWorkspace';
+
+vi.mock('../../../shared/map/MapCanvas', () => ({ MapCanvas: () => null }));
+
+/** Visits the stops last to first, a minute apart from 9:00. */
+const reversed = (job: DeliveryJob): DeliveryPlan => ({
+  visits: job.stops
+    .map((_, stop) => stop)
+    .reverse()
+    .map((stop, i) => ({
+      stop,
+      arrive: 9 * 3600 + 60 * (i + 1),
+      depart: 0,
+      waitSeconds: 0,
+      lateSeconds: 0,
+      driveSeconds: 60,
+      metres: 500,
+    })),
+  totals: {
+    finish: 10 * 3600,
+    driveSeconds: 600,
+    metres: 5000,
+    lateSeconds: 0,
+    lateStops: 0,
+    priorityArrival: 0,
+    missingLegs: 0,
+  },
+  legs: [],
+  broken: [],
+  leftOut: [],
+  rulesCost: null,
+});
+
+const router = (plan = vi.fn(async (job: DeliveryJob) => reversed(job))) => ({ plan }) satisfies DeliveryRouter;
+
+const settle = () => act(() => vi.advanceTimersByTimeAsync(1000));
+
+const type = async (text: string) => {
+  fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: text } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  await settle();
+};
+
+const rows = () => within(screen.getByRole('list', { name: 'Stops' })).getAllByRole('listitem');
+
+describe('DeliveryWorkspace', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, '', '/delivery-route-optimizer/');
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('plans typed stops when asked, shows them in visit order, and keeps names out of the address', async () => {
+    const delivery = router();
+    render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery\n47.62, -122.32, Florist');
+    expect(delivery.plan).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Find the best order' }));
+    await settle();
+    expect(rows().map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Start'),
+      expect.stringContaining('Florist9:01 AM'),
+      expect.stringContaining('Bakery9:02 AM'),
+    ]);
+    expect(screen.getByRole('region', { name: 'Plan' }).textContent).toContain('10:00 AM');
+    expect(window.location.hash).toContain('stops=47.61000,-122.31000;47.62000,-122.32000');
+    expect(window.location.hash).not.toContain('Bakery');
+  });
+
+  it('plans again when a rule changes, but not when a name does', async () => {
+    const delivery = router();
+    render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery');
+    fireEvent.click(screen.getByRole('button', { name: 'Find the best order' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: /Bakery/, expanded: false }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Cafe' } });
+    await settle();
+    expect(delivery.plan).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByLabelText('Priority: serve early if practical'));
+    await settle();
+    expect(delivery.plan).toHaveBeenCalledTimes(2);
+    expect(delivery.plan.mock.lastCall?.[0].stops[0]).toMatchObject({ priority: true });
+    expect(window.location.hash).toContain(',p');
+  });
+
+  it('plans a run from its address at once, and shows why planning failed', async () => {
+    window.history.replaceState(null, '', '#from=47.60000,-122.30000&stops=47.61000,-122.31000');
+    const delivery = router(vi.fn(async () => Promise.reject(new Error('The start is too far from any road.'))));
+    render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);
+    await settle();
+    expect(screen.getByRole('alert').textContent).toContain('too far from any road');
+    expect(screen.getByRole('button', { name: 'Find the best order' })).toBeTruthy();
+  });
+
+  it('can load an example and clear it', async () => {
+    const delivery = router();
+    render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);
+    fireEvent.click(screen.getByRole('button', { name: 'Show an example in Seattle' }));
+    await settle();
+    expect(rows()).toHaveLength(9);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all stops' }));
+    await settle();
+    expect(screen.queryByRole('list', { name: 'Stops' })).toBeNull();
+  });
+});

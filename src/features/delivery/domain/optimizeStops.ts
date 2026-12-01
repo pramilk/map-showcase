@@ -1,9 +1,9 @@
-import { annealOrder } from './annealOrder';
+import { annealOrder } from '../../../shared/optimize/annealOrder';
 import { FixedPlaces } from './FixedPlaces';
 import { improveOrder } from './improveOrder';
 import type { RoutingProblem } from './RoutingProblem';
 import { routeCost } from './routeCost';
-import { seededRandom } from './seededRandom';
+import { seededRandom } from '../../../shared/optimize/seededRandom';
 
 /** Changes tried, per stop squared, within the limits below. */
 const STEPS_PER_PAIR = 800;

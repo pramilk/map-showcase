@@ -1,0 +1,207 @@
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { ProgressStatus } from '../../../shared/components/ProgressStatus';
+import { Workspace } from '../../../shared/components/Workspace';
+import type { LatLon } from '../../../shared/geo/LatLon';
+import { MapCanvas } from '../../../shared/map/MapCanvas';
+import type { MapSurface } from '../../../shared/map/MapSurface';
+import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
+import { useMapInteraction } from '../../../shared/map/useMapInteraction';
+import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import { UnitPicker } from '../../../shared/path/UnitPicker';
+import { useFragmentState } from '../../../shared/url/useFragmentState';
+import { DeliveryDraft } from '../domain/DeliveryDraft';
+import {
+  decodeDeliveryView,
+  type DeliveryViewState,
+  EMPTY_VIEW,
+  encodeDeliveryView,
+} from '../domain/deliveryViewState';
+import { exampleDraft } from '../domain/exampleDraft';
+import { stopLabels, stopName } from '../domain/stopText';
+import { type Planning, useDeliveryPlan } from '../hooks/useDeliveryPlan';
+import { browserDeliveryRouter } from '../services/browserDeliveryRouter';
+import type { DeliveryRouter } from '../services/DeliveryClient';
+import { deliveryOverlay, legPopup } from './deliveryMap';
+import { PasteStops } from './PasteStops';
+import { PlanSummary } from './PlanSummary';
+import { RunSettings } from './RunSettings';
+import { StopList } from './StopList';
+
+const PHASES = {
+  roads: 'Timing the roads from each place',
+  order: 'Finding the best order',
+  drawing: 'Drawing the route',
+};
+
+const progressLabel = ({ phase, done, total }: Planning) =>
+  phase === 'order' ? PHASES[phase] : `${PHASES[phase]}, ${Math.min(done + 1, total)} of ${total}`;
+
+const allPoints = ({ start, stops }: DeliveryDraft): LatLon[] => [
+  ...(start ? [start] : []),
+  ...stops.map((stop) => stop.point),
+];
+
+interface Props {
+  /** The static heading and introduction, rendered by the page. */
+  children: ReactNode;
+  router?: DeliveryRouter;
+}
+
+export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: Props) {
+  const { state, setState, ready } = useFragmentState<DeliveryViewState>(
+    EMPTY_VIEW,
+    decodeDeliveryView,
+    encodeDeliveryView,
+  );
+  const { draft, unit, basemap, camera } = state;
+  const [surface, setSurface] = useState<MapSurface | null>(null);
+  // Once asked for, the plan follows every change, until cancelled.
+  const [live, setLive] = useState(false);
+  const job = draft.job();
+  const { plan, planning, problem } = useDeliveryPlan(
+    job,
+    live,
+    router,
+    useCallback(() => setLive(false), []),
+  );
+
+  // A link to a run shows its plan straight away.
+  useEffect(() => {
+    if (ready && decodeDeliveryView(window.location.hash).draft.job()) setLive(true);
+  }, [ready]);
+
+  const update = useCallback(
+    (change: (current: DeliveryViewState) => Partial<DeliveryViewState>) =>
+      setState((current) => ({ ...current, ...change(current) })),
+    [setState],
+  );
+  const setDraft = (next: DeliveryDraft) => update(() => ({ draft: next }));
+
+  useMapInteraction(surface, {
+    camera,
+    points: allPoints(draft),
+    dragLayerId: ROUTE_HANDLE_LAYER_ID,
+    onCamera: useCallback((next) => update(() => ({ camera: next })), [update]),
+    onClick: useCallback((point) => update((current) => ({ draft: current.draft.add(point) })), [update]),
+    onDrag: useCallback(
+      (pin, point) =>
+        update((current) => {
+          // The start, when there is one, is the first pin.
+          const index = current.draft.start ? pin - 1 : pin;
+          return { draft: index < 0 ? current.draft.withStart(point) : current.draft.updateStop(index, { point }) };
+        }),
+      [update],
+    ),
+  });
+
+  useEffect(() => {
+    surface?.setOverlay(deliveryOverlay(draft, plan));
+  }, [surface, draft, plan]);
+
+  useEffect(() => {
+    if (!plan) return;
+    const stop = surface?.onPointerOver(ROUTE_HOVER_LAYER_ID, (point) =>
+      surface.setPopup(point && legPopup(draft, plan, point, unit)),
+    );
+    return () => {
+      stop?.();
+      surface?.setPopup(null);
+    };
+  }, [surface, draft, plan, unit]);
+
+  const showExample = () => {
+    const example = exampleDraft();
+    update(() => ({ draft: example }));
+    surface?.fitTo(allPoints(example));
+    setLive(true);
+  };
+
+  const labels = stopLabels(draft.stops, plan);
+  const nameOf = (index: number) => {
+    const stop = draft.stops[index];
+    return stop ? (stop.name ?? `Stop ${labels[index] === '!' ? stopName(stop) : labels[index]}`) : 'A stop';
+  };
+
+  return (
+    <Workspace
+      panel={
+        <>
+          {children}
+          <div className="flex flex-col gap-3 border-t border-line pt-4">
+            {!live && job && (
+              <button
+                type="button"
+                className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-on-accent"
+                onClick={() => setLive(true)}
+              >
+                Find the best order
+              </button>
+            )}
+            {planning && (
+              <div className="flex flex-col gap-1">
+                <ProgressStatus
+                  label={progressLabel(planning)}
+                  seconds={planning.seconds}
+                  done={planning.done}
+                  total={planning.total}
+                />
+                <button
+                  type="button"
+                  className="min-h-10 self-start text-sm font-medium text-muted underline underline-offset-4 hover:text-ink"
+                  onClick={() => setLive(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            {problem && (
+              <p role="alert" className="text-sm text-route">
+                {problem}
+              </p>
+            )}
+            {plan && <PlanSummary plan={plan} settings={draft.settings} unit={unit} nameOf={nameOf} />}
+            <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
+          </div>
+          <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
+          {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
+          <PasteStops
+            disabled={!ready || draft.isFull}
+            onAdd={(places) => {
+              const next = places.reduce((current, place) => current.add(place.point, place.name), draft);
+              setDraft(next);
+              if (places.length > 1) surface?.fitTo(allPoints(next));
+            }}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
+            {allPoints(draft).length > 0 && (
+              <button
+                type="button"
+                className="min-h-11 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                onClick={() => {
+                  setLive(false);
+                  setDraft(new DeliveryDraft(null, [], draft.settings));
+                }}
+              >
+                Clear all stops
+              </button>
+            )}
+          </div>
+        </>
+      }
+      map={
+        ready && (
+          <MapCanvas
+            basemap={basemap}
+            onBasemapChange={(next) => update(() => ({ basemap: next }))}
+            scaleUnit={DISTANCE_UNITS[unit].scale}
+            camera={camera ?? undefined}
+            panelBeside
+            label="Map"
+            onSurface={setSurface}
+          />
+        )
+      }
+    />
+  );
+}

@@ -1,8 +1,9 @@
 import type { LatLon } from '../geo/LatLon';
+import { areaTiles } from './areaTiles';
 import { carProfile } from './carProfile';
 import { OneToManySearch, type SearchOptions, type Travel } from './OneToManySearch';
 import { boundsAround } from './SearchBounds';
-import { type RoadPoint, snapToRoad } from './snapToRoad';
+import { snapToRoad } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
 
 export interface TravelMatrix {
@@ -37,11 +38,14 @@ export class TravelMatrixBuilder {
 
   async build(points: readonly LatLon[], options: MatrixOptions): Promise<TravelMatrix> {
     const { access } = options.profile ?? carProfile;
-    const roads: (RoadPoint | null)[] = [];
-    for (const point of points) {
-      options.signal?.throwIfAborted();
-      roads.push(await snapToRoad(point, this.#tiles, access));
+    options.signal?.throwIfAborted();
+    // Ask for the whole area at once: one at a time as searches reach them, the downloads take far longer.
+    for (const [x, y] of areaTiles(points)) {
+      const tile = this.#tiles.get(x, y);
+      // A search that needs a tile that failed asks for it again.
+      if (tile instanceof Promise) tile.catch(() => {});
     }
+    const roads = await Promise.all(points.map((point) => snapToRoad(point, this.#tiles, access)));
     const bounds = options.bounds ?? boundsAround(points);
     const travel: (Travel | null)[][] = [];
     let nodesSettled = 0;

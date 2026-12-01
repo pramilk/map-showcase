@@ -1,6 +1,6 @@
 // Times the stop optimizer on random stops. Usage: npm run bench:optimize -- <stops>
 import { optimizeStops } from '../src/features/delivery/domain/optimizeStops';
-import { seededRandom } from '../src/features/delivery/domain/seededRandom';
+import { seededRandom } from '../src/shared/optimize/seededRandom';
 import { testProblem } from '../src/features/delivery/domain/testProblem';
 import { walkRoute } from '../src/features/delivery/domain/walkRoute';
 

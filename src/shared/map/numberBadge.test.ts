@@ -1,14 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { badgeId, badgeNumber, drawBadge } from './numberBadge';
+import { badgeId, badgeLabel, drawBadge } from './numberBadge';
 import { fakeCanvas } from './testing/fakeCanvas';
 
 describe('number pins', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('names pins and reads the names back', () => {
-    expect(badgeNumber(badgeId(12))).toBe(12);
-    expect(badgeNumber('airport')).toBeNull();
-    expect(badgeNumber('badge-x')).toBeNull();
+    expect(badgeLabel(badgeId(12))).toBe('12');
+    expect(badgeLabel(badgeId('S'))).toBe('S');
+    expect(badgeLabel('airport')).toBeNull();
+    expect(badgeLabel('badge-x')).toBeNull();
   });
 
   it('draws the number, and gives up without a canvas', () => {

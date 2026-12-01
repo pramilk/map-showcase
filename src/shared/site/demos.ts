@@ -26,10 +26,10 @@ export const DEMOS: readonly Demo[] = [
     slug: 'delivery-route-optimizer',
     section: 'routing',
     title: 'Delivery route optimizer',
-    summary: 'The best stop order for one driver, with priorities and deadlines.',
+    summary: 'The best order for one driver, with priorities and deadlines.',
     thumbnail: 'M20 85H60V40H150V85H210V40',
     color: '#b4460f',
-    status: 'planned',
+    status: 'live',
   },
   {
     slug: 'travel-time-areas',

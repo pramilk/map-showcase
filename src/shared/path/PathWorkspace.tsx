@@ -1,8 +1,10 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from '../components/Workspace';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
 import type { PopupContent } from '../map/PopupContent';
+import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../map/routeOverlay';
+import { useMapInteraction } from '../map/useMapInteraction';
 import { browserRouter } from '../routing/browserRouter';
 import type { Router } from '../routing/RouteClient';
 import { AddPointForm } from './AddPointForm';
@@ -12,7 +14,7 @@ import { type DistanceUnit, DISTANCE_UNITS } from './distanceUnits';
 import { GeoPath } from './GeoPath';
 import { hoverText } from './hoverText';
 import type { DrawnLeg } from './PathGeometry';
-import { PATH_HANDLE_LAYER_ID, PATH_HOVER_LAYER_ID, pathOverlay } from './pathOverlay';
+import { pathOverlay } from './pathOverlay';
 import { PointList } from './PointList';
 import { SearchProgress } from './SearchProgress';
 import { TravelPicker } from './TravelPicker';
@@ -56,7 +58,6 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   const { state, setState, ready } = useViewState(defaultMode);
   const { route, unit, basemap, camera, mode } = state;
   const [surface, setSurface] = useState<MapSurface | null>(null);
-  const initial = useRef({ points: route.points, camera });
   const drawn = useDrawnPath(route, mode, router);
   const [hover, setHover] = useState<number | null>(null);
   const view = useMemo(() => ({ path: route, legs: drawn.legs, unit, setHover }), [route, drawn.legs, unit]);
@@ -67,28 +68,17 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
     [setState],
   );
 
-  if (!surface) initial.current = { points: route.points, camera };
-
-  useEffect(() => {
-    if (!surface) return;
-    // A link with a camera restores it exactly; one with only points frames them.
-    if (!initial.current.camera) surface.fitTo(initial.current.points);
-    const stopCamera = surface.onCamera((next) => update(() => ({ camera: next })));
-    const stopClick = surface.onClick((point) => update((current) => ({ route: current.route.add(point) })));
-    const stopDrag = surface.onDrag(PATH_HANDLE_LAYER_ID, (index, point) =>
-      update((current) => ({ route: current.route.moveTo(index, point) })),
-    );
-    return () => {
-      stopCamera();
-      stopClick();
-      stopDrag();
-    };
-  }, [surface, update]);
-
-  // Follows the address bar when it is edited; a camera the map reported itself changes nothing.
-  useEffect(() => {
-    if (camera) surface?.setCamera(camera);
-  }, [surface, camera]);
+  useMapInteraction(surface, {
+    camera,
+    points: route.points,
+    dragLayerId: ROUTE_HANDLE_LAYER_ID,
+    onCamera: useCallback((next) => update(() => ({ camera: next })), [update]),
+    onClick: useCallback((point) => update((current) => ({ route: current.route.add(point) })), [update]),
+    onDrag: useCallback(
+      (index, point) => update((current) => ({ route: current.route.moveTo(index, point) })),
+      [update],
+    ),
+  });
 
   useEffect(() => {
     surface?.setOverlay(pathOverlay(route, drawn.legs));
@@ -96,7 +86,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
 
   useEffect(
     () =>
-      surface?.onPointerOver(PATH_HOVER_LAYER_ID, (point) =>
+      surface?.onPointerOver(ROUTE_HOVER_LAYER_ID, (point) =>
         setHover(point ? (nearestOnPath(drawn.legs, point)?.metres ?? null) : null),
       ),
     [surface, drawn.legs],

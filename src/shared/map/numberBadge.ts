@@ -1,4 +1,4 @@
-// Numbered map pins drawn on demand, so they need no font files from the basemap and survive style changes.
+// Labelled map pins drawn on demand, so they need no font files from the basemap and survive style changes.
 
 const PREFIX = 'badge-';
 export const BADGE_PIXEL_RATIO = 2;
@@ -13,16 +13,19 @@ const TIP_Y = HEIGHT - 4;
 const COLOR = '#c2490f';
 const RIM = '#8f3208';
 
-export const badgeId = (value: number) => `${PREFIX}${value}`;
+export const badgeId = (label: string | number) => `${PREFIX}${label}`;
 
-/** The number in a badge image id, or null for any other id. */
-export function badgeNumber(id: string): number | null {
-  const value = id.startsWith(PREFIX) ? Number(id.slice(PREFIX.length)) : Number.NaN;
-  return Number.isInteger(value) && value >= 0 ? value : null;
+/** Pins say a number, "S" for a start, or "!" for a place that cannot be served. */
+const LABEL = /^(\d{1,3}|S|!)$/;
+
+/** What the pin named by this image id says, or null for any other id. */
+export function badgeLabel(id: string): string | null {
+  const label = id.startsWith(PREFIX) ? id.slice(PREFIX.length) : '';
+  return LABEL.test(label) ? label : null;
 }
 
 /** The pin's pixels, or null where there is no canvas to draw on. */
-export function drawBadge(value: number): ImageData | null {
+export function drawBadge(label: string | number): ImageData | null {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -47,15 +50,15 @@ export function drawBadge(value: number): ImageData | null {
   context.strokeStyle = RIM;
   context.stroke();
 
-  // A white disc holds the number.
+  // A white disc holds the label.
   context.beginPath();
   context.arc(CENTER_X, HEAD_Y, 18, 0, 2 * Math.PI);
   context.fillStyle = '#ffffff';
   context.fill();
   context.fillStyle = RIM;
-  context.font = `700 ${value > 9 ? 21 : 25}px "Space Grotesk Variable", system-ui, sans-serif`;
+  context.font = `700 ${String(label).length > 1 ? 21 : 25}px "Space Grotesk Variable", system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(String(value), CENTER_X, HEAD_Y + 1.5);
+  context.fillText(String(label), CENTER_X, HEAD_Y + 1.5);
   return context.getImageData(0, 0, WIDTH, HEIGHT);
 }

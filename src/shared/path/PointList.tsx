@@ -1,3 +1,5 @@
+import { RemoveButton } from '../components/RemoveButton';
+import { StopMarker } from '../components/StopMarker';
 import { formatDuration } from './formatDuration';
 import type { GeoPath } from './GeoPath';
 import type { DrawnLeg } from './PathGeometry';
@@ -32,8 +34,8 @@ export function PointList({ route, legs, unit, onRemove }: Props) {
             {index < route.points.length - 1 && (
               <span aria-hidden="true" className="absolute bottom-0 left-3 h-3 w-0.5 bg-route/40" />
             )}
-            <span className="mb-2.5 flex size-6.5 shrink-0 items-center justify-center rounded-full bg-route text-xs font-semibold text-white tabular-nums">
-              {index + 1}
+            <span className="mb-2.5">
+              <StopMarker label={index + 1} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col pb-3">
               {leg && (
@@ -48,16 +50,9 @@ export function PointList({ route, legs, unit, onRemove }: Props) {
                 {point.lat.toFixed(5)}, {point.lon.toFixed(5)}
               </span>
             </span>
-            <button
-              type="button"
-              className="mb-0.5 flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink"
-              aria-label={`Remove point ${index + 1}`}
-              onClick={() => onRemove(index)}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5" stroke="currentColor" strokeWidth="1.8">
-                <path d="M3 3l10 10M13 3L3 13" strokeLinecap="round" />
-              </svg>
-            </button>
+            <span className="mb-0.5">
+              <RemoveButton label={`Remove point ${index + 1}`} onClick={() => onRemove(index)} />
+            </span>
           </li>
         );
       })}

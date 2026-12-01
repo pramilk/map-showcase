@@ -6,7 +6,7 @@ import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
-import { BADGE_PIXEL_RATIO, badgeNumber, drawBadge } from './numberBadge';
+import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
 import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
 
@@ -174,9 +174,9 @@ export class MapLibreSurface implements MapSurface {
   };
 
   readonly #addBadge = (id: string): void => {
-    const value = badgeNumber(id);
-    if (value === null || this.#map.hasImage(id)) return;
-    const image = drawBadge(value);
+    const label = badgeLabel(id);
+    if (label === null || this.#map.hasImage(id)) return;
+    const image = drawBadge(label);
     if (image) this.#map.addImage(id, image, { pixelRatio: BADGE_PIXEL_RATIO });
   };
 

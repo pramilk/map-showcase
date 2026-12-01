@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" font-family="system-ui, sans-serif">
+  <title>Three ways of changing the order of stops</title>
+  <rect width="640" height="250" rx="12" fill="#eef2f0"/>
+  <g font-size="14" fill="#14231e">
+    <text x="20" y="34" font-weight="700">Starting order</text>
+    <text x="20" y="94" font-weight="700">Move a short run</text>
+    <text x="20" y="154" font-weight="700">Reverse a stretch</text>
+    <text x="20" y="214" font-weight="700">Swap two stops</text>
+  </g>
+  <g transform="translate(190 12)" font-size="14" font-weight="700" text-anchor="middle">
+    <g fill="#fff" stroke="#c5d2cb">
+      <path d="M0 0h44v36H0zM52 0h44v36H52zM104 0h44v36h-44zM156 0h44v36h-44zM208 0h44v36h-44zM260 0h44v36h-44zM312 0h44v36h-44z"/>
+    </g>
+    <g fill="#14231e"><text x="22" y="23">A</text><text x="74" y="23">B</text><text x="126" y="23">C</text><text x="178" y="23">D</text><text x="230" y="23">E</text><text x="282" y="23">F</text><text x="334" y="23">G</text></g>
+  </g>
+  <g transform="translate(190 72)" font-size="14" font-weight="700" text-anchor="middle">
+    <g fill="#fff" stroke="#c5d2cb">
+      <path d="M0 0h44v36H0zM52 0h44v36H52zM104 0h44v36h-44zM156 0h44v36h-44zM208 0h44v36h-44zM260 0h44v36h-44zM312 0h44v36h-44z"/>
+    </g>
+    <path d="M208 0h44v36h-44zM260 0h44v36h-44z" fill="#f6dccd" stroke="#c2490f"/>
+    <g fill="#14231e"><text x="22" y="23">A</text><text x="74" y="23">B</text><text x="126" y="23">E</text><text x="178" y="23">F</text><text x="230" y="23">C</text><text x="282" y="23">D</text><text x="334" y="23">G</text></g>  </g>
+  <g transform="translate(190 132)" font-size="14" font-weight="700" text-anchor="middle">
+    <g fill="#fff" stroke="#c5d2cb">
+      <path d="M0 0h44v36H0zM312 0h44v36h-44z"/>
+    </g>
+    <path d="M52 0h44v36H52zM104 0h44v36h-44zM156 0h44v36h-44zM208 0h44v36h-44zM260 0h44v36h-44z" fill="#f6dccd" stroke="#c2490f"/>
+    <g fill="#14231e"><text x="22" y="23">A</text><text x="74" y="23">F</text><text x="126" y="23">E</text><text x="178" y="23">D</text><text x="230" y="23">C</text><text x="282" y="23">B</text><text x="334" y="23">G</text></g>
+  </g>
+  <g transform="translate(190 192)" font-size="14" font-weight="700" text-anchor="middle">
+    <g fill="#fff" stroke="#c5d2cb">
+      <path d="M0 0h44v36H0zM104 0h44v36h-44zM156 0h44v36h-44zM208 0h44v36h-44zM312 0h44v36h-44z"/>
+    </g>
+    <path d="M52 0h44v36H52zM260 0h44v36h-44z" fill="#f6dccd" stroke="#c2490f"/>
+    <g fill="#14231e"><text x="22" y="23">A</text><text x="74" y="23">F</text><text x="126" y="23">C</text><text x="178" y="23">D</text><text x="230" y="23">E</text><text x="282" y="23">B</text><text x="334" y="23">G</text></g>
+  </g>
+</svg>

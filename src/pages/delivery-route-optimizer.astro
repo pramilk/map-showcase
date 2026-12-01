@@ -1,0 +1,15 @@
+---
+import { DELIVERY_PAGE } from '../content/deliveryOptimizer';
+import { DeliveryWorkspace } from '../features/delivery/components/DeliveryWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('delivery-route-optimizer');
+---
+
+<ToolPageLayout demo={demo} page={DELIVERY_PAGE}>
+  <DeliveryWorkspace client:idle>
+    <ToolHeading title={demo.title} intro={DELIVERY_PAGE.intro} />
+  </DeliveryWorkspace>
+</ToolPageLayout>
