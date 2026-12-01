@@ -52,6 +52,13 @@ export const SOFTWARE: readonly Credit[] = [
     packages: ['astronomy-engine'],
   },
   {
+    name: 'ColorBrewer colours',
+    url: 'https://colorbrewer2.org/',
+    license: 'Apache-2.0',
+    use: 'Choropleth maps. This product includes color specifications and designs developed by Cynthia Brewer',
+    packages: [],
+  },
+  {
     name: 'Astro',
     url: 'https://astro.build',
     license: 'MIT',

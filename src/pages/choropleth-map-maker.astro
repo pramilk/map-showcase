@@ -1,0 +1,15 @@
+---
+import { CHOROPLETH_PAGE } from '../content/choropleth';
+import { ChoroplethWorkspace } from '../features/choropleth/components/ChoroplethWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('choropleth-map-maker');
+---
+
+<ToolPageLayout demo={demo} page={CHOROPLETH_PAGE}>
+  <ChoroplethWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={CHOROPLETH_PAGE.quickSteps} />
+  </ChoroplethWorkspace>
+</ToolPageLayout>

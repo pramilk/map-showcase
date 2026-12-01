@@ -941,3 +941,67 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
     text(450, 134, 'at home, far north', { anchor: 'middle' }),
   ]);
 }
+
+// Making a choropleth, and how the choice of classes changes it.
+{
+  const shades = ['#edf8e9', '#bae4b3', '#74c476', '#31a354', '#006d2c'];
+  const countries = [
+    ['France', 68],
+    ['Japan', 124],
+    ['Brazil', 216],
+    ['India', 1429],
+  ];
+  const table = (highlight) =>
+    countries.map(([name, value], i) => [
+      rect(30, 50 + i * 40, 190, 34, { fill: highlight === i ? WASH : '#fff' }),
+      text(42, 72 + i * 40, name),
+      text(208, 72 + i * 40, value, { anchor: 'end' }),
+    ]);
+  const shapes = (fills) =>
+    [
+      [360, 60, 90, 70],
+      [520, 70, 70, 60],
+      [370, 150, 110, 80],
+      [500, 145, 90, 85],
+    ].map(([x, y, w, h], i) => [
+      rect(x, y, w, h, { fill: fills[i], stroke: GREEN, rx: 14 }),
+      text(x + w / 2, y + h / 2 + 5, countries[i][0], {
+        anchor: 'middle',
+        size: 12,
+        color: fills[i] === shades[4] ? '#fff' : INK,
+      }),
+    ]);
+  const plain = ['#fff', '#fff', '#fff', '#fff'];
+  const frame = (n, title, parts) =>
+    draw(`choropleth-steps-${n}`, title, 280, [parts, text(320, 264, title, { anchor: 'middle', weight: 700 })]);
+  frame(1, 'A table: one country per row, with its value', [table(-1)]);
+  frame(2, 'Each row is matched to a country outline', [
+    table(2),
+    shapes(plain),
+    path('M222 147C290 147 300 190 368 190', { stroke: ORANGE, width: 2.5 }),
+  ]);
+  frame(3, 'The values are sorted and cut into classes', [
+    path('M60 140H580', { stroke: MUTED }),
+    [68, 124, 216, 1429].map((v, i) => [
+      dot(80 + i * 160, 140, 8, GREEN),
+      text(80 + i * 160, 170, v, { anchor: 'middle' }),
+    ]),
+    [160, 320, 480].map((x) => path(`M${x} 100V180`, { stroke: ORANGE, width: 2.5, dash: '6 5' })),
+  ]);
+  frame(4, 'Each class gets a shade', [table(-1), shapes([shades[1], shades[2], shades[3], shades[4]])]);
+
+  const values = [2, 3, 3, 4, 5, 5, 6, 7, 8, 9, 11, 13, 16, 22, 60];
+  const row = (y, label, classOf) => [
+    text(30, y - 16, label, { weight: 700 }),
+    values.map((value, i) => [
+      rect(30 + i * 39, y, 35, 35, { fill: shades[classOf(value, i)], stroke: LINE, rx: 4 }),
+      text(47 + i * 39, y + 22, value, { anchor: 'middle', size: 12, color: classOf(value, i) > 2 ? '#fff' : INK }),
+    ]),
+  ];
+  draw('choropleth-classes', 'The same values cut two ways', 200, [
+    row(50, 'Equal intervals: nearly everything lands in the lightest class', (v) =>
+      Math.min(4, Math.floor((v - 2) / 11.6)),
+    ),
+    row(140, 'Quantiles: the same number in each class', (_, i) => Math.floor(i / 3)),
+  ]);
+}

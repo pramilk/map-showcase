@@ -25,7 +25,7 @@ test.describe('without JavaScript', () => {
 
     // Each article leads to the others.
     const others = page.getByRole('navigation', { name: 'Other articles' });
-    await expect(others.getByRole('link')).toHaveCount(19);
+    await expect(others.getByRole('link')).toHaveCount(20);
     await others.getByRole('link', { name: /^Dijkstra/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Dijkstra');
   });

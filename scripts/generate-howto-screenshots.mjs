@@ -47,6 +47,7 @@ const SHOTS = [
   { name: 'eclipse', path: '/eclipse-map/#e=2026-08-12&map=2.20/55/-15' },
   { name: 'projections', path: '/map-projection-explorer/#vs=mercator&tissot=1' },
   { name: 'country-size', path: '/country-size-comparison/#c=180;304:2,5&map=2.20/25/0' },
+  { name: 'choropleth', path: '/choropleth-map-maker/#ex=1' },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];
 

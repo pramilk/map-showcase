@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200" font-family="system-ui, sans-serif">
+<title>The same values cut two ways</title>
+<rect width="640" height="200" rx="12" fill="#eef2f0"/>
+<text x="30" y="34" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Equal intervals: nearly everything lands in the lightest class</text>
+<rect x="30" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="47" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">2</text>
+<rect x="69" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="86" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">3</text>
+<rect x="108" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="125" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">3</text>
+<rect x="147" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="164" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">4</text>
+<rect x="186" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="203" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">5</text>
+<rect x="225" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="242" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">5</text>
+<rect x="264" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="281" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">6</text>
+<rect x="303" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="320" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">7</text>
+<rect x="342" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="359" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">8</text>
+<rect x="381" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="398" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">9</text>
+<rect x="420" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="437" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">11</text>
+<rect x="459" y="50" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="476" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">13</text>
+<rect x="498" y="50" width="35" height="35" rx="4" fill="#bae4b3" stroke="#c5d2cb"/>
+<text x="515" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">16</text>
+<rect x="537" y="50" width="35" height="35" rx="4" fill="#bae4b3" stroke="#c5d2cb"/>
+<text x="554" y="72" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">22</text>
+<rect x="576" y="50" width="35" height="35" rx="4" fill="#006d2c" stroke="#c5d2cb"/>
+<text x="593" y="72" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">60</text>
+<text x="30" y="124" font-size="14" fill="#14231e" font-weight="700" text-anchor="start">Quantiles: the same number in each class</text>
+<rect x="30" y="140" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="47" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">2</text>
+<rect x="69" y="140" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="86" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">3</text>
+<rect x="108" y="140" width="35" height="35" rx="4" fill="#edf8e9" stroke="#c5d2cb"/>
+<text x="125" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">3</text>
+<rect x="147" y="140" width="35" height="35" rx="4" fill="#bae4b3" stroke="#c5d2cb"/>
+<text x="164" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">4</text>
+<rect x="186" y="140" width="35" height="35" rx="4" fill="#bae4b3" stroke="#c5d2cb"/>
+<text x="203" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">5</text>
+<rect x="225" y="140" width="35" height="35" rx="4" fill="#bae4b3" stroke="#c5d2cb"/>
+<text x="242" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">5</text>
+<rect x="264" y="140" width="35" height="35" rx="4" fill="#74c476" stroke="#c5d2cb"/>
+<text x="281" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">6</text>
+<rect x="303" y="140" width="35" height="35" rx="4" fill="#74c476" stroke="#c5d2cb"/>
+<text x="320" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">7</text>
+<rect x="342" y="140" width="35" height="35" rx="4" fill="#74c476" stroke="#c5d2cb"/>
+<text x="359" y="162" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">8</text>
+<rect x="381" y="140" width="35" height="35" rx="4" fill="#31a354" stroke="#c5d2cb"/>
+<text x="398" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">9</text>
+<rect x="420" y="140" width="35" height="35" rx="4" fill="#31a354" stroke="#c5d2cb"/>
+<text x="437" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">11</text>
+<rect x="459" y="140" width="35" height="35" rx="4" fill="#31a354" stroke="#c5d2cb"/>
+<text x="476" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">13</text>
+<rect x="498" y="140" width="35" height="35" rx="4" fill="#006d2c" stroke="#c5d2cb"/>
+<text x="515" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">16</text>
+<rect x="537" y="140" width="35" height="35" rx="4" fill="#006d2c" stroke="#c5d2cb"/>
+<text x="554" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">22</text>
+<rect x="576" y="140" width="35" height="35" rx="4" fill="#006d2c" stroke="#c5d2cb"/>
+<text x="593" y="162" font-size="12" fill="#fff" font-weight="400" text-anchor="middle">60</text>
+</svg>

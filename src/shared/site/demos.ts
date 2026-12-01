@@ -86,6 +86,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'choropleth-map-maker',
+    section: 'tools',
+    title: 'Choropleth map maker',
+    summary: 'Colour a world map from your own numbers.',
+    thumbnail: 'M30 30h60v60H30zM100 40h60v40h-60zM170 25h60v70h-60z',
+    color: '#14513f',
+    status: 'live',
+  },
+  {
     slug: 'poi-explorer',
     section: 'places',
     title: 'Places explorer',
