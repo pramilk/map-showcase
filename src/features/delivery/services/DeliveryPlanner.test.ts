@@ -53,6 +53,20 @@ describe('DeliveryPlanner', () => {
     expect(plan.visits.map((visit) => visit.stop)).toEqual([2]);
   });
 
+  it('counts the limit in a straight line from the start: 100 km is searched for, 160 km is left out', async () => {
+    const { planner: delivery } = planner();
+    // A degree of latitude is about 111 km. Neither place is on a road, so a place that is searched for is "noRoad".
+    const stops = [
+      { point: { lat: start.lat + 0.9, lon: start.lon } },
+      { point: { lat: start.lat + 1.45, lon: start.lon } },
+    ];
+    const plan = await delivery.plan({ start, stops, settings }, signal, () => {});
+    expect(plan.leftOut).toEqual([
+      { stop: 0, reason: 'noRoad' },
+      { stop: 1, reason: 'tooFar' },
+    ]);
+  });
+
   it('draws a straight line where only the detailed route fails', async () => {
     const { planner: delivery } = planner(vi.fn(async () => Promise.reject(new RouteError('No way.'))));
     const plan = await delivery.plan({ start, stops: [{ point: end }], settings }, signal, () => {});

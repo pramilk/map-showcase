@@ -44,7 +44,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     {
       question: 'How many stops can I plan?',
       answer:
-        'Up to 50, all within 70 km (43 miles) of the start, anywhere in the US. Larger runs take longer to time: expect from a few seconds to a minute, depending on how far apart the stops are and your connection.',
+        'Up to 50, all within 150 km (93 miles) of the start as the crow flies, anywhere in the US. The drive can be longer than that where roads wind round water or hills. Larger runs and farther stops take longer to time: expect from a few seconds to a minute, depending on how far apart the stops are and your connection.',
     },
     {
       question: 'Can I enter street addresses?',

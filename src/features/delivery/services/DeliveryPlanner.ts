@@ -9,8 +9,11 @@ import { planDelivery } from '../domain/planDelivery';
 import type { RoutingProblem } from '../domain/RoutingProblem';
 import type { RouteTotals, Visit } from '../domain/walkRoute';
 
-/** Stops further than this from the start are left out: the search is meant for one city or region. */
-export const MAX_FROM_START_M = 70_000;
+/**
+ * Stops further than this from the start, in a straight line, are left out: the search is meant for one city or
+ * region. It matches the longest leg the drive planner draws, so every leg can be drawn along the roads.
+ */
+export const MAX_FROM_START_M = 150_000;
 /** No drive between two stops within that range takes this long. */
 const MAX_LEG_SECONDS = 4 * 3600;
 

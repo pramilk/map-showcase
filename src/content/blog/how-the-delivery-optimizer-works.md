@@ -101,7 +101,7 @@ After the route is shown, the planner solves the run again without its prioritie
 
 - One driver, one vehicle, no load or capacity.
 - No live traffic or ferries.
-- Stops must be within 70 km of the start.
+- Stops must be within 150 km (93 miles) of the start in a straight line. That is not the drive: a stop across a bay can be 25 km away and 100 km by road, and the search looks wider when the way round leaves the usual area.
 - Street addresses are looked up by the US Census geocoder, through this site, which keeps no record of them.
 - A stop with no road to it and back is left off the route and named.
 

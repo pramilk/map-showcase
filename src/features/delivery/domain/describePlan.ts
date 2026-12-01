@@ -7,7 +7,7 @@ import type { DeliverySettings } from './DeliverySettings';
 const LEFT_OUT: Record<LeftOut, [why: string, remedy: string]> = {
   noRoad: ['is too far from any road', ' Move its pin closer to one.'],
   noWay: ['cannot be reached by road and left again', ' Move its pin.'],
-  tooFar: ['is more than 70 km (43 mi) from the start', ''],
+  tooFar: ['is more than 150 km (93 mi) in a straight line from the start', ''],
 };
 
 const BROKEN: Record<RuleKind, string> = {
