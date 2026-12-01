@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Prose from '../../shared/components/Prose.astro';
+
+const articles = (await getCollection('blog')).sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf());
+---
+
+<BaseLayout
+  theme="tool"
+  title="Blog: how web maps and routing work | MapShowcase"
+  description="Plain explanations of the techniques behind the demos: travel time areas, PMTiles, routing and open map data."
+>
+  <Prose>
+    <h1>Blog</h1>
+    <p>How the demos on this site work.</p>
+    {
+      articles.map(({ id, data }) => (
+        <article>
+          <h2>
+            <a href={`/blog/${id}/`}>{data.title}</a>
+          </h2>
+          <p>{data.description}</p>
+        </article>
+      ))
+    }
+  </Prose>
+</BaseLayout>

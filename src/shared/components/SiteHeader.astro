@@ -6,5 +6,6 @@ import { SECTIONS } from '../site/demos';
   <a href="/" class="font-display flex min-h-11 items-center text-lg font-bold">MapShowcase</a>
   <nav aria-label="Sections" class="flex flex-wrap gap-x-5 text-sm font-medium">
     {Object.entries(SECTIONS).map(([id, label]) => <a class="flex min-h-11 items-center text-accent" href={`/#${id}`}>{label}</a>)}
+    <a class="flex min-h-11 items-center text-accent" href="/blog/">Blog</a>
   </nav>
 </header>

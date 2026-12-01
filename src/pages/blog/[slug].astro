@@ -1,0 +1,42 @@
+---
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Prose from '../../shared/components/Prose.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('blog')).map((article) => ({ params: { slug: article.id }, props: { article } }));
+}
+
+interface Props {
+  article: CollectionEntry<'blog'>;
+}
+
+const { article } = Astro.props;
+const { title, description, published } = article.data;
+const { Content } = await render(article);
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title,
+    description,
+    datePublished: published.toISOString().slice(0, 10),
+    url: new URL(Astro.url.pathname, Astro.site).href,
+  },
+];
+---
+
+<BaseLayout theme="tool" title={`${title} | MapShowcase`} description={description} structuredData={structuredData}>
+  <Prose>
+    <p><a href="/blog/">All articles</a></p>
+    <article>
+      <h1>{title}</h1>
+      <p class="text-sm text-muted">
+        <time datetime={published.toISOString().slice(0, 10)}>
+          {published.toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })}
+        </time>
+      </p>
+      <Content />
+    </article>
+  </Prose>
+</BaseLayout>

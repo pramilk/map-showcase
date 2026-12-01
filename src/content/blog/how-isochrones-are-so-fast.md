@@ -1,0 +1,60 @@
+---
+
+title: How travel time areas can be calculated in the browser
+description: An isochrone shows how far you can get in a set time. This is how a browser can draw one over a road network of the whole US without a routing server.
+published: 2026-11-30
+---
+
+An isochrone is the area you can reach from a point within a set time, such as everywhere within 15 minutes on foot. The usual way to draw one is to ask a routing server. The engine described here does the work in your browser instead.
+
+It runs today in Topaz, an earlier project by the same author. Travel time areas are planned for this site and will use the same engine.
+
+## Prepare the roads once
+
+The slow work happens ahead of time. A script reads OpenStreetMap roads and elevation data and writes them as a graph: points where roads meet or bend, and directed edges between them with a length, a speed and the access each travel mode has.
+
+The graph is cut into map tiles at zoom level 12, and all of them are stored in one [PMTiles](/blog/what-is-pmtiles/) file. For the whole US that is:
+
+|                        |                   |
+| ---------------------- | ----------------- |
+| Tiles                  | 147,897           |
+| Road nodes             | about 100 million |
+| Directed edges         | about 249 million |
+| File size              | 2.4 GB            |
+| Median compressed tile | 5 KB              |
+
+## Download only what the search touches
+
+Nobody downloads 2.4 GB. The search starts in one tile. When it reaches a road that continues into a neighboring tile, it asks for that tile, using an HTTP range request for just those bytes. A short walk needs only a handful of tiles.
+
+## Make tiles cheap to read
+
+Inside a tile, each property is a plain array of numbers: all the lengths together, all the speeds together, and so on. The browser views the downloaded bytes as typed arrays directly, so there is almost nothing to parse and no object is created per road.
+
+## Search outwards until the time is used up
+
+The search is Dijkstra's algorithm. It always continues from the point that can be reached soonest, and it stops when that time passes your limit. The time for each road is its length divided by its speed, with adjustments:
+
+- hills slow walking and cycling,
+- signals, stop signs and turns add seconds for cars and bikes,
+- banned turns are skipped.
+
+This runs in Web Workers, one for each travel mode, so the page stays responsive and walking, cycling and driving can be calculated at the same time. The workers share one download cache, so no tile is fetched twice.
+
+## Turn roads into a shape
+
+The search produces roads and arrival times, not an area. To get a shape:
+
+1. Lay a grid over the reached roads, with cells of 40 m for walking, 80 m for cycling and 120 m for driving.
+2. Write each road's arrival time into the cells it passes through.
+3. Let the times spread two cells outwards at walking pace, to cover the ground between roads.
+4. Trace the outline of all cells under the limit, using the marching squares method from the d3-contour library.
+
+Coarser cells for larger areas keep the grid, and the time to trace it, roughly the same size.
+
+## What it does not do
+
+- There is no live traffic, so times are estimates.
+- The graph has no ferries.
+- Turn restrictions are handled approximately.
+- Very long travel times mean many tiles and a long wait, so the time limit is kept short.
