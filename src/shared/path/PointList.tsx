@@ -1,5 +1,6 @@
 import { RemoveButton } from '../components/RemoveButton';
 import { StopMarker } from '../components/StopMarker';
+import { formatPoint } from '../url/formatPoint';
 import { type DistanceUnit, formatBearing, formatDistance } from './distanceUnits';
 import { formatDuration } from './formatDuration';
 import type { GeoPath } from './GeoPath';
@@ -9,11 +10,13 @@ interface Props {
   route: GeoPath;
   legs: readonly DrawnLeg[];
   unit: DistanceUnit;
+  /** The address of each point, by `formatPoint`, for those found. */
+  names?: ReadonlyMap<string, string>;
   onRemove: (index: number) => void;
 }
 
 /** The points drawn as a route: numbered stops joined by a line, with each leg written on the way to its stop. */
-export function PointList({ route, legs, unit, onRemove }: Props) {
+export function PointList({ route, legs, unit, names, onRemove }: Props) {
   if (route.points.length === 0) {
     return (
       <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
@@ -26,6 +29,8 @@ export function PointList({ route, legs, unit, onRemove }: Props) {
       {route.points.map((point, index) => {
         const leg = route.legs[index - 1];
         const drawn = legs[index - 1];
+        const address = names?.get(formatPoint(point));
+        const coordinates = `${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}`;
         return (
           // Points have no identity beyond their position in the list.
           // biome-ignore lint/suspicious/noArrayIndexKey: rows hold no state
@@ -46,9 +51,14 @@ export function PointList({ route, legs, unit, onRemove }: Props) {
                     : `bearing ${formatBearing(leg.bearing)}`}
                 </span>
               )}
-              <span className="font-medium tabular-nums">
-                {point.lat.toFixed(5)}, {point.lon.toFixed(5)}
-              </span>
+              {address ? (
+                <>
+                  <span className="line-clamp-2 leading-snug font-medium break-words">{address}</span>
+                  <span className="text-xs text-muted tabular-nums">{coordinates}</span>
+                </>
+              ) : (
+                <span className="font-medium tabular-nums">{coordinates}</span>
+              )}
             </span>
             <span className="mb-0.5">
               <RemoveButton label={`Remove point ${index + 1}`} onClick={() => onRemove(index)} />

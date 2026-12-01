@@ -1,6 +1,8 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from '../components/Workspace';
 import type { LatLon } from '../geo/LatLon';
+import type { Reverser } from '../geocode/Reverser';
+import { useAddressNames } from '../geocode/useAddressNames';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
 import type { PopupContent } from '../map/PopupContent';
@@ -54,12 +56,16 @@ interface Props {
   /** How points are joined unless the address says otherwise. */
   defaultMode?: TravelChoice;
   router?: Router;
+  /** Finds the address of each point. */
+  reverser?: Reverser;
 }
 
 /** A tool built on a path of points: click, type or drag them; the address keeps the whole view. */
-export function PathWorkspace({ children, useTool, defaultMode = 'line', router = browserRouter }: Props) {
+export function PathWorkspace({ children, useTool, defaultMode = 'line', router = browserRouter, reverser }: Props) {
   const { state, setState, ready } = useViewState(defaultMode);
   const { route, basemap, camera, mode } = state;
+  // Only once the page is ready, so that a link opened with points does not ask before its view is shown.
+  const names = useAddressNames(ready ? route.points : [], reverser);
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const drawn = useDrawnPath(route, mode, router);
@@ -131,6 +137,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
             route={route}
             legs={drawn.legs}
             unit={unit}
+            names={names}
             onRemove={(index) => update((current) => ({ route: current.route.removeAt(index) }))}
           />
           {route.isFull && <p className="text-sm">The limit is {GeoPath.MAX_POINTS} points.</p>}

@@ -37,7 +37,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     {
       question: 'Are my points sent anywhere?',
       answer:
-        'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
+        'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. To show the street address beside a point, its position is sent through this site to Microsoft Bing Maps, and nothing is stored. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
     },
   ],
 };
