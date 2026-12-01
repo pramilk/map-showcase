@@ -3,10 +3,11 @@ import type { RuleKind } from './brokenRules';
 import type { DeliveryPlan, LeftOut } from './DeliveryPlan';
 import type { DeliverySettings } from './DeliverySettings';
 
-const LEFT_OUT: Record<LeftOut, string> = {
-  noRoad: 'is too far from any road. Move its pin closer to one',
-  noWay: 'cannot be reached by road and left again. Move its pin',
-  tooFar: 'is more than 70 km (43 mi) from the start',
+/** What is wrong with a stop that is not on the route, and what to do about it. */
+const LEFT_OUT: Record<LeftOut, [why: string, remedy: string]> = {
+  noRoad: ['is too far from any road', ' Move its pin closer to one.'],
+  noWay: ['cannot be reached by road and left again', ' Move its pin.'],
+  tooFar: ['is more than 70 km (43 mi) from the start', ''],
 };
 
 const BROKEN: Record<RuleKind, string> = {
@@ -24,9 +25,10 @@ export function describeProblems(
   settings: DeliverySettings,
   nameOf: (stop: number) => string,
 ): string[] {
-  const left = plan.leftOut.map(
-    ({ stop, reason }) => `${nameOf(stop)} ${LEFT_OUT[reason]}, so it is not on the route.`,
-  );
+  const left = plan.leftOut.map(({ stop, reason }) => {
+    const [why, remedy] = LEFT_OUT[reason];
+    return `${nameOf(stop)} ${why}, so it is not on the route.${remedy}`;
+  });
   const broken = plan.broken.map(
     ({ stop, rule }) => `${nameOf(stop)} ${BROKEN[rule]}: the rules contradict each other.`,
   );

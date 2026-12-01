@@ -36,6 +36,8 @@ This is the slow step. Measured on a desktop computer with the road data already
 | 8 km, Los Angeles         | 50    | 9 s          |
 | 25 km, Houston            | 50    | 24 s         |
 
+On the live site, with downloading, the 8-stop example was planned in 3 to 6 seconds and 30 stops across Seattle in about 7 seconds. The example reads about 8 MB of road data, which matters on a mobile connection.
+
 Times found are remembered, so adding a stop later only searches for what is new, and changing a rule searches nothing.
 
 ## Step 3: what makes an order good

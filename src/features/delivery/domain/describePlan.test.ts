@@ -17,7 +17,7 @@ describe('describeProblems', () => {
   it('names left out stops, broken rules, lateness and overtime', () => {
     const lines = describeProblems(plan, { ...DEFAULT_SETTINGS, shiftEndsAt: 600 }, (stop) => `Stop ${stop + 1}`);
     expect(lines).toEqual([
-      'Stop 3 is too far from any road. Move its pin closer to one, so it is not on the route.',
+      'Stop 3 is too far from any road, so it is not on the route. Move its pin closer to one.',
       'Stop 1 could not come after the stop it should follow: the rules contradict each other.',
       'Stop 2 is reached 12 min after its deadline.',
       'The run ends 10 min after 10:00 AM.',
