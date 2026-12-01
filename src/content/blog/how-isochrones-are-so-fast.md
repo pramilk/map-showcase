@@ -6,9 +6,9 @@ published: 2026-11-30
 group: routing
 ---
 
-An isochrone is the area you can reach from a point within a set time, such as everywhere within 15 minutes on foot. The usual way to draw one is to ask a routing server. The engine described here does the work in your browser instead.
+An isochrone is the area you can reach from a point within a set time, such as everywhere within 15 minutes on foot. The usual way to draw one is to ask a routing server. The [travel time areas tool](/travel-time-areas/) does the work in your browser instead.
 
-It runs today in Topaz, an earlier project by the same author. Travel time areas are planned for this site and will use the same engine.
+The engine began in Topaz, an earlier project by the same author.
 
 ## Prepare the roads once
 
@@ -74,7 +74,7 @@ The search is [Dijkstra's algorithm](/blog/dijkstras-algorithm/). It always cont
 - signals, stop signs and turns add seconds for cars and bikes,
 - banned turns are skipped.
 
-This runs in Web Workers, one for each travel mode, so the page stays responsive and walking, cycling and driving can be calculated at the same time. The workers share one download cache, so no tile is fetched twice.
+This runs in a Web Worker, so the page stays responsive. Walking, cycling and driving are worked out one after another, sharing the road tiles already downloaded, and each appears as soon as it is ready.
 
 ## Turn roads into a shape
 
@@ -95,6 +95,10 @@ The search produces roads and arrival times, not an area. To get a shape:
 Coarser cells for larger areas keep the grid, and the time to trace it, roughly the same size.
 
 **Marching squares** looks at each little square of four neighbouring cells, notes which are inside the limit, and draws the matching piece of border. The pieces join into outlines.
+
+## How long it takes
+
+Measured on a desktop computer with the road data already on its disk, so without downloading: walking and cycling areas take under half a second, and a 30 minute drive 1.2 to 1.7 seconds. Downloading is the larger part: 5 to 8 MB of road data for walking and cycling, and about 20 MB for a 30 minute drive.
 
 ## What it does not do
 

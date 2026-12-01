@@ -1,6 +1,15 @@
 import { carProfile } from './carProfile';
 import type { GraphTile } from './GraphTile';
-import { EDGE_MOTORWAY, EDGE_RESTRICTED, edgeKey, nodeKeyIndex, nodeKeyTile, tileKeyX, tileKeyY } from './graphFormat';
+import {
+  COORD_SCALE,
+  EDGE_MOTORWAY,
+  EDGE_RESTRICTED,
+  edgeKey,
+  nodeKeyIndex,
+  nodeKeyTile,
+  tileKeyX,
+  tileKeyY,
+} from './graphFormat';
 import { MinHeap } from './MinHeap';
 import { remainingSeconds } from './remainingSeconds';
 import type { SearchBounds } from './SearchBounds';
@@ -23,6 +32,18 @@ export interface SearchOptions {
   toward?: { lat: number; lon: number };
   /** How the traveller moves; a car when left out. */
   profile?: TravelProfile;
+  /**
+   * Called for each road followed, with the time at each end (the far one may be past the limit). With this the search
+   * covers everything within maxSeconds, whether or not there are targets.
+   */
+  onEdge?: (
+    fromLon: number,
+    fromLat: number,
+    toLon: number,
+    toLat: number,
+    fromSeconds: number,
+    toSeconds: number,
+  ) => void;
   /** Keep what tracePath needs to recover the routes. */
   paths?: boolean;
   /** Targets further than this are reported unreachable. It also bounds the work. */
@@ -57,7 +78,7 @@ export class OneToManySearch {
   }
 
   async run(source: RoadPoint, targets: readonly RoadPoint[], options: SearchOptions): Promise<SearchOutcome> {
-    const { maxSeconds, bounds, signal, profile = carProfile, toward } = options;
+    const { maxSeconds, bounds, signal, profile = carProfile, toward, onEdge } = options;
     const estimate = toward && remainingSeconds(toward, profile.maxMetresPerSecond);
     const arrivals = options.paths ? new Map<number, Float64Array>() : undefined;
     /** For a road leaving a junction with a banned turn: the road it was reached from. */
@@ -82,7 +103,7 @@ export class OneToManySearch {
     let tile: GraphTile | undefined;
     let done: Uint8Array = new Uint8Array(0);
 
-    while (waiting.size > 0) {
+    while (onEdge || waiting.size > 0) {
       const at = heap.pop();
       if (!at || at.seconds > maxSeconds) break;
       const nextKey = nodeKeyTile(at.node);
@@ -135,6 +156,14 @@ export class OneToManySearch {
         const restricted = at.edge >= 0 && tile.edgeFlags[k]! & EDGE_RESTRICTED;
         if (restricted && isBanned(tile, k, at.edge, profile.restrictions)) continue;
         const seconds = at.cost + profile.seconds(tile, nodeFlags, k, at.bearing, at.motorway);
+        onEdge?.(
+          tile.lon[i]! / COORD_SCALE,
+          tile.lat[i]! / COORD_SCALE,
+          tile.toLon[k]! / COORD_SCALE,
+          tile.toLat[k]! / COORD_SCALE,
+          at.cost,
+          seconds,
+        );
         if (seconds > maxSeconds) continue;
         const motorway = (tile.edgeFlags[k]! & EDGE_MOTORWAY) !== 0;
         const order = estimate ? seconds + estimate(tile.toLon[k]!, tile.toLat[k]!) : seconds;

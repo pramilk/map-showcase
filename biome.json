@@ -24,6 +24,7 @@
         "src/shared/routing/**",
         "src/shared/optimize/**",
         "src/features/delivery/domain/**",
+        "src/features/reach/domain/**",
         "src/features/delivery/services/DeliveryPlanner*"
       ],
       "linter": {

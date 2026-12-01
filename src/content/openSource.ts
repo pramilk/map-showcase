@@ -24,6 +24,13 @@ export const SOFTWARE: readonly Credit[] = [
     packages: ['pmtiles'],
   },
   {
+    name: 'd3-contour',
+    url: 'https://d3js.org/d3-contour',
+    license: 'ISC',
+    use: 'Outlines of travel time areas',
+    packages: ['d3-contour'],
+  },
+  {
     name: 'Astro',
     url: 'https://astro.build',
     license: 'MIT',

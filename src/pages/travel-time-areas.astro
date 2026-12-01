@@ -1,0 +1,15 @@
+---
+import { TRAVEL_TIME_PAGE } from '../content/travelTime';
+import { ReachWorkspace } from '../features/reach/components/ReachWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('travel-time-areas');
+---
+
+<ToolPageLayout demo={demo} page={TRAVEL_TIME_PAGE}>
+  <ReachWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={TRAVEL_TIME_PAGE.quickSteps} />
+  </ReachWorkspace>
+</ToolPageLayout>

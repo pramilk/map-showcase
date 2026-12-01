@@ -38,7 +38,7 @@ export const DEMOS: readonly Demo[] = [
     summary: 'How far you can get on foot, by bike or by car.',
     thumbnail: 'M90 40L150 15L215 55L185 105L100 95Z',
     color: '#14513f',
-    status: 'planned',
+    status: 'live',
   },
   {
     slug: 'distance-bearing-calculator',

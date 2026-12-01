@@ -39,6 +39,18 @@ describe('OneToManySearch with a banned turn', () => {
     expect(await tracePath(outcome.arrivals, at(1).node, tiles)).toHaveLength(2);
   });
 
+  it('follows every road within the limit when asked for them, without targets', async () => {
+    const roads: [number, number][] = [];
+    const everywhere = new OneToManySearch(new FixtureTiles([STRAIGHT_ROAD]));
+    await everywhere.run(at(0), [], { maxSeconds: 15, onEdge: (...edge) => roads.push([edge[4], edge[5]]) });
+    // Out to node 1, back, and on toward node 2, which is past the limit.
+    expect(roads).toEqual([
+      [0, 10],
+      [10, 20],
+      [10, 20],
+    ]);
+  });
+
   it('finds no way where the banned turn is the only one', async () => {
     const only = new OneToManySearch(
       new FixtureTiles([

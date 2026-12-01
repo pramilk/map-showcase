@@ -46,10 +46,15 @@ test('the header leads to about, privacy and support', async ({ page }) => {
 });
 
 test('each tool page leads to the article that explains it', async ({ page }) => {
-  for (const tool of ['delivery-route-optimizer', 'distance-bearing-calculator', 'elevation-profile']) {
+  for (const tool of [
+    'delivery-route-optimizer',
+    'travel-time-areas',
+    'distance-bearing-calculator',
+    'elevation-profile',
+  ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/How the .+ works/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/How /);
   }
 });
 
