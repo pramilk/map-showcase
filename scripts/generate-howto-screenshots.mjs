@@ -49,6 +49,7 @@ const SHOTS = [
   { name: 'country-size', path: '/country-size-comparison/#c=180;304:2,5&map=2.20/25/0' },
   { name: 'choropleth', path: '/choropleth-map-maker/#ex=1' },
   { name: 'disputed', path: '/disputed-borders-map/#area=crimea&view=RU' },
+  { name: 'photos', path: '/photo-location-map/', act: async (page) => button(page, 'Show an example trip').click() },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];
 

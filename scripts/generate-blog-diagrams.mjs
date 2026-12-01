@@ -1026,3 +1026,44 @@ draw('antipode-through', 'A line through the centre joins a point and its antipo
   frame(3, 'Another viewpoint: shown as part of B', sand);
   frame(4, 'A view that gives it to nobody leaves it white', '#fff');
 }
+
+// Where a camera keeps its notes, and how the position is read.
+draw('photo-file', 'The EXIF block sits near the start of a photo, before the picture itself', 190, [
+  rect(20, 60, 60, 70),
+  text(50, 100, 'start', { anchor: 'middle', size: 12 }),
+  rect(86, 60, 240, 70, { fill: WASH, stroke: ORANGE }),
+  text(206, 52, 'EXIF block', { anchor: 'middle', weight: 700, color: ORANGE }),
+  ['time', 'GPS', 'preview'].map((label, i) => [
+    rect(96 + i * 75, 75, 70, 40),
+    text(131 + i * 75, 100, label, { anchor: 'middle', size: 13 }),
+  ]),
+  rect(332, 60, 288, 70, { fill: '#d8e6de' }),
+  text(476, 100, 'picture data (not read)', { anchor: 'middle' }),
+]);
+{
+  const frame = (n, title, parts) =>
+    draw(`photo-steps-${n}`, title, 220, [parts, text(320, 200, title, { anchor: 'middle', weight: 700 })]);
+  frame(1, 'The first bytes say what kind of file it is', [code(180, 100, 'FF D8 FF E1 …  =  a JPEG', ORANGE, 22)]);
+  frame(2, 'Walk its parts to the EXIF block', [
+    ['header', 'EXIF', 'tables', 'picture'].map((label, i) => [
+      rect(60 + i * 135, 70, 125, 50, { fill: i === 1 ? WASH : '#fff', stroke: i === 1 ? ORANGE : LINE }),
+      text(122 + i * 135, 100, label, { anchor: 'middle', weight: i === 1 ? 700 : 400 }),
+    ]),
+  ]);
+  frame(3, 'Follow its table to the GPS entries', [
+    rect(60, 40, 200, 120),
+    code(75, 70, '0x010F  camera maker', INK, 12),
+    code(75, 95, '0x8769  EXIF table →', INK, 12),
+    code(75, 120, '0x8825  GPS table →', ORANGE, 12),
+    path('M262 116H360', { stroke: ORANGE, width: 2.5 }),
+    rect(362, 40, 220, 120, { fill: WASH, stroke: ORANGE }),
+    code(376, 72, 'latitude ref   N', INK, 13),
+    code(376, 97, 'latitude  47 36 35', INK, 13),
+    code(376, 122, 'longitude ref  W', INK, 13),
+    code(376, 147, 'longitude 122 20 32', INK, 13),
+  ]);
+  frame(4, 'Degrees, minutes, seconds become decimal degrees', [
+    code(130, 90, '47 + 36/60 + 35/3600', INK, 22),
+    code(230, 140, '= 47.6097 N', ORANGE, 24),
+  ]);
+}

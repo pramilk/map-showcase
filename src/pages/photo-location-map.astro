@@ -1,0 +1,15 @@
+---
+import { PHOTOS_PAGE } from '../content/photos';
+import { PhotoWorkspace } from '../features/photos/components/PhotoWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('photo-location-map');
+---
+
+<ToolPageLayout demo={demo} page={PHOTOS_PAGE}>
+  <PhotoWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={PHOTOS_PAGE.quickSteps} />
+  </PhotoWorkspace>
+</ToolPageLayout>

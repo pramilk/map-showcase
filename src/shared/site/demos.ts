@@ -104,6 +104,15 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'photo-location-map',
+    section: 'tools',
+    title: 'Photo location map',
+    summary: 'Where your photos were taken, read on your device.',
+    thumbnail: 'M40 80h.1M90 50h.1M140 65h.1M200 35h.1',
+    color: '#1f5fa8',
+    status: 'live',
+  },
+  {
     slug: 'poi-explorer',
     section: 'places',
     title: 'Places explorer',

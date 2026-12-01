@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" font-family="system-ui, sans-serif">
+<title>Walk its parts to the EXIF block</title>
+<rect width="640" height="220" rx="12" fill="#eef2f0"/>
+<rect x="60" y="70" width="125" height="50" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="122" y="100" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">header</text>
+<rect x="195" y="70" width="125" height="50" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="257" y="100" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">EXIF</text>
+<rect x="330" y="70" width="125" height="50" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="392" y="100" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">tables</text>
+<rect x="465" y="70" width="125" height="50" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="527" y="100" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">picture</text>
+<text x="320" y="200" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">Walk its parts to the EXIF block</text>
+</svg>

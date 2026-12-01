@@ -9,6 +9,9 @@ function save(blob: Blob, name: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** Saves text this site made as a file. */
+export const saveText = (text: string, name: string, type: string): void => save(new Blob([text], { type }), name);
+
 export const saveSvg = (svg: string, name: string): void =>
   save(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `${name}.svg`);
 

@@ -5,19 +5,11 @@ import {
   type GeoOutputFormat,
   isGeoOutputFormat,
 } from '../../../shared/geodata/geoWriters';
+import { saveText } from '../../../shared/svgmap/saveImage';
 
 const PREVIEW_LENGTH = 20_000;
 const BUTTON =
   'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-50';
-
-function download(text: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 interface Props {
   format: GeoOutputFormat;
@@ -73,7 +65,7 @@ export function GeoExport({ format, written, onFormat }: Props) {
           type="button"
           className={BUTTON}
           disabled={!text}
-          onClick={() => download(text, `data.${extension}`, mimeType)}
+          onClick={() => saveText(text, `data.${extension}`, mimeType)}
         >
           Save .{extension}
         </button>

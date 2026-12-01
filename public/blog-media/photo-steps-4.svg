@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" font-family="system-ui, sans-serif">
+<title>Degrees, minutes, seconds become decimal degrees</title>
+<rect width="640" height="220" rx="12" fill="#eef2f0"/>
+<text x="130" y="90" font-size="22" fill="#14231e" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">47 + 36/60 + 35/3600</text>
+<text x="230" y="140" font-size="24" fill="#c2490f" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">= 47.6097 N</text>
+<text x="320" y="200" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">Degrees, minutes, seconds become decimal degrees</text>
+</svg>

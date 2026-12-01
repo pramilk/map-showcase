@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 190" width="640" height="190" font-family="system-ui, sans-serif">
+<title>The EXIF block sits near the start of a photo, before the picture itself</title>
+<rect width="640" height="190" rx="12" fill="#eef2f0"/>
+<rect x="20" y="60" width="60" height="70" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="50" y="100" font-size="12" fill="#14231e" font-weight="400" text-anchor="middle">start</text>
+<rect x="86" y="60" width="240" height="70" rx="6" fill="#f6dccd" stroke="#c2490f"/>
+<text x="206" y="52" font-size="14" fill="#c2490f" font-weight="700" text-anchor="middle">EXIF block</text>
+<rect x="96" y="75" width="70" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="131" y="100" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">time</text>
+<rect x="171" y="75" width="70" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="206" y="100" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">GPS</text>
+<rect x="246" y="75" width="70" height="40" rx="6" fill="#fff" stroke="#c5d2cb"/>
+<text x="281" y="100" font-size="13" fill="#14231e" font-weight="400" text-anchor="middle">preview</text>
+<rect x="332" y="60" width="288" height="70" rx="6" fill="#d8e6de" stroke="#c5d2cb"/>
+<text x="476" y="100" font-size="14" fill="#14231e" font-weight="400" text-anchor="middle">picture data (not read)</text>
+</svg>

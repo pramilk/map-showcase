@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" font-family="system-ui, sans-serif">
+<title>The first bytes say what kind of file it is</title>
+<rect width="640" height="220" rx="12" fill="#eef2f0"/>
+<text x="180" y="100" font-size="22" fill="#c2490f" font-family="ui-monospace, Consolas, monospace" xml:space="preserve">FF D8 FF E1 …  =  a JPEG</text>
+<text x="320" y="200" font-size="14" fill="#14231e" font-weight="700" text-anchor="middle">The first bytes say what kind of file it is</text>
+</svg>
