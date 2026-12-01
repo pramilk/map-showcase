@@ -23,17 +23,12 @@ export function describeCosts({ rules, priority, ownOrder }: PlanCosts): string[
     const gain = earlierSeconds < MINUTE ? '' : `, and reaches those stops ${formatDuration(earlierSeconds)} earlier`;
     lines.push(`${cost}${gain}.`);
   }
-  // With nothing but priorities, the line above has said it all.
-  const others = rules && (!priority || rules.driveSeconds - priority.driveSeconds >= MINUTE);
-  if (others) {
-    const extra = formatDuration(rules.driveSeconds);
+  // Where priority is set its line says what it cost, and the rules are not added up after it.
+  if (rules && !priority) {
     lines.push(
       rules.driveSeconds < MINUTE
         ? 'Your rules add no driving.'
-        : // The total includes what priority cost, so after that sentence it must say it is the whole.
-          priority
-          ? `Together with your other rules, that is ${extra} more driving than with no rules.`
-          : `Your rules add ${extra} of driving compared with no rules.`,
+        : `Your rules add ${formatDuration(rules.driveSeconds)} of driving compared with no rules.`,
     );
   }
   return lines;

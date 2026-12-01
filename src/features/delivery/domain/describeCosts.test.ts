@@ -4,10 +4,9 @@ import { describeCosts } from './describeCosts';
 const added = (driveSeconds: number, finishSeconds = driveSeconds) => ({ driveSeconds, finishSeconds });
 
 describe('describeCosts', () => {
-  it('says what priority costs and buys, then what all rules add', () => {
+  it('says what priority costs and buys, and does not add up the other rules after it', () => {
     expect(describeCosts({ priority: { ...added(360, 420), earlierSeconds: 1440 }, rules: added(900) })).toEqual([
       'Priority costs 7 min (6 min more driving), and reaches those stops 24 min earlier.',
-      'Together with your other rules, that is 15 min more driving than with no rules.',
     ]);
   });
 
