@@ -1,4 +1,5 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { ProgressStatus } from '../../../shared/components/ProgressStatus';
 import { Workspace } from '../../../shared/components/Workspace';
 import { GEO_OUTPUT_FORMATS, type GeoOutputFormat, writeGeoOutput } from '../../../shared/geodata/geoWriters';
@@ -23,6 +24,8 @@ import { PHOTO_LAYER_ID, photoOverlay } from './photoOverlay';
 import { Thumbnail } from './Thumbnail';
 
 const MAX_LISTED = 200;
+/** How often the bar is redrawn while photos are read. */
+const PROGRESS_EVERY_MS = 120;
 const EXPORTS: GeoOutputFormat[] = ['geojson', 'kml', 'gpx', 'csv'];
 const BUTTON = 'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint';
 
@@ -41,14 +44,31 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [route, setRoute] = useState(false);
   const run = useRef(0);
+  /** The folder question is asked in the page's own window first: the browser's own says "upload", which this is not. */
+  const [asking, setAsking] = useState(false);
+  /** True from the folder being chosen until the browser has listed what is in it, which can take a while. */
+  const [listing, setListing] = useState(false);
+  const folder = useRef<HTMLInputElement>(null);
+
+  // A folder window that is dismissed says so, which is the only way to know that nothing is coming.
+  useEffect(() => {
+    const input = folder.current;
+    const stop = () => setListing(false);
+    input?.addEventListener('cancel', stop);
+    return () => input?.removeEventListener('cancel', stop);
+  }, []);
 
   const read = async (chosen: readonly File[]) => {
+    setListing(false);
     if (chosen.length === 0) return;
     const mine = ++run.current;
     const started = Date.now();
     setSelected(null);
     setSkipped(null);
-    setProgress({ done: 0, total: chosen.length, seconds: 0 });
+    // A folder holds many files that are not photos; the bar counts only the photos.
+    const { isPhotoName } = await import('../domain/photoExif');
+    const candidates = chosen.filter((file) => isPhotoName(file.name));
+    setProgress({ done: 0, total: candidates.length, seconds: 0 });
     const sources = chosen.map((file) => ({
       name: file.name,
       // Only files chosen as part of a folder have a path, and not every browser gives one at all.
@@ -60,16 +80,19 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
           new Uint8Array(await file.slice(offset, offset + length).arrayBuffer()),
       }),
     }));
+    // Drawing the bar for every one of tens of thousands of photos would leave the page no time to paint it.
+    let shown = 0;
     const result = await scanPhotos(sources, {
       isCancelled: () => run.current !== mine,
       onProgress: ({ done, total }) => {
-        if (run.current === mine) setProgress({ done, total, seconds: Math.floor((Date.now() - started) / 1000) });
+        const now = Date.now();
+        if (run.current !== mine || (now - shown < PROGRESS_EVERY_MS && done < total)) return;
+        shown = now;
+        setProgress({ done, total, seconds: Math.floor((now - started) / 1000) });
       },
     });
     if (run.current !== mine) return;
     // A result's id is its place among the files with a photo's extension.
-    const { isPhotoName } = await import('../domain/photoExif');
-    const candidates = chosen.filter((file) => isPhotoName(file.name));
     files.current = new Map(candidates.map((file, id) => [id, file]));
     setPhotos(result.photos);
     setProgress(null);
@@ -159,6 +182,26 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
             onDragOver={(event) => event.preventDefault()}
             onDrop={drop}
           >
+            <ConfirmDialog
+              open={asking}
+              title="Choose a folder of photos"
+              confirm="Choose a folder"
+              onCancel={() => setAsking(false)}
+              onConfirm={() => {
+                setAsking(false);
+                setListing(true);
+                folder.current?.click();
+              }}
+            >
+              <p>
+                Your browser is about to say it will “upload” the files in the folder you choose. That is only its
+                wording for letting this page open them.
+              </p>
+              <p className="font-medium text-ink">
+                Nothing is sent over the internet, to this site or anyone else. The photos are read inside this browser
+                tab, on your device, and are forgotten when you leave the page.
+              </p>
+            </ConfirmDialog>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent has-focus-visible:outline-2">
                 Choose photos
@@ -174,25 +217,34 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
                   }}
                 />
               </label>
-              <label className={`${BUTTON} flex items-center justify-center`}>
+              <button type="button" disabled={!ready} className={BUTTON} onClick={() => setAsking(true)}>
                 Choose a folder
-                <input
-                  type="file"
-                  // Not yet in React's types, though browsers have it.
-                  {...{ webkitdirectory: '' }}
-                  disabled={!ready}
-                  className="sr-only"
-                  onChange={(event) => {
-                    choose(event.target.files);
-                    event.target.value = '';
-                  }}
-                />
-              </label>
+              </button>
+              <input
+                ref={folder}
+                type="file"
+                // Not yet in React's types, though browsers have it.
+                {...{ webkitdirectory: '' }}
+                disabled={!ready}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  choose(event.target.files);
+                  event.target.value = '';
+                }}
+              />
             </div>
             <p className="text-xs text-muted">
-              Your photos are read on this device. They are not uploaded, and nothing about them goes in the page
-              address.
+              Your photos are read in this browser, on your device. They are not uploaded to the internet, and nothing
+              about them goes in the page address.
             </p>
+            {listing && (
+              <div role="status" className="flex flex-col gap-1.5 text-sm text-muted">
+                <span>Your browser is listing the files in the folder. A large folder can take a minute.</span>
+                <progress className="h-1.5 w-full accent-accent" />
+              </div>
+            )}
             {photos.length === 0 && !progress && (
               <button type="button" disabled={!ready} className={BUTTON} onClick={example}>
                 Show an example trip
