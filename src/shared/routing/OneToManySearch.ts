@@ -1,0 +1,130 @@
+import { carSeconds } from './carCost';
+import type { GraphTile } from './GraphTile';
+import {
+  ACCESS_CAR,
+  EDGE_MOTORWAY,
+  EDGE_RESTRICTED,
+  edgeKey,
+  nodeKeyIndex,
+  nodeKeyTile,
+  tileKeyX,
+  tileKeyY,
+} from './graphFormat';
+import { MinHeap } from './MinHeap';
+import type { SearchBounds } from './SearchBounds';
+import type { RoadPoint } from './snapToRoad';
+import type { TileProvider } from './TileProvider';
+
+export interface Travel {
+  seconds: number;
+  metres: number;
+}
+
+export interface SearchOptions {
+  /** Targets further than this are reported unreachable. It also bounds the work. */
+  maxSeconds: number;
+  /** Roads outside this box are not followed, which bounds the work when a target cannot be reached. */
+  bounds?: SearchBounds;
+  signal?: AbortSignal;
+}
+
+export interface SearchOutcome {
+  /** One entry per target, in order; null if it cannot be reached. */
+  travel: (Travel | null)[];
+  nodesSettled: number;
+}
+
+/** The stretch between a requested point and its road node is covered on foot. */
+const WALK_METRES_PER_SECOND = 5.1 / 3.6;
+const NODES_BETWEEN_ABORT_CHECKS = 4096;
+
+/**
+ * Dijkstra from one road point that stops as soon as every target is settled.
+ * Turn restrictions are checked against the edge a node was first reached by, so a banned best arrival can hide
+ * a slightly slower legal one.
+ */
+export class OneToManySearch {
+  readonly #tiles: TileProvider;
+
+  constructor(tiles: TileProvider) {
+    this.#tiles = tiles;
+  }
+
+  async run(source: RoadPoint, targets: readonly RoadPoint[], options: SearchOptions): Promise<SearchOutcome> {
+    const { maxSeconds, bounds, signal } = options;
+    signal?.throwIfAborted();
+    const travel: (Travel | null)[] = targets.map(() => null);
+    const waiting = new Map<number, number[]>();
+    targets.forEach((target, index) => {
+      waiting.set(target.node, [...(waiting.get(target.node) ?? []), index]);
+    });
+
+    const settled = new Map<number, Uint8Array>();
+    const heap = new MinHeap();
+    heap.push(source.offsetM / WALK_METRES_PER_SECOND, source.node, source.offsetM, -1, false, -1);
+    let nodesSettled = 0;
+    // Consecutive pops are usually in the same tile, so skip both lookups then.
+    let tileKey = -1;
+    let tile: GraphTile | undefined;
+    let done: Uint8Array = new Uint8Array(0);
+
+    while (waiting.size > 0) {
+      const at = heap.pop();
+      if (!at || at.seconds > maxSeconds) break;
+      const nextKey = nodeKeyTile(at.node);
+      if (nextKey !== tileKey) {
+        // Await only uncached tiles: a microtask per node would cost more than the search.
+        const found = this.#tiles.get(tileKeyX(nextKey), tileKeyY(nextKey));
+        tile = found instanceof Promise ? await found : found;
+        signal?.throwIfAborted();
+        tileKey = nextKey;
+        let flags = settled.get(tileKey);
+        if (!flags) {
+          flags = new Uint8Array(tile.n);
+          settled.set(tileKey, flags);
+        }
+        done = flags;
+      }
+      const i = nodeKeyIndex(at.node);
+      if (!tile || i >= tile.n || done[i]) continue;
+      done[i] = 1;
+      if (++nodesSettled % NODES_BETWEEN_ABORT_CHECKS === 0) signal?.throwIfAborted();
+
+      const arrived = waiting.get(at.node);
+      if (arrived) {
+        for (const index of arrived) {
+          const { offsetM } = targets[index]!;
+          const seconds = at.seconds + offsetM / WALK_METRES_PER_SECOND;
+          if (seconds <= maxSeconds) travel[index] = { seconds, metres: at.metres + offsetM };
+        }
+        waiting.delete(at.node);
+      }
+
+      if (bounds && isOutside(bounds, tile.lon[i]!, tile.lat[i]!)) continue;
+      // `at` is reused by the heap, but not before the next pop.
+      const nodeFlags = tile.nodeFlags[i]!;
+      for (let k = tile.first[i]!; k < tile.first[i + 1]!; k++) {
+        if (!(tile.access[k]! & ACCESS_CAR)) continue;
+        if (at.edge >= 0 && tile.edgeFlags[k]! & EDGE_RESTRICTED && isBanned(tile, k, at.edge)) continue;
+        const seconds = at.seconds + carSeconds(tile, nodeFlags, k, at.bearing, at.motorway);
+        if (seconds > maxSeconds) continue;
+        const motorway = (tile.edgeFlags[k]! & EDGE_MOTORWAY) !== 0;
+        heap.push(seconds, tile.toKey[k]!, at.metres + tile.len[k]!, tile.brgEnd[k]!, motorway, edgeKey(tile.key, k));
+      }
+    }
+    return { travel, nodesSettled };
+  }
+}
+
+function isOutside(bounds: SearchBounds, lon: number, lat: number): boolean {
+  return lon < bounds.minLon || lon > bounds.maxLon || lat < bounds.minLat || lat > bounds.maxLat;
+}
+
+function isBanned(tile: GraphTile, outEdge: number, inEdge: number): boolean {
+  const bans = tile.turnBans.get(outEdge);
+  if (!bans) return false;
+  for (let j = 0; j < bans.length; j += 2) {
+    if (bans[j] === inEdge && bans[j + 1]! & ACCESS_CAR) return true;
+  }
+  return false;
+}

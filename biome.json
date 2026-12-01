@@ -20,6 +20,12 @@
   "linter": { "enabled": true },
   "overrides": [
     {
+      "includes": ["src/shared/routing/**"],
+      "linter": {
+        "rules": { "style": { "noNonNullAssertion": "off" } }
+      }
+    },
+    {
       "includes": ["**/*.astro"],
       "linter": {
         "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } }

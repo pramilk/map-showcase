@@ -18,7 +18,8 @@
     "test:watch": "vitest",
     "e2e": "astro build && playwright test",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run e2e",
-    "deploy": "npm run check && wrangler deploy"
+    "deploy": "npm run check && wrangler deploy",
+    "bench:matrix": "vite build --ssr bench/matrix.ts --outDir test-results/bench --logLevel warn && node test-results/bench/matrix.js"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
@@ -27,6 +28,7 @@
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "astro": "^7.4.13",
     "maplibre-gl": "^6.19.0",
+    "pmtiles": "^4.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

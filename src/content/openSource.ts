@@ -17,6 +17,13 @@ export const SOFTWARE: readonly Credit[] = [
     packages: ['maplibre-gl'],
   },
   {
+    name: 'PMTiles',
+    url: 'https://docs.protomaps.com/pmtiles/',
+    license: 'BSD-3-Clause',
+    use: 'Reading map data archives',
+    packages: ['pmtiles'],
+  },
+  {
     name: 'Astro',
     url: 'https://astro.build',
     license: 'MIT',
