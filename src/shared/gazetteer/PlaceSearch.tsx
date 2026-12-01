@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CITIES, type Place, resolvePlace } from './cities';
 
 /** A box for a city from the bundled list, or coordinates. Nothing typed here is sent anywhere. */
@@ -6,6 +6,9 @@ export function PlaceSearch({ onPlace }: { onPlace: (place: Place) => void }) {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState(false);
   const id = useId();
+  // Until the script runs, sending the form would only reload the page, so it waits.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <form
       className="flex flex-col gap-1.5"
@@ -22,6 +25,7 @@ export function PlaceSearch({ onPlace }: { onPlace: (place: Place) => void }) {
       <div className="flex gap-2">
         <input
           id={id}
+          disabled={!ready}
           list={`${id}-cities`}
           className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm"
           placeholder="Madrid"
@@ -34,6 +38,7 @@ export function PlaceSearch({ onPlace }: { onPlace: (place: Place) => void }) {
         />
         <button
           type="submit"
+          disabled={!ready}
           className="min-h-11 cursor-pointer rounded-xl bg-accent px-4 font-semibold text-on-accent"
         >
           Go

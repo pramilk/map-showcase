@@ -123,6 +123,7 @@ export function ProjectionWorkspace({ children }: { children: ReactNode }) {
             <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
               Projection
               <select
+                disabled={!ready}
                 aria-label="Projection"
                 className={FIELD}
                 value={id}
@@ -134,6 +135,7 @@ export function ProjectionWorkspace({ children }: { children: ReactNode }) {
             <label className="flex flex-col gap-1 text-xs font-semibold text-muted">
               Compare with
               <select
+                disabled={!ready}
                 aria-label="Compare with"
                 className={FIELD}
                 value={compare ?? ''}
@@ -147,6 +149,7 @@ export function ProjectionWorkspace({ children }: { children: ReactNode }) {
               <label className="flex min-h-10 items-center gap-2">
                 <input
                   type="checkbox"
+                  disabled={!ready}
                   className="size-4.5 accent-accent"
                   checked={tissot}
                   onChange={(e) => update({ tissot: e.target.checked })}
@@ -156,6 +159,7 @@ export function ProjectionWorkspace({ children }: { children: ReactNode }) {
               <label className="flex min-h-10 items-center gap-2">
                 <input
                   type="checkbox"
+                  disabled={!ready}
                   className="size-4.5 accent-accent"
                   checked={graticule}
                   onChange={(e) => update({ graticule: e.target.checked })}
