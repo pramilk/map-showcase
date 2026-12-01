@@ -14,11 +14,13 @@ export interface MapInteraction {
   onCamera: (camera: MapCamera) => void;
   onClick: (point: LatLon) => void;
   onDrag: (index: number, point: LatLon) => void;
+  /** Where a pin that was moved is let go. Also the same function on every render. */
+  onDragEnd?: (index: number, point: LatLon) => void;
 }
 
 /** Connects a map to a tool: restores or reports the view, and passes on clicks and drags. */
 export function useMapInteraction(surface: MapSurface | null, interaction: MapInteraction): void {
-  const { camera, points, dragLayerId, onCamera, onClick, onDrag } = interaction;
+  const { camera, points, dragLayerId, onCamera, onClick, onDrag, onDragEnd } = interaction;
   const initial = useRef({ points, camera });
   if (!surface) initial.current = { points, camera };
 
@@ -26,11 +28,15 @@ export function useMapInteraction(surface: MapSurface | null, interaction: MapIn
     if (!surface) return;
     // A link with a camera restores it exactly; one with only points frames them.
     if (!initial.current.camera) surface.fitTo(initial.current.points);
-    const stops = [surface.onCamera(onCamera), surface.onClick(onClick), surface.onDrag(dragLayerId, onDrag)];
+    const stops = [
+      surface.onCamera(onCamera),
+      surface.onClick(onClick),
+      surface.onDrag(dragLayerId, onDrag, onDragEnd),
+    ];
     return () => {
       for (const stop of stops) stop();
     };
-  }, [surface, dragLayerId, onCamera, onClick, onDrag]);
+  }, [surface, dragLayerId, onCamera, onClick, onDrag, onDragEnd]);
 
   // Follows the address bar when it is edited; a camera the map reported itself changes nothing.
   useEffect(() => {

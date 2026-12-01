@@ -69,6 +69,12 @@ describe('DeliveryDraft', () => {
     expect(draft.withStart(null).startName).toBeUndefined();
   });
 
+  it('names the start, as a found address does', () => {
+    const draft = new DeliveryDraft(at(1)).withStartName('400 Broad St, Seattle, WA 98109');
+    expect(draft.startName).toBe('400 Broad St, Seattle, WA 98109');
+    expect(draft.start).toEqual(at(1));
+  });
+
   it('changes the start and the settings', () => {
     const draft = new DeliveryDraft(at(1)).withSettings({ returnToStart: false }).withStart(at(5));
     expect(draft).toMatchObject({ start: at(5), settings: { returnToStart: false, departAt: 540 } });

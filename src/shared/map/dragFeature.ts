@@ -8,7 +8,13 @@ export type DragEngine = Pick<MapLibreMap, 'on' | 'off' | 'getCanvas' | 'project
  * Lets the features of one layer be dragged by mouse or finger. Each feature needs an integer `index` property,
  * which is reported with every new position, at most once per frame. Returns a function that undoes it all.
  */
-export function dragFeature(map: DragEngine, layerId: string, listener: (index: number, point: LatLon) => void) {
+export function dragFeature(
+  map: DragEngine,
+  layerId: string,
+  listener: (index: number, point: LatLon) => void,
+  /** Called once, where a feature that has moved is let go. */
+  onEnd?: (index: number, point: LatLon) => void,
+) {
   const canvas = map.getCanvas();
   let stopDrag: (() => void) | undefined;
 
@@ -31,6 +37,8 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
           : event.point;
     const offset = { x: event.point.x - anchor.x, y: event.point.y - anchor.y };
     let latest: LatLon | undefined;
+    /** Where it was last put: only a feature that moved has an end. */
+    let last: LatLon | undefined;
     let frame = 0;
     const flush = () => {
       frame = 0;
@@ -40,6 +48,7 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
     const move = ({ point }: MapMouseEvent | MapLayerTouchEvent) => {
       const lngLat = map.unproject([point.x - offset.x, point.y - offset.y]);
       latest = { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) };
+      last = latest;
       frame ||= requestAnimationFrame(flush);
     };
     // Stops the page scrolling under a finger that is dragging.
@@ -54,6 +63,7 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
       for (const type of ['pointerup', 'pointercancel', 'touchend']) window.removeEventListener(type, stop);
       canvas.style.cursor = '';
       stopDrag = undefined;
+      if (last) onEnd?.(index, last);
     };
     map.on('mousemove', move);
     map.on('touchmove', move);

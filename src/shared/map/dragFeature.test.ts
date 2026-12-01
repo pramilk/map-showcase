@@ -47,6 +47,21 @@ describe('dragFeature', () => {
     expect(canvas.style.cursor).toBe('');
   });
 
+  it('says once where a feature that moved is let go, and says nothing for a click', () => {
+    const { map, listeners } = fakeMap();
+    const onEnd = vi.fn();
+    dragFeature(map, 'layer', vi.fn(), onEnd);
+    listeners.get('mousedown')?.(press(3));
+    window.dispatchEvent(new Event('pointerup'));
+    expect(onEnd).not.toHaveBeenCalled();
+
+    listeners.get('mousedown')?.(press(3));
+    listeners.get('mousemove')?.({ point: { x: 1900, y: -10 } });
+    window.dispatchEvent(new Event('pointerup'));
+    window.dispatchEvent(new Event('pointerup'));
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(3, { lat: 1, lon: -170 });
+  });
+
   it('keeps a shape that names its anchor under the pointer', () => {
     const { map, listeners } = fakeMap();
     const listener = vi.fn();

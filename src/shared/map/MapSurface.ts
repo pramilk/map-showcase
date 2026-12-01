@@ -54,7 +54,12 @@ export interface MapSurface {
   /**
    * Makes a layer's features draggable; each needs an integer `index` property. Returns an unsubscribe function.
    */
-  onDrag(layerId: string, listener: (index: number, point: LatLon) => void): () => void;
+  onDrag(
+    layerId: string,
+    listener: (index: number, point: LatLon) => void,
+    /** Called once, where a feature that has moved is let go. */
+    onEnd?: (index: number, point: LatLon) => void,
+  ): () => void;
   /** A click on a draggable feature is not reported. Returns an unsubscribe function. */
   onClick(listener: (point: LatLon) => void): () => void;
   /** Called when the basemap or its tiles fail to load. Returns an unsubscribe function. */

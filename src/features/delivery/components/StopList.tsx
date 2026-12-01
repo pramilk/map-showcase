@@ -48,7 +48,13 @@ export function StopList({ draft, plan, onChange, onExample, saved, onSave, onFo
   if (!start && stops.length === 0) {
     return (
       <div className="flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm">
-        <p className="text-muted">Click the map where the driver starts, then click each delivery.</p>
+        <p className="flex items-start gap-2.5 text-muted">
+          <StopMarker start />
+          <span>
+            The first place you add is the start, where the driver sets off. Type its address above or click the map,
+            then add each delivery.
+          </span>
+        </p>
         <button
           type="button"
           className="min-h-11 font-semibold text-accent underline underline-offset-4"
@@ -134,7 +140,10 @@ export function StopList({ draft, plan, onChange, onExample, saved, onSave, onFo
             <RemoveButton label="Remove the start" onClick={() => onChange(draft.withStart(null))} narrow />
           </li>
         ) : (
-          <li className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">Click the map to set a new start.</li>
+          <li className="flex items-center gap-2.5 rounded-xl bg-tint px-3 py-3 text-sm text-muted">
+            <StopMarker start />
+            <span>The first place you add is the start. Type its address above, or click the map.</span>
+          </li>
         )}
         {shown.map((index, position) => {
           const stop = stops[index];

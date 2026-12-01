@@ -28,7 +28,7 @@ test.describe('without JavaScript', () => {
 test('takes pasted stops and rules, and recreates them from the address', async ({ page }) => {
   const errors = await open(page);
   await page.getByLabel('Type or paste places').fill('47.60,-122.33\n47.61,-122.34,Bakery\n47.62,-122.32,Florist');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: /^(Add|Set start)$/ }).click();
   await expect(stops(page)).toHaveCount(3);
 
   await page.getByRole('button', { name: /Bakery/ }).click();

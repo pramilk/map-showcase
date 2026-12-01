@@ -7,7 +7,13 @@ describe('describeCosts', () => {
   it('says what priority costs and buys, then what all rules add', () => {
     expect(describeCosts({ priority: { ...added(360, 420), earlierSeconds: 1440 }, rules: added(900) })).toEqual([
       'Priority costs 7 min (6 min more driving), and reaches those stops 24 min earlier.',
-      'All your rules together add 15 min of driving.',
+      'Together with your other rules, that is 15 min more driving than with no rules.',
+    ]);
+  });
+
+  it('says the same without priority, without suggesting there is something before it', () => {
+    expect(describeCosts({ priority: null, rules: added(540) })).toEqual([
+      'Your rules add 9 min of driving compared with no rules.',
     ]);
   });
 

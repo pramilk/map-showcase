@@ -48,7 +48,8 @@ const settle = () => act(() => vi.advanceTimersByTimeAsync(1000));
 
 const type = async (text: string) => {
   fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: text } });
-  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  // The first place added sets the start, so the button says that until there is one.
+  fireEvent.click(screen.getByRole('button', { name: /^(Add|Set start)$/ }));
   await settle();
 };
 
@@ -237,6 +238,19 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).toContain('47.60000,-122.30000');
     expect(window.location.hash).not.toContain('Main');
     expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('says the first place is the start, and then that the box adds stops', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    expect(screen.getByRole('button', { name: 'Set start' })).toBeTruthy();
+    expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).placeholder).toMatch(
+      /^Start address/,
+    );
+    expect(screen.getByText(/first place you add is the start/)).toBeTruthy();
+    await type('47.6, -122.3');
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).placeholder).toMatch(/^Add a stop/);
+    expect(screen.queryByText(/first place you add is the start/)).toBeNull();
   });
 
   it('closes the suggestions when focus leaves the box, and brings them back when it returns', async () => {

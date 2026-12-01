@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { abbreviateState, biasParameters, parseLocation, parseSuggestions, suggest } from './bing';
+import {
+  abbreviateState,
+  addressAt,
+  biasParameters,
+  parseAddressAt,
+  parseLocation,
+  parseSuggestions,
+  suggest,
+} from './bing';
 
 const answer = {
   resourceSets: [
@@ -96,6 +104,59 @@ describe('biasParameters', () => {
     expect(biasParameters({ view: { north: 'a', south: 0, east: 1, west: 0 }, location: { lat: 95, lon: 0 } })).toEqual(
       {},
     );
+  });
+});
+
+describe('parseAddressAt', () => {
+  it('reads the street address, with the state as two letters', () => {
+    const found = { resourceSets: [{ resources: [{ name: '400 Broad St, Seattle, Washington 98109' }] }] };
+    expect(parseAddressAt(found)).toBe('400 Broad St, Seattle, WA 98109');
+    const formatted = {
+      resourceSets: [{ resources: [{ address: { formattedAddress: '1 Main St, Ames, IA 50010' } }] }],
+    };
+    expect(parseAddressAt(formatted)).toBe('1 Main St, Ames, IA 50010');
+    expect(parseAddressAt({ resourceSets: [{ resources: [] }] })).toBeUndefined();
+    expect(parseAddressAt(null)).toBeUndefined();
+  });
+});
+
+describe('addressAt', () => {
+  const at = (body: unknown, headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' }) =>
+    new Request('https://site.test/api/reverse', { method: 'POST', headers, body: JSON.stringify(body) });
+  const found = { resourceSets: [{ resources: [{ name: '400 Broad St, Seattle, WA 98109' }] }] };
+  const bing = vi.fn(async (_url: string | URL | Request) => new Response(JSON.stringify(found)));
+
+  it('asks Bing for the street address at a position, and sends back only the address', async () => {
+    const response = await addressAt(at({ lat: 47.62, lon: -122.349 }), 'SECRET', undefined, bing as typeof fetch);
+    const body = await response.text();
+    expect(JSON.parse(body)).toEqual({ address: '400 Broad St, Seattle, WA 98109' });
+    expect(body).not.toContain('SECRET');
+    const asked = String(bing.mock.calls[0]?.[0]);
+    expect(asked).toContain('/Locations/47.620000,-122.349000?');
+    expect(asked).toContain('includeEntityTypes=Address');
+  });
+
+  it('says there is no address, rather than failing, where Bing knows of none', async () => {
+    const none = async () => new Response(JSON.stringify({ resourceSets: [{ resources: [] }] }));
+    const response = await addressAt(at({ lat: 0, lon: 0 }), 'k', undefined, none as typeof fetch);
+    expect(await response.json()).toEqual({ address: null });
+  });
+
+  it('is only for this site, and only for a real position', async () => {
+    const ask = (request: Request) => addressAt(request, 'k', undefined, bing as typeof fetch);
+    expect((await ask(new Request('https://site.test/api/reverse'))).status).toBe(405);
+    expect((await ask(at({ lat: 1, lon: 1 }, {}))).status).toBe(403);
+    expect((await ask(at({ lat: 91, lon: 0 }))).status).toBe(400);
+    expect((await ask(at({ lat: 'x', lon: 0 }))).status).toBe(400);
+    expect((await ask(at('nonsense'))).status).toBe(400);
+  });
+
+  it('says it is not set up without a key, and when Bing fails', async () => {
+    expect((await addressAt(at({ lat: 1, lon: 1 }), undefined, undefined, bing as typeof fetch)).status).toBe(503);
+    const down = async () => new Response('', { status: 500 });
+    expect((await addressAt(at({ lat: 1, lon: 1 }), 'k', undefined, down as typeof fetch)).status).toBe(502);
+    const limiter = { limit: vi.fn(async () => ({ success: false })) };
+    expect((await addressAt(at({ lat: 1, lon: 1 }), 'k', limiter, bing as typeof fetch)).status).toBe(429);
   });
 });
 

@@ -33,6 +33,8 @@ interface Props {
   label?: string;
   /** What the button says. */
   action?: string;
+  /** What the empty box suggests. */
+  placeholder?: string;
   /** Sits beside the button: the other way of adding places. */
   children?: ReactNode;
 }
@@ -188,7 +190,7 @@ export function PasteStops(props: Props) {
         id={id}
         rows={Math.max(2, Math.min(MAX_ROWS, text.split('\n').length))}
         className="w-full min-w-0 resize-y rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-snug outline-none focus:border-accent"
-        placeholder={'Street address, city, state\nor latitude, longitude'}
+        placeholder={props.placeholder ?? 'Street address, city, state\nor latitude, longitude'}
         title="A US street address, or latitude, longitude and a name; one place per line"
         value={text}
         onChange={(event) => {

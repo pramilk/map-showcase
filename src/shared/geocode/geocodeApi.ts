@@ -2,6 +2,7 @@
 
 export const GEOCODE_PATH = '/api/geocode';
 export const SUGGEST_PATH = '/api/suggest';
+export const REVERSE_PATH = '/api/reverse';
 export const MAX_ADDRESS_LENGTH = 200;
 
 export interface GeocodeMatch {

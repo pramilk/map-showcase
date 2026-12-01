@@ -111,7 +111,7 @@ export const MAP_DATA = [
   {
     name: 'Bing Maps',
     url: 'https://learn.microsoft.com/en-us/bingmaps/rest-services/',
-    note: 'Suggests addresses as you type, and finds the position of the one chosen.',
+    note: 'Suggests addresses as you type, finds the position of the one chosen, and names the address of a pin you drop.',
   },
   {
     name: 'US Census Geocoder',

@@ -190,9 +190,13 @@ export class MapLibreSurface implements MapSurface {
     return () => this.#map.off('moveend', handle);
   }
 
-  onDrag(layerId: string, listener: (index: number, point: LatLon) => void): () => void {
+  onDrag(
+    layerId: string,
+    listener: (index: number, point: LatLon) => void,
+    onEnd?: (index: number, point: LatLon) => void,
+  ): () => void {
     this.#draggable.add(layerId);
-    const detach = dragFeature(this.#map, layerId, listener);
+    const detach = dragFeature(this.#map, layerId, listener, onEnd);
     return () => {
       this.#draggable.delete(layerId);
       detach();

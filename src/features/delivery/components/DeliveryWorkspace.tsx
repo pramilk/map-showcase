@@ -5,6 +5,7 @@ import type { LatLon } from '../../../shared/geo/LatLon';
 import { useAllowedLocation } from '../../../shared/geo/useAllowedLocation';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
 import type { SuggestHint } from '../../../shared/geocode/geocodeApi';
+import { type Reverser, WorkerReverser } from '../../../shared/geocode/Reverser';
 import { type Suggester, WorkerSuggester } from '../../../shared/geocode/Suggester';
 import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
@@ -42,6 +43,7 @@ import { StopList } from './StopList';
 const browserPlaces = new BrowserPlaceRepository();
 const siteGeocoder = new WorkerGeocoder();
 const siteSuggester = new WorkerSuggester();
+const siteReverser = new WorkerReverser();
 const runNames = new RunNames();
 
 const PHASES = {
@@ -65,11 +67,13 @@ interface Props {
   places?: PlaceRepository;
   geocoder?: Geocoder;
   suggester?: Suggester | undefined;
+  /** Finds the address of a pin that was dropped or moved. */
+  reverser?: Reverser | undefined;
 }
 
 export function DeliveryWorkspace(props: Props) {
   const { children, router = browserDeliveryRouter, places = browserPlaces, geocoder = siteGeocoder } = props;
-  const { suggester = siteSuggester } = props;
+  const { suggester = siteSuggester, reverser = siteReverser } = props;
   const saved = useSavedPlaces(places);
   const { state, setState, ready } = useFragmentState<DeliveryViewState>(
     EMPTY_VIEW,
@@ -130,12 +134,38 @@ export function DeliveryWorkspace(props: Props) {
   );
   const setDraft = (next: DeliveryDraft) => update(() => ({ draft: next }));
 
+  /**
+   * Writes the address of a place that was dropped or moved as its name. The pin is found again by its position, so a
+   * pin that was moved on, removed or reordered meanwhile is not given the wrong address.
+   */
+  const nameAddressAt = useCallback(
+    async (point: LatLon) => {
+      const address = await reverser.addressAt(point);
+      if (!address) return;
+      const here = (other: LatLon) => other.lat === point.lat && other.lon === point.lon;
+      update((current) => {
+        const { draft: now } = current;
+        if (now.start && here(now.start)) return { draft: now.withStartName(address) };
+        const index = now.stops.findIndex((stop) => here(stop.point));
+        return index < 0 ? {} : { draft: now.updateStops([index], { name: address }) };
+      });
+    },
+    [reverser, update],
+  );
+
   useMapInteraction(surface, {
     camera,
     points: allPoints(draft),
     dragLayerId: ROUTE_HANDLE_LAYER_ID,
     onCamera: useCallback((next) => update(() => ({ camera: next })), [update]),
-    onClick: useCallback((point) => update((current) => ({ draft: current.draft.add(point) })), [update]),
+    onClick: useCallback(
+      (point) => {
+        update((current) => ({ draft: current.draft.add(point) }));
+        void nameAddressAt(point);
+      },
+      [update, nameAddressAt],
+    ),
+    onDragEnd: useCallback((_pin: number, point: LatLon) => void nameAddressAt(point), [nameAddressAt]),
     onDrag: useCallback(
       (pin, point) =>
         update((current) => {
@@ -256,6 +286,13 @@ export function DeliveryWorkspace(props: Props) {
               geocoder={geocoder}
               suggester={suggester}
               getHint={getHint}
+              // The first place is where the run starts, so the box and button say so until there is one.
+              action={draft.start ? 'Add' : 'Set start'}
+              placeholder={
+                draft.start
+                  ? 'Add a stop: street address, city, state\nor latitude, longitude'
+                  : 'Start address, city, state\nor latitude, longitude'
+              }
               saved={saved.places}
             >
               <SavedPlaces
@@ -284,29 +321,41 @@ export function DeliveryWorkspace(props: Props) {
             {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
           </div>
           <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {draft.stops.some(hasOptions) && (
+          {allPoints(draft).length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+              {draft.stops.some(hasOptions) && (
+                <button
+                  type="button"
+                  className="min-h-10 cursor-pointer rounded-lg border border-line px-3 text-sm font-medium hover:bg-tint"
+                  onClick={() => setDraft(draft.clearOptions())}
+                >
+                  Clear options on all stops
+                </button>
+              )}
               <button
                 type="button"
-                className="min-h-11 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-                onClick={() => setDraft(draft.clearOptions())}
-              >
-                Clear options on all stops
-              </button>
-            )}
-            {allPoints(draft).length > 0 && (
-              <button
-                type="button"
-                className="min-h-11 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                className="ml-auto flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-route/40 px-3 text-sm font-medium text-route hover:bg-route/10"
                 onClick={() => {
                   setLive(false);
                   setDraft(new DeliveryDraft(null, [], draft.settings));
                 }}
               >
+                <svg
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6" />
+                </svg>
                 Clear all stops
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </>
       }
       map={

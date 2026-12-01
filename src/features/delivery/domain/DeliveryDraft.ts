@@ -43,6 +43,11 @@ export class DeliveryDraft {
     return new DeliveryDraft(start, this.stops, this.settings, this.startName);
   }
 
+  /** Names the start. */
+  withStartName(name: string): DeliveryDraft {
+    return new DeliveryDraft(this.start, this.stops, this.settings, name);
+  }
+
   /** Gives places without a name the one remembered for their position. */
   withNames(names: ReadonlyMap<string, string>): DeliveryDraft {
     const stops = this.stops.map((stop) => {

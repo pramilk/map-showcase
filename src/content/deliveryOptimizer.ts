@@ -63,7 +63,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     {
       question: 'Are my stops sent anywhere?',
       answer:
-        'Planning runs in your browser. Only an address you type is sent out, through this site to Microsoft Bing Maps, to suggest and find it; saved places are matched in your browser. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
+        'Planning runs in your browser. Only an address you type is sent out, through this site to Microsoft Bing Maps, to suggest and find it. The position of a pin you drop or move is sent the same way, to name its address. Saved places are matched in your browser. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
     },
   ],
 };

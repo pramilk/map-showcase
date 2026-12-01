@@ -4,6 +4,7 @@ import {
   type AddressSuggestion,
   type GeocodeMatch,
   MAX_ADDRESS_LENGTH,
+  REVERSE_PATH,
   SUGGEST_PATH,
 } from '../shared/geocode/geocodeApi';
 import { type RateLimiter, refusal, reply } from './guard';
@@ -161,6 +162,42 @@ export function biasParameters(hint: unknown): Record<string, string> {
     found['userLocation'] = `${coarse(lat)},${coarse(lon)},${NEAR_ME_M}`;
   }
   return found;
+}
+
+/** The street address in a Find a Location by Point answer, with the state as two letters; undefined if there is none. */
+export function parseAddressAt(answer: unknown): string | undefined {
+  const { name, address } = (first(answer) ?? {}) as { name?: unknown; address?: { formattedAddress?: unknown } };
+  const written = [name, address?.formattedAddress].find((text): text is string => typeof text === 'string' && !!text);
+  return written && abbreviateState(written);
+}
+
+export const isReverseRequest = (request: Request) => new URL(request.url).pathname === REVERSE_PATH;
+
+/** The address at a position, for a pin that was dropped or moved. */
+export async function addressAt(
+  request: Request,
+  key: string | undefined,
+  limiter?: RateLimiter,
+  send: typeof fetch = fetch,
+): Promise<Response> {
+  const refused = await refusal(request, limiter);
+  if (refused) return refused;
+  if (!key) return reply(503, { error: 'Addresses are not set up' });
+  const body = (await request.json().catch(() => null)) as { lat?: unknown; lon?: unknown } | null;
+  if (!inRange(body?.lat, body?.lon)) return reply(400, { error: 'A position is required' });
+  const { lat, lon } = body as { lat: number; lon: number };
+
+  // Only a street address is asked for, not a neighbourhood or a city.
+  const query = new URLSearchParams({ includeEntityTypes: 'Address', key });
+  try {
+    const response = await send(`${BING}/Locations/${lat.toFixed(6)},${lon.toFixed(6)}?${query}`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return reply(502, { error: 'The address service did not answer' });
+    return reply(200, { address: parseAddressAt(await response.json()) ?? null });
+  } catch {
+    return reply(502, { error: 'The address service did not answer' });
+  }
 }
 
 export const isSuggestRequest = (request: Request) => new URL(request.url).pathname === SUGGEST_PATH;
