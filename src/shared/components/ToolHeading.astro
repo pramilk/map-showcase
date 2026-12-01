@@ -1,17 +1,41 @@
 ---
-// The heading of a tool panel, rendered as static HTML inside the interactive workspace.
+// The heading of a tool panel, rendered as static HTML inside the interactive workspace: the name, what to do in
+// three short steps, and the way to the explanation below the map.
 interface Props {
   title: string;
-  intro: string;
+  /** Three very short things to do, in order. */
+  steps: readonly [string, string, string];
 }
 
-const { title, intro } = Astro.props;
+const { title, steps } = Astro.props;
 ---
 
-<div>
+<div class="flex flex-col gap-3">
   <h1 class="font-display text-[1.35rem] leading-tight font-bold tracking-tight">{title}</h1>
-  <p class="mt-2 text-sm leading-relaxed text-muted">
-    {intro}{' '}
-    <a class="font-medium whitespace-nowrap text-accent underline underline-offset-2" href="#how-to-use">How it works</a>
-  </p>
+  <ol class="grid grid-cols-3 gap-1.5">
+    {
+      steps.map((step, index) => (
+        <li class="flex flex-col gap-1.5 rounded-xl bg-tint px-2.5 py-2.5">
+          <span
+            aria-hidden="true"
+            class="flex size-5 items-center justify-center rounded-full bg-accent text-[0.7rem] font-bold text-on-accent"
+          >
+            {index + 1}
+          </span>
+          <span class="text-xs leading-snug font-medium text-balance">{step}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <a
+    class="group inline-flex min-h-9 items-center gap-2 self-start rounded-full border border-line pr-3.5 pl-1.5 text-xs font-semibold transition-colors hover:border-accent hover:bg-tint"
+    href="#how-to-use"
+  >
+    <span aria-hidden="true" class="flex size-6 items-center justify-center rounded-full bg-tint group-hover:bg-panel">
+      <svg viewBox="0 0 12 12" class="size-3 text-accent" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M6 1.5v9M2.5 7 6 10.5 9.5 7" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+    </span>
+    How it works
+  </a>
 </div>

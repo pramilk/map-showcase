@@ -4,7 +4,8 @@ import type { FaqEntry } from './FaqEntry';
 export interface ToolPageText {
   title: string;
   description: string;
-  intro: string;
+  /** Three very short things to do, shown at the top of the tool. */
+  quickSteps: readonly [string, string, string];
   steps: readonly string[];
   method: string;
   faq: readonly FaqEntry[];

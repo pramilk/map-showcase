@@ -5,7 +5,7 @@ export const ELEVATION_PAGE: ToolPageText = {
   title: 'Elevation finder and profile map | MapShowcase',
   description:
     'Click a map to find the elevation of a place, or draw a path to see its elevation profile, total climb and descent.',
-  intro: 'Click once for the height of a place. Add more points to profile the path between them.',
+  quickSteps: ['Click for the height of a place', 'Add points to make a path', 'See the profile and climb'],
   steps: [
     'Click the map, or type a latitude and longitude, to see the height there.',
     'Add more points to draw a path. The chart shows the height along it.',

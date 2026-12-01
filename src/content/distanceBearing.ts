@@ -5,7 +5,7 @@ export const DISTANCE_PAGE: ToolPageText = {
   title: 'Distance and bearing calculator on a map | MapShowcase',
   description:
     'Click points on a street map to measure the distance and compass bearing between them. Distances follow the shortest path over the Earth.',
-  intro: 'Click the map, or type coordinates, to measure a path point by point.',
+  quickSteps: ['Click the map to start', 'Add more points', 'Read distance and bearing'],
   steps: [
     'Click the map to drop your first point, or type a latitude and longitude.',
     'Add more points. Each one shows the distance and bearing from the point before it.',

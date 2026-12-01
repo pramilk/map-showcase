@@ -5,7 +5,7 @@ export const DELIVERY_PAGE: ToolPageText = {
   title: 'Delivery route optimizer with priorities and time windows | MapShowcase',
   description:
     'Free multi-stop route planner for one driver: up to 50 stops, priorities, arrival windows and ordering rules. Runs in your browser, US roads.',
-  intro: 'Click where the driver starts, then each delivery. The planner finds the order to drive them.',
+  quickSteps: ['Click where the driver starts', 'Click each delivery', 'Get the best order'],
   steps: [
     'Click the map to set the start, then click each delivery. You can also type or paste coordinates, one place per line, with an optional name.',
     'Press the flag on a stop to make it a priority. Press it again to take that back.',
