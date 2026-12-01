@@ -25,7 +25,7 @@ export function StopSummary({ name, tags, time }: Props) {
               tag.priority ? (
                 <span
                   key={tag.text}
-                  className="rounded-md bg-priority px-1.5 py-0.5 text-[0.68rem] font-bold tracking-wide text-white uppercase dark:text-[#22062b]"
+                  className="rounded-md bg-priority px-1.5 py-0.5 text-[0.68rem] font-bold tracking-wide text-white uppercase dark:text-[#0d1a15]"
                 >
                   ⚑ {tag.text}
                 </span>

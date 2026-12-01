@@ -13,8 +13,8 @@ const TIP_Y = HEIGHT - 4;
 const COLOR = '#c2490f';
 const RIM = '#8f3208';
 /** Priority pins differ in colour and shape (the --priority token), so they are told apart at a glance. */
-const PRIORITY_COLOR = '#8e24aa';
-const PRIORITY_RIM = '#5c1272';
+const PRIORITY_COLOR = '#14513f';
+const PRIORITY_RIM = '#0a2d23';
 
 export const badgeId = (label: string | number) => `${PREFIX}${label}`;
 
@@ -48,11 +48,11 @@ function squareHead(context: CanvasRenderingContext2D): void {
   context.arcTo(left, top, right, top, corner);
 }
 
-/** A dark disc with a white flag at the pin's shoulder. */
+/** An orange disc with a white flag at the pin's shoulder. */
 function drawFlag(context: CanvasRenderingContext2D): void {
   context.beginPath();
   context.arc(WIDTH - 14, 14, 13, 0, 2 * Math.PI);
-  context.fillStyle = '#14231e';
+  context.fillStyle = COLOR;
   context.fill();
   context.lineWidth = 2;
   context.strokeStyle = '#ffffff';
