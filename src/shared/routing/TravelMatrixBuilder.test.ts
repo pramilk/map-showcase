@@ -3,7 +3,6 @@ import { ACCESS_CAR } from './graphFormat';
 import { TravelMatrixBuilder } from './TravelMatrixBuilder';
 import { FixtureTiles } from './testing/FixtureTiles';
 import { ROAD_POINTS, STRAIGHT_ROAD } from './testing/straightRoad';
-import { UnroutablePointError } from './UnroutablePointError';
 
 const builder = new TravelMatrixBuilder(new FixtureTiles([STRAIGHT_ROAD]));
 const options = { maxSeconds: 3600 };
@@ -53,12 +52,23 @@ describe('TravelMatrixBuilder', () => {
     expect(travel[0]?.[1]).toEqual(travel[0]?.[2]);
   });
 
-  it('names the point that is not near a road', async () => {
-    const failure = builder.build([ROAD_POINTS[0], { lat: 0, lon: 0 }], options);
-    await expect(failure).rejects.toBeInstanceOf(UnroutablePointError);
-    await expect(failure).rejects.toThrow('Point 2');
+  it('reports every point that is not near a road and times the others', async () => {
+    const { travel, unroutable } = await builder.build([ROAD_POINTS[0], { lat: 0, lon: 0 }, ROAD_POINTS[2]], options);
+    expect(unroutable).toEqual([1]);
+    expect(travel[0]?.[1]).toBeNull();
+    expect(travel[1]).toEqual([null, null, null]);
+    expect(travel[0]?.[2]?.seconds).toBe(20);
   });
 
+  it('searches again only for what a new point adds', async () => {
+    const fresh = new TravelMatrixBuilder(new FixtureTiles([STRAIGHT_ROAD]));
+    await fresh.build([ROAD_POINTS[0], ROAD_POINTS[2]], options);
+    const again = await fresh.build([ROAD_POINTS[0], ROAD_POINTS[2]], options);
+    expect(again.nodesSettled).toBe(0);
+    const more = await fresh.build(ROAD_POINTS, options);
+    expect(more.travel[0]?.map((cell) => cell?.seconds)).toEqual([0, 10, 20]);
+    expect(more.nodesSettled).toBeGreaterThan(0);
+  });
   it('stops when cancelled', async () => {
     await expect(builder.build(ROAD_POINTS, { ...options, signal: AbortSignal.abort() })).rejects.toThrow('abort');
   });

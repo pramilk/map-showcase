@@ -20,7 +20,11 @@
   "linter": { "enabled": true },
   "overrides": [
     {
-      "includes": ["src/shared/routing/**"],
+      "includes": [
+        "src/shared/routing/**",
+        "src/features/delivery/domain/**",
+        "src/features/delivery/services/DeliveryPlanner*"
+      ],
       "linter": {
         "rules": { "style": { "noNonNullAssertion": "off" } }
       }

@@ -24,14 +24,14 @@ export class RoutingService {
       const legs: PlannedLeg[] = [];
       const total = points.length - 1;
       for (let i = 1; i < points.length; i++) {
-        reply({ id, type: 'progress', done: i - 1, total });
+        reply({ id, type: 'progress', progress: { done: i - 1, total } });
         const [from, to] = [points[i - 1]!, points[i]!];
         const key = `${mode}:${from.lat},${from.lon}:${to.lat},${to.lon}`;
         const leg = this.#legs.get(key) ?? (await planner.leg(from, to, mode));
         this.#legs.set(key, leg);
         legs.push(leg);
       }
-      reply({ id, type: 'done', legs });
+      reply({ id, type: 'done', result: legs });
     } catch (error) {
       reply({ id, type: 'failed', message: error instanceof RouteError ? error.message : LOAD_FAILED });
     }

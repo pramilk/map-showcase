@@ -1,24 +1,34 @@
 import type { LatLon } from '../geo/LatLon';
+import { carProfile } from './carProfile';
 import { OneToManySearch, type SearchOptions, type Travel } from './OneToManySearch';
 import { boundsAround } from './SearchBounds';
 import { type RoadPoint, snapToRoad } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
-import { UnroutablePointError } from './UnroutablePointError';
 
 export interface TravelMatrix {
   /** `travel[from][to]`; null where there is no route within the time limit. */
   travel: (Travel | null)[][];
+  /** Points too far from any road to route to or from. */
+  unroutable: number[];
   nodesSettled: number;
 }
 
 export interface MatrixOptions extends SearchOptions {
-  onRow?: (done: number, total: number) => void;
+  /** Called after each point's search, and awaited, so the caller can report progress and let messages arrive. */
+  onRow?: (done: number, total: number) => void | Promise<void>;
 }
 
-/** Drive time and distance between every ordered pair of points: one search per point. */
+const keyOf = ({ lat, lon }: LatLon) => `${lat},${lon}`;
+
+/**
+ * Travel time and distance between every ordered pair of points: one search per point. Times found are remembered, so
+ * building again with a point added only searches for what is new (a pair with no way stays that way even if the area
+ * searched later grows). Use one builder per travel profile.
+ */
 export class TravelMatrixBuilder {
   readonly #tiles: TileProvider;
   readonly #search: OneToManySearch;
+  readonly #known = new Map<string, Travel | null>();
 
   constructor(tiles: TileProvider) {
     this.#tiles = tiles;
@@ -26,23 +36,40 @@ export class TravelMatrixBuilder {
   }
 
   async build(points: readonly LatLon[], options: MatrixOptions): Promise<TravelMatrix> {
-    const snapped: RoadPoint[] = [];
-    for (const [index, point] of points.entries()) {
+    const { access } = options.profile ?? carProfile;
+    const roads: (RoadPoint | null)[] = [];
+    for (const point of points) {
       options.signal?.throwIfAborted();
-      const road = await snapToRoad(point, this.#tiles);
-      if (!road) throw new UnroutablePointError(index);
-      snapped.push(road);
+      roads.push(await snapToRoad(point, this.#tiles, access));
     }
-    const search = { ...options, bounds: options.bounds ?? boundsAround(points) };
+    const bounds = options.bounds ?? boundsAround(points);
     const travel: (Travel | null)[][] = [];
     let nodesSettled = 0;
-    for (const [from, source] of snapped.entries()) {
-      const outcome = await this.#search.run(source, snapped, search);
-      outcome.travel[from] = { seconds: 0, metres: 0 };
-      travel.push(outcome.travel);
-      nodesSettled += outcome.nodesSettled;
-      options.onRow?.(from + 1, snapped.length);
+
+    for (const [from, source] of roads.entries()) {
+      const keys = points.map((to) => `${options.maxSeconds}:${keyOf(points[from]!)}>${keyOf(to)}`);
+      const missing = roads.flatMap((road, to) =>
+        source && road && to !== from && !this.#known.has(keys[to]!) ? [{ to, road }] : [],
+      );
+      if (source && missing.length > 0) {
+        const [only] = missing;
+        const outcome = await this.#search.run(
+          source,
+          missing.map(({ road }) => road),
+          { ...options, bounds, ...(missing.length === 1 && only && { toward: only.road }) },
+        );
+        for (const [i, { to }] of missing.entries()) this.#known.set(keys[to]!, outcome.travel[i]!);
+        nodesSettled += outcome.nodesSettled;
+      }
+      travel.push(
+        roads.map((road, to) => {
+          if (!source || !road) return null;
+          return to === from ? { seconds: 0, metres: 0 } : this.#known.get(keys[to]!)!;
+        }),
+      );
+      await options.onRow?.(from + 1, points.length);
+      options.signal?.throwIfAborted();
     }
-    return { travel, nodesSettled };
+    return { travel, unroutable: roads.flatMap((road, index) => (road ? [] : [index])), nodesSettled };
   }
 }
