@@ -2,24 +2,24 @@ import type { ToolPageText } from '../shared/site/ToolPageText';
 
 export const GEO_VIEWER_PAGE: ToolPageText = {
   article: 'how-the-geojson-viewer-works',
-  title: 'GeoJSON viewer and converter: KML, GPX, WKT, CSV on a map | MapShowcase',
+  title: 'Map file viewer: GeoJSON, KML, GPX, WKT and CSV on a map | MapShowcase',
   description:
     'Open GeoJSON, KML, GPX, WKT, CSV or an encoded polyline on a map, find its mistakes, fix swapped coordinates and convert it. Your file is not uploaded.',
   quickSteps: ['Open, drop or paste your data', 'Check it on the map', 'Fix it and convert it'],
   steps: [
     'Press “Open a file”, drop a file on the box, or paste its contents. “Examples…” loads one to try.',
     'The format is recognised from the contents. Choose it yourself if the guess is wrong.',
-    'Read the report: how many features, their length and area, and anything wrong with them.',
-    'Click a shape on the map, or a name in the list, to see its properties.',
-    'If the data is in the wrong place, try “Swap lat and lon”. “Repair shapes” closes open rings and fixes their winding.',
-    'Pick a format under “Convert to”, then copy the result or save it as a file.',
+    'The summary counts the features, with their length and area, and says whether anything is wrong.',
+    'Point at a shape for its details, or at a name to find its shape. Click either to keep it selected.',
+    'If the data is in the wrong place, open “Check & fix” and try “Swap lat and lon”. “Repair shapes” closes open rings and fixes their winding.',
+    'Open “Convert”, pick a format, then copy the result or save it as a file.',
     'For short data, the page address holds it, so the address shows the same thing to someone else.',
   ],
   figures: [
     {
       name: 'geojson',
-      alt: 'The viewer showing a flight path and areas over the Atlantic, with a report of the features beside the map',
-      caption: 'An example file on the map, with its report. Shapes can be clicked to see their properties.',
+      alt: 'The viewer showing a flight path and areas over the Atlantic, with a list of the features beside the map',
+      caption: 'An example file on the map. Point at a shape for its details.',
     },
   ],
   method:

@@ -26,9 +26,10 @@ describe('GeoWorkspace', () => {
     fireEvent.change(box(), { target: { value: 'name,lat,lon\nDepot,47.6,-122.3' } });
     await settle();
     expect(screen.getByText('1 feature')).toBeTruthy();
-    expect(screen.getByText('No problems found.')).toBeTruthy();
+    expect(screen.getByText('No problems')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Depot/ }));
     expect(screen.getByText('name')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /Check & fix/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Swap lat and lon' }));
     await settle();
     expect(screen.getByRole('status').textContent).toContain('left');
@@ -41,6 +42,9 @@ describe('GeoWorkspace', () => {
     fireEvent.change(screen.getByLabelText('Example to load'), { target: { value: 'flight' } });
     await settle();
     expect(window.location.hash).toBe('#ex=flight');
+    // What was loaded whole is folded away until asked for.
+    expect(screen.queryByLabelText('GeoJSON, KML, GPX, WKT, CSV or polyline')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change or edit the data' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     await settle();
     expect(box().value).toBe('');

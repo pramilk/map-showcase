@@ -11,7 +11,7 @@ export const ELEVATION_PAGE: ToolPageText = {
     'Add more points to draw a path. The chart shows the height along it.',
     'The path follows walking routes by default. Switch to Bike or Drive, or Straight to ignore roads.',
     'Point at the route or the chart to see the height, distance and climb up to that place.',
-    'Drag a point to move it, and switch to kilometres for heights in metres.',
+    'Drag a point to move it. Choose kilometres under Settings, at the top of the page, for heights in metres.',
     'Copy the page address to share the path.',
   ],
   figures: [

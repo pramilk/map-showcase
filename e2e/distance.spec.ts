@@ -85,8 +85,9 @@ test('switches map style from the control on the map', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Positron' })).toBeChecked();
 });
 
-test('the address recreates points, units, map style and camera', async ({ page, context }) => {
-  await open(page, 'p=0,0;0,1&u=km&base=none&map=7.00/0.00000/0.50000');
+test('the address recreates points, map style and camera', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('distance-unit', 'km'));
+  await open(page, 'p=0,0;0,1&base=none&map=7.00/0.00000/0.50000');
   await expect(page.locator('strong')).toHaveText('111.32 km');
   await expect(page).toHaveURL(/&map=7\.00\//);
 
@@ -108,8 +109,13 @@ test('shows a scale bar that follows the units', async ({ page }) => {
   await open(page);
   const scale = page.locator('.maplibregl-ctrl-scale');
   await expect(scale).toContainText('mi');
-  await page.getByTitle('Kilometres').click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).getByText('Kilometres').click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(scale).toContainText('km');
+  // The choice is remembered.
+  await page.reload();
+  await expect(page.locator('.maplibregl-ctrl-scale')).toContainText('km');
 });
 
 test('zooms the map with the mouse wheel instead of scrolling the page', async ({ page, isMobile }) => {

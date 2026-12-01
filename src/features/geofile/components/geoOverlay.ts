@@ -50,3 +50,40 @@ export function geoOverlay(features: readonly Feature[], selected: number | null
     ],
   };
 }
+
+/** The feature pointed at in the list or on the map, drawn again on top so that it stands out. */
+export function geoHighlight(feature: Feature | undefined): MapOverlay {
+  const parts = feature?.geometry
+    ? flattenGeometry(feature.geometry).map((geometry) => ({ type: 'Feature', properties: {}, geometry }) as MapFeature)
+    : [];
+  return {
+    id: 'geo-highlight',
+    data: { type: 'FeatureCollection', features: parts },
+    layers: [
+      {
+        id: 'geo-highlight-fill',
+        type: 'fill',
+        filter: ['==', ['geometry-type'], 'Polygon'],
+        paint: { 'fill-color': SELECTED_COLOR, 'fill-opacity': 0.4 },
+      },
+      {
+        id: 'geo-highlight-line',
+        type: 'line',
+        filter: ['!=', ['geometry-type'], 'Point'],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': SELECTED_COLOR, 'line-width': 5 },
+      },
+      {
+        id: 'geo-highlight-point',
+        type: 'circle',
+        filter: ['==', ['geometry-type'], 'Point'],
+        paint: {
+          'circle-color': SELECTED_COLOR,
+          'circle-radius': 11,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 3,
+        },
+      },
+    ],
+  };
+}

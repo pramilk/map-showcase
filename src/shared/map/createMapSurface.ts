@@ -29,6 +29,8 @@ export function createMapSurface(container: HTMLElement, options: MapOptions): M
   const map = new maplibregl.Map({
     container,
     style: BASEMAPS[basemap].style(),
+    // The styles are known ones, so checking them again on every load is time spent for nothing.
+    validateStyle: false,
     center: start ? [start.lon, start.lat] : DEFAULT_CENTER,
     zoom: camera?.zoom ?? INITIAL_ZOOM,
     bearing: camera?.bearing ?? 0,

@@ -1,11 +1,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Workspace } from '../../../shared/components/Workspace';
-import { DEFAULT_TRANSFORM } from '../../../shared/geodata/geoGeometry';
+import { DEFAULT_TRANSFORM, geometryBbox } from '../../../shared/geodata/geoGeometry';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
-import { UnitPicker } from '../../../shared/path/UnitPicker';
+import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
+import { featurePopup } from '../domain/featurePopup';
 import { decodeGeoView, EMPTY_GEO, encodeGeoView, type GeoViewState, MAX_LINKED_LENGTH } from '../domain/geoViewState';
 import { useGeoAnalysis } from '../hooks/useGeoAnalysis';
 import { browserGeoAnalyzer } from '../services/browserGeoAnalyzer';
@@ -14,7 +15,9 @@ import { FeatureList } from './FeatureList';
 import { GeoExport } from './GeoExport';
 import { GeoReport } from './GeoReport';
 import { GeoSource } from './GeoSource';
-import { GEO_LAYER_IDS, geoOverlay } from './geoOverlay';
+import { GeoSummary } from './GeoSummary';
+import { GeoTabs } from './GeoTabs';
+import { GEO_LAYER_IDS, geoHighlight, geoOverlay } from './geoOverlay';
 
 /** Closer than the usual limit: a file may describe a single building. */
 const FIT_MAX_ZOOM = 17;
@@ -27,9 +30,14 @@ interface Props {
 
 export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
   const { state, setState, ready } = useFragmentState<GeoViewState>(EMPTY_GEO, decodeGeoView, encodeGeoView);
-  const { text, format, fixes, output, unit, basemap, camera } = state;
+  const { text, format, fixes, output, basemap, camera } = state;
+  const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  /** The feature pointed at, in the list or on the map. */
+  const [hovered, setHovered] = useState<number | null>(null);
+  /** Whether the data box is open though there is data: while it is being typed, or asked for. */
+  const [editing, setEditing] = useState(false);
   const { analysis, reading, problem } = useGeoAnalysis({ text, format, fixes, output }, reader);
   const features = analysis?.collection.features;
 
@@ -63,6 +71,30 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
     surface?.setOverlay(geoOverlay(features ?? [], selected));
   }, [surface, features, selected]);
 
+  useEffect(() => {
+    surface?.setOverlay(geoHighlight(hovered === null ? undefined : features?.[hovered]));
+  }, [surface, features, hovered]);
+
+  // Pointing at a shape picks it out and says what it is.
+  useEffect(() => {
+    if (!surface || !features) return;
+    // Points lie on lines and lines on areas, so the topmost layer is heard last and has the last word.
+    const stops = [...GEO_LAYER_IDS].reverse().map((layer) =>
+      surface.onPointerOver(layer, (point, index) => {
+        const feature = index === undefined ? undefined : features[index];
+        setHovered(point && feature ? (index ?? null) : null);
+        surface.setPopup(
+          point && feature && index !== undefined ? { point, ...featurePopup(feature, index, unit) } : null,
+        );
+      }),
+    );
+    return () => {
+      for (const stop of stops) stop();
+      surface.setPopup(null);
+      setHovered(null);
+    };
+  }, [surface, features, unit]);
+
   const shown = useRef('');
   useEffect(() => {
     const bbox = analysis?.summary.bbox;
@@ -89,7 +121,20 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
     keepCamera.current = false;
     shown.current = '';
     setSelected(null);
+    setEditing(false);
     update({ text: next, format: 'auto', fixes: DEFAULT_TRANSFORM });
+  };
+
+  /** Selects a feature from the list, bringing it into view if it is off the map. */
+  const pick = (index: number | null) => {
+    setSelected(index);
+    const bbox = index === null ? null : geometryBbox(features?.[index]?.geometry ?? null);
+    if (!bbox) return;
+    const [west, south, east, north] = bbox;
+    surface?.showAll([
+      { lon: west, lat: south },
+      { lon: east, lat: north },
+    ]);
   };
 
   return (
@@ -101,8 +146,11 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
             <GeoSource
               text={text}
               format={format}
+              folded={analysis !== null && !editing}
+              onUnfold={() => setEditing(true)}
               onText={(next) => {
                 setSelected(null);
+                setEditing(true);
                 update({ text: next });
               }}
               onLoad={load}
@@ -120,16 +168,40 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
             )}
             {analysis && (
               <>
-                <GeoReport analysis={analysis} unit={unit} fixes={fixes} onFixes={(next) => update({ fixes: next })} />
-                {analysis.collection.features.length > 0 && (
-                  <FeatureList
-                    features={analysis.collection.features}
-                    selected={selected}
-                    unit={unit}
-                    onSelect={setSelected}
-                  />
-                )}
-                <GeoExport format={output} written={analysis.written} onFormat={(next) => update({ output: next })} />
+                <GeoSummary analysis={analysis} unit={unit} />
+                <GeoTabs
+                  tabs={[
+                    {
+                      label: 'Features',
+                      content: (
+                        <FeatureList
+                          features={analysis.collection.features}
+                          selected={selected}
+                          unit={unit}
+                          onSelect={pick}
+                          onHover={setHovered}
+                        />
+                      ),
+                    },
+                    {
+                      label: 'Check & fix',
+                      badge: analysis.issues.length,
+                      content: (
+                        <GeoReport analysis={analysis} fixes={fixes} onFixes={(next) => update({ fixes: next })} />
+                      ),
+                    },
+                    {
+                      label: 'Convert',
+                      content: (
+                        <GeoExport
+                          format={output}
+                          written={analysis.written}
+                          onFormat={(next) => update({ output: next })}
+                        />
+                      ),
+                    },
+                  ]}
+                />
               </>
             )}
             <p className="text-xs text-muted">
@@ -137,8 +209,7 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
               {text.length > MAX_LINKED_LENGTH && ' It is too long to be part of the page link.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <UnitPicker value={unit} onChange={(next) => update({ unit: next })} />
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {text && (
               <button
                 type="button"

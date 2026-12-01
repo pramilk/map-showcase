@@ -10,7 +10,6 @@ describe('geoViewState', () => {
       format: 'wkt' as const,
       fixes: { swap: true, repair: true, decimals: 5 },
       output: 'kml' as const,
-      unit: 'km' as const,
     };
     expect(decodeGeoView(`#${encodeGeoView(view)}`)).toEqual(view);
   });
@@ -24,6 +23,6 @@ describe('geoViewState', () => {
 
   it('leaves long data out, and ignores nonsense', () => {
     expect(encodeGeoView({ ...EMPTY_GEO, text: 'x'.repeat(MAX_LINKED_LENGTH + 1) })).toBe('');
-    expect(decodeGeoView('fmt=zip&dec=99&out=pdf&u=nmi&ex=none')).toEqual(EMPTY_GEO);
+    expect(decodeGeoView('fmt=zip&dec=99&out=pdf&ex=none')).toEqual(EMPTY_GEO);
   });
 });

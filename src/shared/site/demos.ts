@@ -61,8 +61,8 @@ export const DEMOS: readonly Demo[] = [
   {
     slug: 'geojson-viewer',
     section: 'tools',
-    title: 'GeoJSON viewer',
-    summary: 'Open, check, fix and convert map files.',
+    title: 'Map file viewer',
+    summary: 'Open GeoJSON, KML, GPX and CSV; check and convert them.',
     thumbnail: 'M40 90L80 30L150 55L130 100Z',
     color: '#1f5fa8',
     status: 'live',

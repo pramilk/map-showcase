@@ -59,7 +59,7 @@ Searching takes a fraction of a second; downloading is the slow part, a few hund
 
 ## What is in the page address
 
-Everything after `#`: the points (`p=`), the mode, the units, the map style and the camera (`map=zoom/lat/lon`). Copy it to share exactly what you see. Browsers do not send that part to the server.
+Everything after `#`: the points (`p=`), the mode, the map style and the camera (`map=zoom/lat/lon`). Copy it to share exactly what you see. Browsers do not send that part to the server.
 
 ## Limits
 

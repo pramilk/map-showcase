@@ -1,0 +1,81 @@
+---
+// Settings for the whole site, in a window opened from the header.
+import { DEFAULT_UNIT, DISTANCE_UNITS } from '../path/distanceUnits';
+import { UNIT_EVENT, UNIT_STORAGE_KEY } from '../settings/unitPreference';
+---
+
+<button
+  type="button"
+  data-settings-open
+  aria-haspopup="dialog"
+  title="Settings"
+  aria-label="Settings"
+  class="flex size-10 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink"
+>
+  <svg viewBox="0 0 20 20" aria-hidden="true" class="size-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
+    <circle cx="13" cy="6" r="2" />
+    <circle cx="7" cy="14" r="2" />
+  </svg>
+</button>
+
+<dialog
+  data-settings
+  aria-labelledby="settings-title"
+  class="m-auto w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40"
+>
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="settings-title" class="font-display text-lg font-bold tracking-tight">Settings</h2>
+    <form method="dialog">
+      <button class="min-h-10 cursor-pointer rounded-lg border border-line px-3 text-sm font-semibold hover:bg-tint">Done</button>
+    </form>
+  </div>
+  <fieldset class="mt-4 flex items-center justify-between gap-3">
+    <legend class="sr-only">Distances</legend>
+    <span aria-hidden="true" class="text-sm">Distances</span>
+    <span class="flex rounded-lg bg-tint p-0.5">
+      {
+        Object.entries(DISTANCE_UNITS).map(([id, unit]) => (
+          <label class="flex min-h-10 cursor-pointer items-center rounded-md px-3 text-sm font-medium text-muted has-checked:bg-panel has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent">
+            <input type="radio" name="distance-unit" value={id} class="sr-only" />
+            {unit.label}
+          </label>
+        ))
+      }
+    </span>
+  </fieldset>
+  <p class="mt-4 text-xs text-muted">Kept in this browser, for every page of the site.</p>
+</dialog>
+
+<!-- Written into the page, so that no page downloads a file for this. -->
+<script is:inline define:vars={{ storageKey: UNIT_STORAGE_KEY, changed: UNIT_EVENT, fallback: DEFAULT_UNIT }}>
+  const dialog = document.querySelector('dialog[data-settings]');
+  const inputs = dialog.querySelectorAll('input[name="distance-unit"]');
+  document.querySelector('[data-settings-open]').addEventListener('click', () => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(storageKey);
+    } catch {
+      // Storage is blocked: the default shows until a choice is made.
+    }
+    if (saved) for (const input of inputs) input.checked = input.value === saved;
+    else if (![...inputs].some((input) => input.checked)) {
+      for (const input of inputs) input.checked = input.value === fallback;
+    }
+    dialog.showModal();
+  });
+  // A click outside the box lands on the dialog itself.
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  for (const input of inputs) {
+    input.addEventListener('change', () => {
+      try {
+        localStorage.setItem(storageKey, input.value);
+      } catch {
+        // The choice still applies to this page.
+      }
+      window.dispatchEvent(new CustomEvent(changed, { detail: input.value }));
+    });
+  }
+</script>

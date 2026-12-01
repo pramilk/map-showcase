@@ -9,10 +9,10 @@ import type { MapSurface } from '../../../shared/map/MapSurface';
 import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
-import { UnitPicker } from '../../../shared/path/UnitPicker';
 import { BrowserPlaceRepository } from '../../../shared/places/BrowserPlaceRepository';
 import type { PlaceRepository } from '../../../shared/places/PlaceRepository';
 import { useSavedPlaces } from '../../../shared/places/useSavedPlaces';
+import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { DeliveryDraft } from '../domain/DeliveryDraft';
 import {
@@ -70,7 +70,8 @@ export function DeliveryWorkspace(props: Props) {
     decodeDeliveryView,
     encodeDeliveryView,
   );
-  const { draft, unit, basemap, camera } = state;
+  const { draft, basemap, camera } = state;
+  const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   // Once asked for, the plan follows every change, until cancelled.
   const [live, setLive] = useState(false);
@@ -260,8 +261,7 @@ export function DeliveryWorkspace(props: Props) {
             {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
           </div>
           <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {draft.stops.some(hasOptions) && (
               <button
                 type="button"

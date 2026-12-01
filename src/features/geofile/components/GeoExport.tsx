@@ -41,9 +41,9 @@ export function GeoExport({ format, written, onFormat }: Props) {
   };
 
   return (
-    <section aria-label="Convert" className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-2 text-sm">
       <label className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">Convert to</span>
+        Convert to
         <select
           aria-label="Output format"
           className="min-h-11 rounded-xl border border-line bg-panel px-3 font-semibold"
@@ -87,6 +87,6 @@ export function GeoExport({ format, written, onFormat }: Props) {
             : `Nothing in this data can be written as ${label}.`}
         </pre>
       </details>
-    </section>
+    </div>
   );
 }

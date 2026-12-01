@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseUnit } from '../../../shared/settings/testing/chooseUnit';
 import { DistanceWorkspace } from './DistanceWorkspace';
 
 // MapLibre needs WebGL; the map itself is covered by the browser tests.
@@ -14,7 +15,10 @@ const total = () => document.querySelector('strong')?.textContent;
 
 describe('DistanceWorkspace', () => {
   beforeEach(() => window.history.replaceState(null, '', '/'));
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+  });
 
   it('adds, measures, converts and removes points', async () => {
     render(<DistanceWorkspace>Heading</DistanceWorkspace>);
@@ -22,14 +26,16 @@ describe('DistanceWorkspace', () => {
     add('0, 1');
     expect(total()).toBe('69.17 mi');
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Kilometres' }));
-    await waitFor(() => expect(window.location.hash).toBe('#p=0.00000,0.00000;0.00000,1.00000&u=km'));
+    // Chosen under Settings; the tool follows at once and the address does not change.
+    act(() => chooseUnit('km'));
+    expect(total()).toBe('111.32 km');
+    await waitFor(() => expect(window.location.hash).toBe('#p=0.00000,0.00000;0.00000,1.00000'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove point 2' }));
     expect(total()).toBe('0.000 km');
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear all points' }));
-    await waitFor(() => expect(window.location.hash).toBe('#u=km'));
+    await waitFor(() => expect(window.location.hash).toBe(''));
   });
 
   it('explains bad input and reads points from the address', () => {

@@ -40,9 +40,9 @@ export interface MapSurface {
   setCamera(camera: MapCamera): void;
   /**
    * Reports where the pointer is while it is over a layer, or after a tap on it, and null when it leaves.
-   * Returns an unsubscribe function.
+   * A feature with an integer `index` property is reported by it. Returns an unsubscribe function.
    */
-  onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void;
+  onPointerOver(layerId: string, listener: (point: LatLon | null, index?: number) => void): () => void;
   /** Reports the `index` property of the topmost clicked feature of these layers. Returns an unsubscribe function. */
   onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
   /** Shows a popup at a place; null removes it. */

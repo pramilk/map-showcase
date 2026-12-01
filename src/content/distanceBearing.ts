@@ -11,7 +11,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     'Add more points. Each one shows the distance and bearing from the point before it.',
     'Drag a point on the map to move it, and point at a line to see how far along it you are.',
     'Switch from Straight to Walk, Bike or Drive to measure along roads, for points close enough together.',
-    'Switch between miles and kilometres.',
+    'Miles or kilometres can be chosen under Settings, at the top of the page.',
     'Copy the page address to share the same points and map view with someone else.',
   ],
   figures: [

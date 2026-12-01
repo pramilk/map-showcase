@@ -3,9 +3,8 @@ import { DEFAULT_BASEMAP } from '../../../shared/map/basemaps';
 import { decodeDeliveryView, EMPTY_VIEW, encodeDeliveryView } from './deliveryViewState';
 
 describe('delivery view in the address', () => {
-  it('keeps the run, units and map', () => {
-    const fragment =
-      'from=47.60000,-122.30000&stops=47.61000,-122.31000,p&u=km&base=none&map=11.00/47.60000/-122.30000';
+  it('keeps the run and the map', () => {
+    const fragment = 'from=47.60000,-122.30000&stops=47.61000,-122.31000,p&base=none&map=11.00/47.60000/-122.30000';
     expect(encodeDeliveryView(decodeDeliveryView(`#${fragment}`))).toBe(fragment);
   });
 

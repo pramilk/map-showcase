@@ -1,6 +1,7 @@
 ---
 import { SECTIONS } from '../site/demos';
 import { SUPPORT_URL } from '../site/links';
+import SettingsMenu from './SettingsMenu.astro';
 import ThemeSwitch from './ThemeSwitch.astro';
 
 const sections = [
@@ -41,6 +42,7 @@ const linkClass =
         <span class="max-sm:sr-only lg:max-xl:sr-only">Buy me a coffee</span>
       </a>
     </nav>
+    <SettingsMenu />
     <ThemeSwitch />
   </div>
 </header>

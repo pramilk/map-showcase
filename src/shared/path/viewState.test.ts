@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW_STATE, decodeViewState, encodeViewState } from './viewState';
 
 describe('view state', () => {
-  it('round-trips points, units, map style and camera through the fragment', () => {
-    const fragment = 'p=47.60620,-122.33210;45.51520,-122.67840&u=km&base=none&map=9.50/46.50000/-122.50000';
+  it('round-trips points, map style and camera through the fragment', () => {
+    const fragment = 'p=47.60620,-122.33210;45.51520,-122.67840&base=none&map=9.50/46.50000/-122.50000';
     expect(encodeViewState(decodeViewState(`#${fragment}`))).toBe(fragment);
   });
 
@@ -19,9 +19,8 @@ describe('view state', () => {
   });
 
   it('ignores invalid values', () => {
-    const state = decodeViewState('#p=999,0;nonsense;1,2&u=furlong&base=x&map=nowhere');
+    const state = decodeViewState('#p=999,0;nonsense;1,2&base=x&map=nowhere');
     expect(state.route.points).toEqual([{ lat: 1, lon: 2 }]);
-    expect(state.unit).toBe('mi');
     expect(state.basemap).toBe('bright');
     expect(state.camera).toBeNull();
   });

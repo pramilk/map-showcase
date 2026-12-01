@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { decodeReachView, EMPTY_REACH, encodeReachView } from './reachViewState';
 
 describe('travel time view in the address', () => {
-  it('keeps the place, time, ways of travelling, units and map', () => {
-    const fragment = 'from=47.60000,-122.30000&t=20&by=walk,drive&u=km&base=none&map=11.00/47.60000/-122.30000';
+  it('keeps the place, time, ways of travelling and map', () => {
+    const fragment = 'from=47.60000,-122.30000&t=20&by=walk,drive&base=none&map=11.00/47.60000/-122.30000';
     expect(encodeReachView(decodeReachView(`#${fragment}`))).toBe(fragment);
   });
 

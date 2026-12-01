@@ -6,8 +6,8 @@ import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
-import { UnitPicker } from '../../../shared/path/UnitPicker';
 import { TRAVEL_MODES, type TravelMode } from '../../../shared/routing/travelModes';
+import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { MAX_MINUTES, MIN_MINUTES } from '../domain/reachModes';
 import {
@@ -34,7 +34,8 @@ interface Props {
 
 export function ReachWorkspace({ children, router = browserReachRouter }: Props) {
   const { state, setState, ready } = useFragmentState<ReachViewState>(EMPTY_REACH, decodeReachView, encodeReachView);
-  const { origin, minutes, modes, unit, basemap, camera } = state;
+  const { origin, minutes, modes, basemap, camera } = state;
+  const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const { areas, working, problem } = useReach(origin ? { origin, minutes, modes } : null, router);
 
@@ -150,8 +151,7 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
             )}
             <p className="text-xs text-muted">Estimates without live traffic, timetables or ferries.</p>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <UnitPicker value={unit} onChange={(next) => update({ unit: next })} />
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {origin && (
               <button
                 type="button"

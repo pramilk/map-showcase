@@ -11,7 +11,8 @@ test('profiles a path from the address', async ({ page }) => {
       headers: { 'access-control-allow-origin': '*' },
     });
   });
-  await page.goto('/elevation-profile/#p=47.6,-122.33;47.62,-122.3&mode=line&u=km&base=none');
+  await page.addInitScript(() => localStorage.setItem('distance-unit', 'km'));
+  await page.goto('/elevation-profile/#p=47.6,-122.33;47.62,-122.3&mode=line&base=none');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elevation profile');
   await expect(page.getByRole('img', { name: /Elevation profile, from/ })).toBeVisible();
   await expect(page.getByText('Climb', { exact: true })).toBeVisible();

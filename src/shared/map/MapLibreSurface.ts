@@ -1,4 +1,11 @@
-import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Popup, ScaleControl } from 'maplibre-gl';
+import type {
+  GeoJSONSource,
+  MapGeoJSONFeature,
+  Map as MapLibreMap,
+  MapMouseEvent,
+  Popup,
+  ScaleControl,
+} from 'maplibre-gl';
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
@@ -77,7 +84,7 @@ export class MapLibreSurface implements MapSurface {
     if (id === this.#basemap) return;
     this.#basemap = id;
     this.#styleReady = false;
-    this.#map.setStyle(BASEMAPS[id].style(), { diff: false });
+    this.#map.setStyle(BASEMAPS[id].style(), { diff: false, validate: false });
   }
 
   setScaleUnit(unit: ScaleUnit): void {
@@ -112,10 +119,15 @@ export class MapLibreSurface implements MapSurface {
     if (off) this.fitTo(points);
   }
 
-  onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void {
+  onPointerOver(layerId: string, listener: (point: LatLon | null, index?: number) => void): () => void {
     // Nothing is described while a button is held: that is dragging the map or a point.
-    const over = ({ lngLat, originalEvent }: MapMouseEvent) =>
-      listener(originalEvent?.buttons ? null : { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) });
+    const over = ({ lngLat, originalEvent, features }: MapMouseEvent & { features?: MapGeoJSONFeature[] }) => {
+      if (originalEvent?.buttons) return listener(null);
+      const point = { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) };
+      const index: unknown = features?.[0]?.properties['index'];
+      if (typeof index === 'number') listener(point, index);
+      else listener(point);
+    };
     const out = () => listener(null);
     this.#hoverable.add(layerId);
     this.#map.on('mousemove', layerId, over);

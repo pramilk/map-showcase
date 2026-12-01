@@ -51,6 +51,17 @@ function fakeEngine() {
 }
 
 describe('MapLibreSurface', () => {
+  it('says which numbered feature the pointer is over', () => {
+    const { engine, spies } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const listener = vi.fn();
+    surface.onPointerOver('shapes', listener);
+    const calls = spies.on.mock.calls as unknown as [string, string, (event?: unknown) => void][];
+    const move = calls.find(([type]) => type === 'mousemove')?.[2];
+    move?.({ lngLat: { lat: 1, lng: 2 }, features: [{ properties: { index: 4 } }] });
+    expect(listener).toHaveBeenCalledWith({ lat: 1, lon: 2 }, 4);
+  });
+
   it('reports which feature of a layer was clicked', () => {
     const { engine, spies, fire } = fakeEngine();
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);

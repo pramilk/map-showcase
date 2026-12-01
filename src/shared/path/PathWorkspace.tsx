@@ -7,6 +7,7 @@ import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../map/routeOverlay
 import { useMapInteraction } from '../map/useMapInteraction';
 import { browserRouter } from '../routing/browserRouter';
 import type { Router } from '../routing/RouteClient';
+import { useDistanceUnit } from '../settings/useDistanceUnit';
 import { AddPointForm } from './AddPointForm';
 import { nearestOnPath, positionAt } from './alongPath';
 import { cursorOverlay } from './cursorOverlay';
@@ -19,7 +20,6 @@ import { pathOverlay } from './pathOverlay';
 import { SearchProgress } from './SearchProgress';
 import { TravelPicker } from './TravelPicker';
 import type { TravelChoice } from './travelChoice';
-import { UnitPicker } from './UnitPicker';
 import { useDrawnPath } from './useDrawnPath';
 import { useViewState } from './useViewState';
 import type { ViewState } from './viewState';
@@ -56,7 +56,8 @@ interface Props {
 /** A tool built on a path of points: click, type or drag them; the address keeps the whole view. */
 export function PathWorkspace({ children, useTool, defaultMode = 'line', router = browserRouter }: Props) {
   const { state, setState, ready } = useViewState(defaultMode);
-  const { route, unit, basemap, camera, mode } = state;
+  const { route, basemap, camera, mode } = state;
+  const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const drawn = useDrawnPath(route, mode, router);
   const [hover, setHover] = useState<number | null>(null);
@@ -116,7 +117,6 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             <div className="flex flex-wrap gap-2">
               <TravelPicker value={mode} path={route} onChange={(next) => update(() => ({ mode: next }))} />
-              <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
             </div>
             <SearchProgress searching={drawn.searching} problem={drawn.problem} />
             {summary}

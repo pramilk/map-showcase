@@ -1,12 +1,12 @@
 ---
 
-title: How the GeoJSON viewer works
+title: How the map file viewer works
 description: Turning KML, GPX, WKT, CSV and polylines into one model, the mistakes that put data in the wrong place, and how length and area are measured.
 published: 2026-11-30
 group: tools
 ---
 
-The [GeoJSON viewer](/geojson-viewer/) opens a file of places, lines and areas, shows it on a map, says what is wrong with it and writes it out in another format. All of it happens in your browser.
+The [map file viewer](/geojson-viewer/) opens a file of places, lines and areas, shows it on a map, says what is wrong with it and writes it out in another format. All of it happens in your browser.
 
 Map data comes in many formats that say much the same thing in different ways. Rather than write every conversion from every format to every other, the viewer turns each into one model, **GeoJSON**, and does all its work on that:
 
