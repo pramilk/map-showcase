@@ -1,14 +1,49 @@
 ---
 
 title: Map projections, and what each one distorts
-description: Mercator, Web Mercator, equirectangular, Robinson, Mollweide, Equal Earth and Winkel tripel compared, with pictures of each.
+description: What a projection is, how all 18 in the explorer are made from the same longitude and latitude, and Mercator, equirectangular, Robinson, Mollweide, Equal Earth and Winkel tripel compared, with pictures of each.
 published: 2026-11-30
-group: maps
+group: projections
+order: 1
 ---
 
 A globe cannot be flattened without stretching or tearing. A projection is the rule for doing it, and every rule gives something up: shape, area, distance or direction.
 
 A place on the globe is named by two angles. **Latitude** says how far north or south of the equator it is, from −90° to 90°. **Longitude** says how far east or west of the line through Greenwich, from −180° to 180°. A projection turns each such pair into a position, x and y, on a flat sheet.
+
+## How a projection is made
+
+Every projection starts from the same two numbers: **WGS 84 longitude and latitude**. WGS 84 is the agreed model of the Earth's shape that GPS uses, so these are the degrees your phone reports, and the ones in GeoJSON files and on this site. The formulas in these articles treat the Earth as a sphere of radius 1, which is accurate enough for world maps; national survey grids use a slightly flattened ellipsoid instead.
+
+Most projections can be pictured as wrapping a surface around the globe and carrying each point onto it, then unrolling the surface flat. Three surfaces do almost all the work.
+
+<figure>
+  <img src="/blog-media/projection-surfaces.svg" alt="A sphere inside a cylinder touching it along the equator, a cone touching it along a parallel, and a flat plane touching it at one point" width="760" height="230" loading="lazy" />
+  <figcaption>The three surfaces. Where each touches the globe, the map is true; the further from that line or point, the more it is stretched.</figcaption>
+</figure>
+
+A **cylinder** gives a rectangular grid, with meridians as parallel vertical lines. A **cone** gives meridians that fan out from a point and parallels that are arcs of circles. A **plane** gives a picture of the globe as seen from one point. Some projections are not made by any real surface: they are formulas chosen to give a map with the properties wanted. Each article below explains one family, with the formula for each projection, a worked example for Seattle, and an animation of one rule turning into another.
+
+| Projection                   | How it is made                                                                | Family article                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Equirectangular              | x = longitude, y = latitude                                                   | [Cylindrical](/blog/how-cylindrical-map-projections-are-made/) |
+| Mercator                     | y = ln tan(45° + latitude ÷ 2), so that angles are kept                       | [Cylindrical](/blog/how-cylindrical-map-projections-are-made/) |
+| Gall–Peters                  | a cylinder that cuts the globe at 45°, so that areas are kept                 | [Cylindrical](/blog/how-cylindrical-map-projections-are-made/) |
+| Transverse Mercator          | Mercator turned on its side, true along a meridian                            | [Cylindrical](/blog/how-cylindrical-map-projections-are-made/) |
+| Sinusoidal                   | x = longitude × cos latitude, y = latitude                                    | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Mollweide                    | an ellipse; an angle that keeps areas is found by iteration                   | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Equal Earth                  | a polynomial in an angle that keeps areas                                     | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Natural Earth                | polynomials fitted so that the world looks right                              | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Robinson                     | a table of lengths and heights, one row every 5°                              | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Goode homolosine             | sinusoidal near the equator, Mollweide near the poles, cut through the oceans | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Winkel tripel                | the average of the equirectangular and Aitoff maps                            | [World maps](/blog/how-world-map-projections-are-made/)        |
+| Orthographic                 | seen from infinitely far away                                                 | [Azimuthal](/blog/how-azimuthal-map-projections-are-made/)     |
+| Stereographic                | seen from the far side of the Earth                                           | [Azimuthal](/blog/how-azimuthal-map-projections-are-made/)     |
+| Gnomonic                     | seen from the centre of the Earth                                             | [Azimuthal](/blog/how-azimuthal-map-projections-are-made/)     |
+| Azimuthal equidistant        | distance from the centre is the true distance                                 | [Azimuthal](/blog/how-azimuthal-map-projections-are-made/)     |
+| Lambert azimuthal equal-area | distance from the centre is the straight-line distance through the Earth      | [Azimuthal](/blog/how-azimuthal-map-projections-are-made/)     |
+| Lambert conformal conic      | a cone, with parallels spaced to keep angles                                  | [Conic](/blog/how-conic-map-projections-are-made/)             |
+| Albers equal-area conic      | a cone, with parallels spaced to keep areas                                   | [Conic](/blog/how-conic-map-projections-are-made/)             |
 
 ## Mercator (1569)
 
@@ -93,4 +128,4 @@ A recent equal-area design by Šavrič, Patterson and Jenny, made to look as ple
 
 ## Try them
 
-The [map projection explorer](/map-projection-explorer/) draws the world in 18 projections, two at a time if you like, with the same circles and a reading of the distortion wherever you point. Its [drawing and measuring code](https://github.com/pramilk/map-showcase/blob/main/src/shared/projections/mapProjections.ts) is open.
+The [map projection explorer](/map-projection-explorer/) draws the world in 18 projections, two at a time if you like, with the same circles and a reading of the distortion wherever you point. Its [drawing and measuring code](https://github.com/pramilk/map-showcase/blob/main/src/shared/projections/mapProjections.ts) is open, and so are the [plain formulas](https://github.com/pramilk/map-showcase/blob/main/src/shared/projections/formulas.ts) the articles use, which a [test](https://github.com/pramilk/map-showcase/blob/main/src/shared/projections/formulas.test.ts) checks against the maths the explorer draws with.

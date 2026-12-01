@@ -57,7 +57,7 @@ interface Props {
   defaultMode?: TravelChoice;
   router?: Router;
   /** Finds the address of each point. */
-  reverser?: Reverser;
+  reverser?: Pick<Reverser, 'addressAt'>;
 }
 
 /** A tool built on a path of points: click, type or drag them; the address keeps the whole view. */
@@ -94,8 +94,8 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   });
 
   useEffect(() => {
-    surface?.setOverlay(pathOverlay(route, drawn.legs, drawn.replaced));
-  }, [surface, route, drawn.legs, drawn.replaced]);
+    surface?.setOverlay(pathOverlay(route, drawn.lines));
+  }, [surface, route, drawn.lines]);
 
   useEffect(
     () =>

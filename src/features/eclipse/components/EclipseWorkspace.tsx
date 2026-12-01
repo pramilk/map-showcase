@@ -3,14 +3,18 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { moonAt } from '../../../shared/astro/moon';
 import { subsolarPoint } from '../../../shared/astro/solar';
 import { Workspace } from '../../../shared/components/Workspace';
+import { guessZone } from '../../../shared/gazetteer/cities';
 import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import type { Reverser } from '../../../shared/geocode/Reverser';
+import { siteReverser } from '../../../shared/geocode/siteReverser';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { WORLD_CAMERA } from '../../../shared/map/worldCamera';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
+import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { type Eclipse, listEclipses } from '../domain/eclipse';
 import { KIND_LABEL, longDate, lunarFacts, solarFacts } from '../domain/eclipseFacts';
@@ -30,6 +34,7 @@ import {
   type PlaceEclipse,
   type PlaceHistory,
 } from '../domain/lunarEclipse';
+import { momentLabel } from '../domain/momentLabel';
 import { eclipseIdAt } from '../domain/placeEclipses';
 import { browserEclipseShapes, type ShapeMaker } from '../services/browserEclipseShapes';
 import type { ShapeJob } from '../services/eclipseMessages';
@@ -51,17 +56,20 @@ const NEXT_SHOWN = 5;
 const BUTTON =
   'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-40';
 
-/** The clock time in UTC, to the minute. */
-const timeOfDay = (ms: number) => new Date(ms).toISOString().slice(11, 16);
-
 const decadeOf = (year: number) => Math.floor(year / SPAN_YEARS) * SPAN_YEARS;
 
 interface Props {
   children: ReactNode;
   shapes?: ShapeMaker;
+  /** Names the town or city of a place. */
+  reverser?: Reverser;
 }
 
-export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipseShapes }: Props) {
+export function EclipseWorkspace({
+  children,
+  shapes: makeShapes = browserEclipseShapes,
+  reverser = siteReverser,
+}: Props) {
   const { state, setState, ready } = useFragmentState<EclipseViewState>(
     EMPTY_ECLIPSE,
     decodeEclipseView,
@@ -185,13 +193,18 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
     const moon = moonAt(shownAt);
     return { sun: subsolarPoint(shownAt), moon: moon.sublunar, moonPhase: moon.phaseAngle };
   }, [shownAt]);
+  // While the next moment's shadow is being worked out, the last one stays: going back to the whole eclipse for an
+  // instant between each step would make the map flicker.
+  const shadowOnMap = offset === null ? null : (shadow?.features ?? null);
   useEffect(() => {
-    surface?.setOverlay(eclipseOverlay(features ?? [], from, bodies, shadowShown));
-  }, [surface, features, from, bodies, shadowShown]);
+    surface?.setOverlay(eclipseOverlay(features ?? [], from, bodies, shadowOnMap));
+  }, [surface, features, from, bodies, shadowOnMap]);
 
   // The eclipses this place has seen and will see, worked out once the place settles.
   const [history, setHistory] = useState<{ place: string; value: PlaceHistory } | null>(null);
   const [hereOpen, setHereOpen] = useState(true);
+  // The town or city of the place: what was chosen by name, else looked up once the place settles.
+  const [named, setNamed] = useState<{ key: string; name: string } | null>(null);
   const placeKey = from ? `${from.lat},${from.lon}` : '';
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which place
   useEffect(() => {
@@ -212,6 +225,22 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
     return () => clearTimeout(timer);
   }, [placeKey, now]);
   const placeHistory = history?.place === placeKey ? history.value : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key says which place
+  useEffect(() => {
+    if (!from || named?.key === placeKey) return;
+    let current = true;
+    const timer = setTimeout(
+      () => void reverser.placeAt(from).then((name) => current && name && setNamed({ key: placeKey, name })),
+      400,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [placeKey, reverser]);
+  const placeName = named?.key === placeKey ? named.name : null;
+  /** Times are told where the chosen place is, or where the visitor is when there is none. */
+  const zone = from ? guessZone(from) : undefined;
   // A new place shows its eclipses again, even if the last was hidden.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new place is the reason
   useEffect(() => setHereOpen(true), [placeKey]);
@@ -222,6 +251,8 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
   const hereList = from && hereOpen && (
     <EclipseHere
       place={from}
+      name={placeName}
+      now={now}
       history={placeHistory}
       shown={chosen?.peak ?? null}
       onChoose={choose}
@@ -267,7 +298,7 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   The sun and the moon are shown where each is overhead at the greatest eclipse, at{' '}
-                  {timeOfDay(chosen.peak)} UTC.
+                  {momentLabel(chosen.peak, zone)}.
                 </p>
               </div>
             )}
@@ -284,6 +315,8 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
 
             <PlaceSearch
               onPlace={(found) => {
+                // A place chosen by name is known by it; a position is named once it is looked up.
+                if (found.name !== formatPoint(found)) setNamed({ key: `${found.lat},${found.lon}`, name: found.name });
                 place(found);
                 surface?.showAll([found]);
               }}
@@ -391,6 +424,7 @@ export function EclipseWorkspace({ children, shapes: makeShapes = browserEclipse
                 offset={offset}
                 range={range}
                 peak={chosen.peak}
+                zone={zone}
                 playing={playing}
                 disabled={!features}
                 onOffset={(minutes) => {

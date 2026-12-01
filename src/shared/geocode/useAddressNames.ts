@@ -15,7 +15,7 @@ const MAX_NAMED = 25;
  */
 export function useAddressNames(
   points: readonly LatLon[],
-  reverser: Reverser = siteReverser,
+  reverser: Pick<Reverser, 'addressAt'> = siteReverser,
 ): ReadonlyMap<string, string> {
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   /** Points already asked about, found or not, so that none is asked about twice. */

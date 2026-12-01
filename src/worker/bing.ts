@@ -180,12 +180,12 @@ export async function addressAt(
   const refused = await refusal(request, limiter);
   if (refused) return refused;
   if (!key) return reply(503, { error: 'Addresses are not set up' });
-  const body = (await request.json().catch(() => null)) as { lat?: unknown; lon?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { lat?: unknown; lon?: unknown; kind?: unknown } | null;
   if (!inRange(body?.lat, body?.lon)) return reply(400, { error: 'A position is required' });
   const { lat, lon } = body as { lat: number; lon: number };
 
-  // Only a street address is asked for, not a neighbourhood or a city.
-  const query = new URLSearchParams({ includeEntityTypes: 'Address', key });
+  // A street address, or, for naming where a place is, the town or city and nothing smaller.
+  const query = new URLSearchParams({ includeEntityTypes: body?.kind === 'place' ? 'PopulatedPlace' : 'Address', key });
   try {
     const response = await send(`${BING}/Locations/${lat.toFixed(6)},${lon.toFixed(6)}?${query}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -214,12 +214,14 @@ export async function suggest(
   if (!query || query.length > MAX_ADDRESS_LENGTH) return reply(400, { error: 'Something to complete is required' });
 
   const bias = biasParameters(body?.hint);
+  // For naming a city, a street address is no use.
+  const placesOnly = (body?.hint as { places?: unknown } | undefined)?.places === true;
   const ask = (extra: Record<string, string>) =>
     send(
       `${BING}/Autosuggest?${new URLSearchParams({
         query,
         ...extra,
-        includeEntityTypes: [...KINDS].join(','),
+        includeEntityTypes: (placesOnly ? ['Place'] : [...KINDS]).join(','),
         maxResults: String(MAX_SUGGESTIONS),
         key,
       })}`,

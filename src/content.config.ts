@@ -11,6 +11,8 @@ const blog = defineCollection({
     description: z.string(),
     published: z.coerce.date(),
     group: z.enum(BLOG_GROUP_IDS),
+    /** Where the article stands among those of its topic, when title order is not the one to read them in. */
+    order: z.number().optional(),
   }),
 });
 

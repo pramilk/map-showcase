@@ -1,6 +1,5 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Reverser } from './Reverser';
 import { useAddressNames } from './useAddressNames';
 
 const A = { lat: 47.6, lon: -122.3 };
@@ -16,7 +15,7 @@ describe('useAddressNames', () => {
 
   it('names each point once things pause, and asks about a point only once', async () => {
     const addressAt = vi.fn(async ({ lat }: { lat: number }) => `${lat} Main St`);
-    const reverser: Reverser = { addressAt };
+    const reverser = { addressAt };
     const { result, rerender } = renderHook(({ points }) => useAddressNames(points, reverser), {
       initialProps: { points: [A] },
     });

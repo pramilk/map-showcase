@@ -1,3 +1,5 @@
+import { momentLabel } from '../domain/momentLabel';
+
 interface Props {
   /** Minutes from the greatest eclipse, or null for the whole eclipse. */
   offset: number | null;
@@ -5,6 +7,8 @@ interface Props {
   range: number;
   /** The greatest eclipse, in milliseconds. */
   peak: number;
+  /** The time zone the clock time is told in, such as the chosen place's; the viewer's own if none. */
+  zone?: string | undefined;
   playing: boolean;
   disabled: boolean;
   onOffset: (minutes: number) => void;
@@ -13,10 +17,9 @@ interface Props {
 }
 
 const MINUTE = 60_000;
-const clock = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 
 /** Plays the eclipse: a button and a slider along the time of the eclipse, floating at the bottom of the map. */
-export function ShadowPlayer({ offset, range, peak, playing, disabled, onOffset, onPlay, onWhole }: Props) {
+export function ShadowPlayer({ offset, range, peak, zone, playing, disabled, onOffset, onPlay, onWhole }: Props) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-9 z-10 flex justify-center px-3">
       <fieldset className="pointer-events-auto flex w-[min(34rem,100%)] items-center gap-3 rounded-2xl border border-line bg-panel px-3 py-2 shadow-[0_1px_3px_rgb(15_35_25/0.12),0_10px_28px_rgb(15_35_25/0.18)]">
@@ -35,8 +38,8 @@ export function ShadowPlayer({ offset, range, peak, playing, disabled, onOffset,
         <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-xs text-muted">
           <span className="flex justify-between gap-2">
             <span>Watch the eclipse go by</span>
-            <span className="font-semibold text-ink tabular-nums">
-              {offset === null ? 'Whole eclipse' : `${clock(peak + offset * MINUTE)} UTC`}
+            <span className="font-semibold whitespace-nowrap text-ink tabular-nums">
+              {offset === null ? 'Whole eclipse' : momentLabel(peak + offset * MINUTE, zone)}
             </span>
           </span>
           <input

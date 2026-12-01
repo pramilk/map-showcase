@@ -57,7 +57,7 @@ describe('EclipseWorkspace', () => {
     fireEvent.change(screen.getByLabelText('Time, in minutes from the greatest eclipse'), { target: { value: '0' } });
     await settle();
     expect(shapes.mock.lastCall?.[0]).toMatchObject({ type: 'shadow', ms: expect.any(Number) });
-    expect(screen.getByText(/UTC$/)).toBeTruthy();
+    expect(screen.getByText(/\(\d\d:\d\d UTC\)$/, { selector: 'span' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Whole eclipse' }));
     expect(screen.getByText('Whole eclipse', { selector: 'span' })).toBeTruthy();
   });
@@ -72,6 +72,7 @@ describe('EclipseWorkspace', () => {
     // One beside the map, and one in the panel for phones.
     const places = screen.getAllByRole('region', { name: 'Eclipses at this place' });
     expect(places).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Next eclipse here:/ }).length).toBeGreaterThan(0);
     const next = screen.getAllByRole('list', { name: 'Next eclipses here' })[0] as HTMLElement;
     expect(next.querySelectorAll('li').length).toBeGreaterThan(0);
     expect(screen.getAllByRole('list', { name: 'Previous eclipses here' })[0]).toBeTruthy();

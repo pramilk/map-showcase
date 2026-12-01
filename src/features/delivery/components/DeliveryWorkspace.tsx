@@ -6,9 +6,9 @@ import { useAllowedLocation } from '../../../shared/geo/useAllowedLocation';
 import type { Geocoder } from '../../../shared/geocode/Geocoder';
 import type { SuggestHint } from '../../../shared/geocode/geocodeApi';
 import type { Reverser } from '../../../shared/geocode/Reverser';
-import { type Suggester, WorkerSuggester } from '../../../shared/geocode/Suggester';
+import type { Suggester } from '../../../shared/geocode/Suggester';
 import { siteReverser } from '../../../shared/geocode/siteReverser';
-import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
+import { siteGeocoder, siteSuggester } from '../../../shared/geocode/siteServices';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
@@ -42,8 +42,6 @@ import { SharePlan } from './SharePlan';
 import { StopList } from './StopList';
 
 const browserPlaces = new BrowserPlaceRepository();
-const siteGeocoder = new WorkerGeocoder();
-const siteSuggester = new WorkerSuggester();
 const runNames = new RunNames();
 
 const PHASES = {
