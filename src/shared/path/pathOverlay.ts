@@ -59,6 +59,9 @@ export function pathOverlay(route: GeoPath): MapOverlay {
         filter: ['==', ['geometry-type'], 'Point'],
         layout: {
           'icon-image': ['concat', 'badge-', ['to-string', ['+', ['get', 'index'], 1]]],
+          'icon-anchor': 'bottom',
+          // The tip, not the shadow's edge, sits on the place.
+          'icon-offset': [0, 2],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
         },
@@ -68,7 +71,8 @@ export function pathOverlay(route: GeoPath): MapOverlay {
         id: PATH_HANDLE_LAYER_ID,
         type: 'circle',
         filter: ['==', ['geometry-type'], 'Point'],
-        paint: { 'circle-radius': 18, 'circle-opacity': 0 },
+        // Centred on the pin's body, and reaching down to its tip.
+        paint: { 'circle-radius': 22, 'circle-opacity': 0, 'circle-translate': [0, -18] },
       },
     ],
   };

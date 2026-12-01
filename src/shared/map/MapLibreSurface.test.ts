@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type MapEngine, MapLibreSurface } from './MapLibreSurface';
 import type { MapOverlay } from './MapSurface';
+import { fakeCanvas } from './testing/fakeCanvas';
 
 const scale = { setUnit: vi.fn() };
 const slot = document.createElement('div');
@@ -29,6 +30,8 @@ function fakeEngine() {
     getBearing: vi.fn(() => 0),
     getPitch: vi.fn(() => 0),
     getCanvas: vi.fn(() => document.createElement('canvas')),
+    project: vi.fn(),
+    unproject: vi.fn(),
     getLayer: vi.fn(() => ({})),
     queryRenderedFeatures: vi.fn((): unknown[] => []),
     addImage: vi.fn(),
@@ -142,11 +145,7 @@ describe('MapLibreSurface', () => {
     const { engine, spies } = fakeEngine();
     new MapLibreSurface(engine, 'bright', scale, slot);
     const [resolve] = spies.setMissingStyleImageResolver.mock.calls[0] ?? [];
-    const pixels = {} as ImageData;
-    const context = { beginPath() {}, arc() {}, fill() {}, stroke() {}, fillText() {}, getImageData: () => pixels };
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      context as unknown as ReturnType<HTMLCanvasElement['getContext']>,
-    );
+    const { pixels } = fakeCanvas();
     resolve('airport');
     resolve('badge-3');
     spies.hasImage.mockReturnValue(true);

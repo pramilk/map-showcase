@@ -24,6 +24,8 @@ export type MapEngine = Pick<
   | 'getBearing'
   | 'getPitch'
   | 'getCanvas'
+  | 'project'
+  | 'unproject'
   | 'getLayer'
   | 'queryRenderedFeatures'
   | 'addImage'

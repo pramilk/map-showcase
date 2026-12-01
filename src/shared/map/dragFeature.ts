@@ -2,7 +2,7 @@ import type { Map as MapLibreMap, MapLayerMouseEvent, MapLayerTouchEvent, MapMou
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 
-export type DragEngine = Pick<MapLibreMap, 'on' | 'off' | 'getCanvas'>;
+export type DragEngine = Pick<MapLibreMap, 'on' | 'off' | 'getCanvas' | 'project' | 'unproject'>;
 
 /**
  * Lets the features of one layer be dragged by mouse or finger. Each feature needs an integer `index` property,
@@ -20,6 +20,9 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
     stopDrag?.();
     canvas.style.cursor = 'grabbing';
 
+    const geometry = event.features?.[0]?.geometry;
+    const anchor = geometry?.type === 'Point' ? map.project(geometry.coordinates as [number, number]) : event.point;
+    const offset = { x: event.point.x - anchor.x, y: event.point.y - anchor.y };
     let latest: LatLon | undefined;
     let frame = 0;
     const flush = () => {
@@ -27,7 +30,8 @@ export function dragFeature(map: DragEngine, layerId: string, listener: (index: 
       if (latest) listener(index, latest);
       latest = undefined;
     };
-    const move = ({ lngLat }: MapMouseEvent | MapLayerTouchEvent) => {
+    const move = ({ point }: MapMouseEvent | MapLayerTouchEvent) => {
+      const lngLat = map.unproject([point.x - offset.x, point.y - offset.y]);
       latest = { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) };
       frame ||= requestAnimationFrame(flush);
     };

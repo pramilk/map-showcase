@@ -10,11 +10,19 @@ function fakeMap() {
     }),
     off: vi.fn((type: string) => listeners.delete(type)),
     getCanvas: () => canvas,
+    // One degree is ten pixels.
+    project: ([lon, lat]: [number, number]) => ({ x: lon * 10, y: lat * 10 }),
+    unproject: ([x, y]: [number, number]) => ({ lng: x / 10, lat: y / 10 }),
   };
   return { map: map as unknown as DragEngine, listeners, canvas };
 }
 
-const press = (index: unknown) => ({ features: [{ properties: { index } }], preventDefault: vi.fn() });
+// Pressed 20 px above the place at lon 0, lat 5.
+const press = (index: unknown) => ({
+  features: [{ properties: { index }, geometry: { type: 'Point', coordinates: [0, 5] } }],
+  point: { x: 0, y: 30 },
+  preventDefault: vi.fn(),
+});
 
 describe('dragFeature', () => {
   beforeEach(() => {
@@ -32,7 +40,7 @@ describe('dragFeature', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(canvas.style.cursor).toBe('grabbing');
 
-    listeners.get('mousemove')?.({ lngLat: { lng: 190, lat: 1 } });
+    listeners.get('mousemove')?.({ point: { x: 1900, y: -10 } });
     window.dispatchEvent(new Event('pointerup'));
     expect(listener).toHaveBeenCalledWith(2, { lat: 1, lon: -170 });
     expect(listeners.has('mousemove')).toBe(false);
