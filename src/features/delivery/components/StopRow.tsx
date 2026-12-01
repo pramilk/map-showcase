@@ -33,7 +33,7 @@ export function StopRow(props: Props) {
   return (
     <li
       {...{ [REORDER_ROW]: '' }}
-      className={`flex flex-col border-y-2 ${drop === 'above' ? 'border-t-accent' : 'border-t-transparent'} ${drop === 'below' ? 'border-b-accent' : 'border-b-transparent'}`}
+      className={`stop-row flex flex-col border-y-2 ${drop === 'above' ? 'border-t-accent' : 'border-t-transparent'} ${drop === 'below' ? 'border-b-accent' : 'border-b-transparent'}`}
     >
       <div
         className={`flex items-center rounded-lg ${priority ? 'bg-priority/10 ring-1 ring-priority/45 ring-inset' : ''}`}

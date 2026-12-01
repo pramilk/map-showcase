@@ -14,6 +14,13 @@ describe('BrowserPlaceRepository', () => {
     expect((await new BrowserPlaceRepository().list()).map((place) => place.name)).toEqual(['Corner bakery', 'Cafe']);
   });
 
+  it('remembers which were a priority', async () => {
+    await repository.save([{ ...bakery, priority: true }]);
+    expect((await repository.list())[0]?.priority).toBe(true);
+    await repository.save([bakery]);
+    expect((await repository.list())[0]?.priority).toBeUndefined();
+  });
+
   it('lets them be deleted, one or all', async () => {
     const [first] = await repository.save([bakery, { name: 'Cafe', point: { lat: 47.7, lon: -122.4 } }]);
     expect(await repository.remove(first?.id ?? '')).toHaveLength(1);

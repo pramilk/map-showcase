@@ -5,7 +5,7 @@ export function DragHandle({ label, handlers }: { label: string; handlers: Reord
   return (
     <button
       type="button"
-      className="flex min-h-12 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted/70 hover:text-ink active:cursor-grabbing"
+      className="row-tool flex min-h-12 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted/70 hover:text-ink active:cursor-grabbing"
       aria-label={label}
       title="Drag to set the order, or use the arrow keys"
       {...handlers}

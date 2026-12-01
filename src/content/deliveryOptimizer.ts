@@ -7,7 +7,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     'Free multi-stop route planner for one driver: up to 50 stops, priorities, arrival windows and ordering rules. Runs in your browser, US roads.',
   quickSteps: ['Click where the driver starts', 'Click each delivery', 'Get the best order'],
   steps: [
-    'Click the map to set the start, then click each delivery. You can also type or paste coordinates, one place per line, with an optional name.',
+    'Click the map to set the start, then click each delivery. You can also type a US street address, or paste a list of addresses or coordinates, one place per line.',
     'Press the flag on a stop to make it a priority. Press it again to take that back.',
     'Open a stop for more options: a position, another stop it must follow, an arrival window or the minutes spent there. Each can be cleared, one at a time or all at once.',
     'To give several stops the same options, press “Select several”, tick them and apply once.',
@@ -29,7 +29,8 @@ export const DELIVERY_PAGE: ToolPageText = {
     },
     {
       question: 'Can I enter street addresses?',
-      answer: 'Not yet. Click the map or enter latitude and longitude.',
+      answer:
+        'Yes, US street addresses with city and state. They are looked up by the US Census Bureau, which may not know new or unusual addresses; click the map for those.',
     },
     {
       question: 'What does priority do?',
@@ -43,7 +44,7 @@ export const DELIVERY_PAGE: ToolPageText = {
     {
       question: 'Are my stops sent anywhere?',
       answer:
-        'No. Planning runs in your browser. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
+        'Planning runs in your browser. Only an address you type is sent out, through this site to the US Census Bureau, to find it. This site sends it pieces of road data, which shows roughly which area you are planning in. The page address holds the coordinates after the #, which is not sent to our server; names are never put in it.',
     },
   ],
 };

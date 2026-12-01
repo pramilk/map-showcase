@@ -12,7 +12,7 @@ interface Props {
   onSave: (places: readonly NewPlace[]) => void;
   onRemove: (id: string) => void;
   onClear: () => void;
-  onAdd: (places: readonly { point: LatLon; name: string }[]) => void;
+  onAdd: (places: readonly { point: LatLon; name: string; priority?: boolean | undefined }[]) => void;
 }
 
 const BUTTON =
@@ -62,7 +62,14 @@ export function SavedPlaces({ current, saved, problem, onSave, onRemove, onClear
           <ul aria-label="Saved places" className="max-h-64 overflow-y-auto border-y border-line">
             {saved.map((place) => (
               <li key={place.id} className="flex items-center gap-2 text-sm">
-                <span className="line-clamp-2 min-w-0 flex-1 break-words">{place.name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1 break-words">
+                  {place.priority && (
+                    <span className="mr-1 text-priority" title="Priority">
+                      ⚑<span className="sr-only">Priority: </span>
+                    </span>
+                  )}
+                  {place.name}
+                </span>
                 <button type="button" className={LINK} aria-label={`Add ${place.name}`} onClick={() => onAdd([place])}>
                   Add
                 </button>

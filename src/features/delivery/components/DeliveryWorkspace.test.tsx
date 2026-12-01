@@ -194,6 +194,23 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).not.toContain('own=1');
   });
 
+  it('looks up a typed address and adds it', async () => {
+    const search = vi.fn(async () => [{ address: '1 MAIN ST, SEATTLE, WA', lat: 47.6, lon: -122.3 }]);
+    render(
+      <DeliveryWorkspace router={router()} geocoder={{ search }}>
+        heading
+      </DeliveryWorkspace>,
+    );
+    await type('47.5, -122.3');
+    await type('1 Main St, Seattle, WA');
+    // The answer arrives during the wait above; the address is written a moment after that.
+    await settle();
+    expect(search).toHaveBeenCalledExactlyOnceWith('1 Main St, Seattle, WA');
+    expect(screen.getByText('1 MAIN ST, SEATTLE, WA')).toBeTruthy();
+    expect(window.location.hash).toContain('stops=47.60000,-122.30000');
+    expect(window.location.hash).not.toContain('MAIN');
+  });
+
   it('can load an example and clear it', async () => {
     const delivery = router();
     render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);

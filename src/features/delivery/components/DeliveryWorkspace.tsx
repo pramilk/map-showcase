@@ -7,6 +7,8 @@ import type { MapSurface } from '../../../shared/map/MapSurface';
 import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
 import { BrowserPlaceRepository } from '../../../shared/places/BrowserPlaceRepository';
 import type { PlaceRepository } from '../../../shared/places/PlaceRepository';
 import { useSavedPlaces } from '../../../shared/places/useSavedPlaces';
@@ -34,6 +36,7 @@ import { SharePlan } from './SharePlan';
 import { StopList } from './StopList';
 
 const browserPlaces = new BrowserPlaceRepository();
+const censusGeocoder = new WorkerGeocoder();
 
 const PHASES = {
   roads: 'Timing the roads from each place',
@@ -54,9 +57,11 @@ interface Props {
   children: ReactNode;
   router?: DeliveryRouter;
   places?: PlaceRepository;
+  geocoder?: Geocoder;
 }
 
-export function DeliveryWorkspace({ children, router = browserDeliveryRouter, places = browserPlaces }: Props) {
+export function DeliveryWorkspace(props: Props) {
+  const { children, router = browserDeliveryRouter, places = browserPlaces, geocoder = censusGeocoder } = props;
   const saved = useSavedPlaces(places);
   const { state, setState, ready } = useFragmentState<DeliveryViewState>(
     EMPTY_VIEW,
@@ -138,14 +143,16 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter, pl
   }, [surface, draft, plan, unit]);
 
   /** Puts places into the run, and brings them into view when there are several. */
-  const addPlaces = (added: readonly { point: LatLon; name?: string | undefined }[]) => {
-    const next = added.reduce((current, place) => current.add(place.point, place.name), draft);
+  const addPlaces = (
+    added: readonly { point: LatLon; name?: string | undefined; priority?: boolean | undefined }[],
+  ) => {
+    const next = added.reduce((current, place) => current.add(place.point, place.name, place.priority), draft);
     setDraft(next);
     if (added.length > 1) surface?.fitTo(allPoints(next));
   };
   const runPlaces = [
     ...(draft.start ? [{ point: draft.start, name: stopName({ point: draft.start }) }] : []),
-    ...draft.stops.map((stop) => ({ point: stop.point, name: stopName(stop) })),
+    ...draft.stops.map((stop) => ({ point: stop.point, name: stopName(stop), priority: stop.priority })),
   ];
 
   const showExample = () => {
@@ -213,7 +220,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter, pl
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces}>
+            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} geocoder={geocoder}>
               <SavedPlaces
                 current={runPlaces}
                 saved={saved.places}

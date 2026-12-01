@@ -102,5 +102,5 @@ After the route is shown, the planner solves the run again without its prioritie
 - One driver, one vehicle, no load or capacity.
 - No live traffic or ferries.
 - Stops must be within 70 km of the start.
-- Street addresses are not looked up yet.
+- Street addresses are looked up by the US Census geocoder, through this site, which keeps no record of them.
 - A stop with no road to it and back is left off the route and named.

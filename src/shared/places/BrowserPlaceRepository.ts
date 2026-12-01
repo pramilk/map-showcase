@@ -8,9 +8,11 @@ export const MAX_SAVED = 500;
 
 /** Reads one stored entry, which may be anything: storage can be edited by hand. */
 function read(entry: unknown): SavedPlace | null {
-  const { name, lat, lon } = (entry ?? {}) as Record<string, unknown>;
+  const { name, lat, lon, priority } = (entry ?? {}) as Record<string, unknown>;
   const point = parseLatLon(`${lat},${lon}`);
-  return point && typeof name === 'string' ? { id: formatPoint(point), name, point } : null;
+  return point && typeof name === 'string'
+    ? { id: formatPoint(point), name, point, ...(priority === true && { priority }) }
+    : null;
 }
 
 /** Saved places in this browser's local storage, and nowhere else. */
@@ -33,9 +35,9 @@ export class BrowserPlaceRepository implements PlaceRepository {
 
   async save(places: readonly NewPlace[]): Promise<SavedPlace[]> {
     const saved = new Map((await this.list()).map((place) => [place.id, place]));
-    for (const { point, name } of places) {
+    for (const { point, name, priority } of places) {
       const id = formatPoint(point);
-      saved.set(id, { id, name, point });
+      saved.set(id, { id, name, point, ...(priority && { priority }) });
     }
     return this.#write([...saved.values()].slice(0, MAX_SAVED));
   }
@@ -49,7 +51,12 @@ export class BrowserPlaceRepository implements PlaceRepository {
   }
 
   #write(places: SavedPlace[]): SavedPlace[] {
-    const entries = places.map(({ name, point }) => ({ name, lat: point.lat, lon: point.lon }));
+    const entries = places.map(({ name, point, priority }) => ({
+      name,
+      lat: point.lat,
+      lon: point.lon,
+      ...(priority && { priority }),
+    }));
     try {
       if (entries.length === 0) this.#storage().removeItem(KEY);
       else this.#storage().setItem(KEY, JSON.stringify(entries));

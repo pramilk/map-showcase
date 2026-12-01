@@ -11,6 +11,7 @@ describe('DeliveryDraft', () => {
     const draft = started.add(at(2), 'Bakery');
     expect(draft.stops).toEqual([{ point: at(2), name: 'Bakery' }]);
     expect(draft.job()?.stops).toEqual([{ point: at(2) }]);
+    expect(draft.add(at(3), 'Urgent', true).stops.at(-1)).toMatchObject({ priority: true });
   });
 
   it('keeps "after" pointing at the same stop when one is removed', () => {

@@ -11,7 +11,7 @@ export function RemoveButton({ label, onClick, narrow = false }: Props) {
   return (
     <button
       type="button"
-      className={`flex h-11 ${narrow ? 'w-9' : 'w-11'} shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink`}
+      className={`row-tool flex h-11 ${narrow ? 'w-9' : 'w-11'} shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-tint hover:text-ink`}
       aria-label={label}
       onClick={onClick}
     >

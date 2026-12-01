@@ -3,6 +3,7 @@
 import { INITIAL_VIEW_META, parseInitialView } from '../shared/map/initialView';
 import { ARCHIVE_PATH } from '../shared/routing/routingData';
 import { DEMOS } from '../shared/site/demos';
+import { geocode, isGeocodeRequest } from './geocode';
 import { type ArchiveBucket, serveArchive } from './serveArchive';
 
 interface Env {
@@ -29,6 +30,7 @@ const DECIMALS = 2;
 export default {
   async fetch(request: Request, env: Env, context?: { waitUntil(work: Promise<unknown>): void }): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (isGeocodeRequest(request)) return geocode(request);
     if (pathname.startsWith(ARCHIVE_PATH)) {
       const cache = typeof caches === 'undefined' ? undefined : caches.default;
       return serveArchive(request, env.DATA, cache, (work) => context?.waitUntil(work));

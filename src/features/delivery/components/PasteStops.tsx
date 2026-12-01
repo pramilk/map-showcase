@@ -1,4 +1,6 @@
 import { type ReactNode, useState } from 'react';
+import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import { lookUpPlaces } from '../domain/lookUpPlaces';
 import { type ListedPlace, parseStopList } from '../domain/parseStopList';
 
 const MAX_ROWS = 5;
@@ -6,24 +8,40 @@ const MAX_ROWS = 5;
 interface Props {
   disabled: boolean;
   onAdd: (places: ListedPlace[]) => void;
+  geocoder: Geocoder;
   /** Sits beside the Add button: the other way of adding places. */
   children?: ReactNode;
 }
 
 /**
- * One line to type a place, which grows when a list is pasted into it: the keyboard alternative to clicking the map.
- * Enter adds; Shift+Enter starts a new line.
+ * One line for an address or coordinates, which grows when a list is pasted into it: the other way besides clicking
+ * the map. Enter adds; Shift+Enter starts a new line.
  */
-export function PasteStops({ disabled, onAdd, children }: Props) {
+export function PasteStops({ disabled, onAdd, geocoder, children }: Props) {
   const [text, setText] = useState('');
-  const [unread, setUnread] = useState<string[]>([]);
+  const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const needsLookUp = parseStopList(text).unread.length > 0;
 
-  const add = () => {
-    if (disabled || !text.trim()) return;
-    const list = parseStopList(text);
-    onAdd(list.places);
-    setUnread(list.unread);
-    setText(list.unread.join('\n'));
+  const add = async () => {
+    if (disabled || searching || !text.trim()) return;
+    setSearching(true);
+    setMessage(null);
+    try {
+      const { places, notFound } = await lookUpPlaces(text, geocoder);
+      if (places.length > 0) onAdd(places);
+      setText(notFound.join('\n'));
+      if (notFound.length > 0) {
+        setMessage({
+          text: `${notFound.length === 1 ? 'Not found.' : `${notFound.length} lines not found.`} Use a US street address with city and state, or latitude and longitude.`,
+          problem: true,
+        });
+      }
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : String(error), problem: true });
+    } finally {
+      setSearching(false);
+    }
   };
 
   return (
@@ -36,35 +54,35 @@ export function PasteStops({ disabled, onAdd, children }: Props) {
           <textarea
             id="paste"
             rows={Math.min(MAX_ROWS, text.split('\n').length)}
-            className="min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-sm tabular-nums outline-none"
-            placeholder="lat, lon, name"
-            title="Type or paste places: latitude, longitude and an optional name, one per line"
+            className="min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2.5 text-sm outline-none"
+            placeholder="Address or lat, lon"
+            title="A US street address, or latitude, longitude and a name; one place per line"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              setMessage(null);
+            }}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey) return;
               event.preventDefault();
-              add();
+              void add();
             }}
-            aria-describedby={unread.length > 0 ? 'paste-error' : undefined}
+            aria-describedby="paste-note"
           />
           <button
             type="button"
-            disabled={disabled || !text.trim()}
+            disabled={disabled || searching || !text.trim()}
             className="min-h-10 cursor-pointer rounded-lg bg-tint px-3 text-sm font-semibold disabled:cursor-default disabled:opacity-50"
             onClick={add}
           >
-            Add
+            {searching ? 'Finding…' : 'Add'}
           </button>
         </div>
         {children}
       </div>
-      {unread.length > 0 && (
-        <p id="paste-error" role="alert" className="text-sm text-route">
-          {unread.length === 1 ? 'This line was' : `These ${unread.length} lines were`} not read. Start each with
-          latitude and longitude; street addresses are not looked up yet.
-        </p>
-      )}
+      <p id="paste-note" className={`text-xs ${message?.problem ? 'text-route' : 'text-muted'}`} aria-live="polite">
+        {message?.text ?? (needsLookUp ? 'Addresses are looked up by the US Census Bureau.' : '')}
+      </p>
     </div>
   );
 }

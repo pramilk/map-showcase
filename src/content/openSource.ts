@@ -81,6 +81,11 @@ export const MAP_DATA = [
   { name: 'OpenFreeMap', url: 'https://openfreemap.org', note: 'Hosts the street basemap.' },
   { name: 'OpenMapTiles', url: 'https://openmaptiles.org', note: 'The basemap’s tile schema.' },
   {
+    name: 'US Census Geocoder',
+    url: 'https://geocoding.geo.census.gov/geocoder/',
+    note: 'Finds the position of US street addresses.',
+  },
+  {
     name: 'AWS Terrain Tiles',
     url: 'https://registry.opendata.aws/terrain-tiles/',
     note: 'Elevation data, combined from several public sources.',

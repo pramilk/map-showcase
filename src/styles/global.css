@@ -79,6 +79,21 @@
   display: none;
 }
 
+/* In a list of stops the controls of a row wait until it is pointed at or reached by keyboard, where a pointer can
+   hover. A priority flag that is on always shows. */
+@media (hover: hover) {
+  .stop-row .row-tool {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .stop-row:hover .row-tool,
+  .stop-row:focus-within .row-tool,
+  .stop-row .row-tool[aria-pressed="true"] {
+    opacity: 1;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--text);

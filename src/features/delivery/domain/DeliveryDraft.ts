@@ -22,10 +22,11 @@ export class DeliveryDraft {
   }
 
   /** Adds a place: the first is the start, later ones are stops. */
-  add(point: LatLon, name?: string): DeliveryDraft {
+  add(point: LatLon, name?: string, priority?: boolean): DeliveryDraft {
     if (!this.start) return new DeliveryDraft(point, this.stops, this.settings);
     if (this.isFull) return this;
-    return new DeliveryDraft(this.start, [...this.stops, { point, ...(name && { name }) }], this.settings);
+    const stop = { point, ...(name && { name }), ...(priority && { priority }) };
+    return new DeliveryDraft(this.start, [...this.stops, stop], this.settings);
   }
 
   withStart(start: LatLon | null): DeliveryDraft {

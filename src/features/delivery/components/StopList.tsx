@@ -98,7 +98,7 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
       )}
       <ol ref={list} aria-label="Stops" className="flex flex-col">
         {start ? (
-          <li className="flex min-h-12 items-center gap-2.5 px-1 text-sm">
+          <li className="stop-row flex min-h-12 items-center gap-2.5 px-1 text-sm">
             <StopMarker label="S" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium">Start</span>
