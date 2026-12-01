@@ -42,7 +42,15 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
     (change: Partial<ReachViewState>) => setState((current) => ({ ...current, ...change })),
     [setState],
   );
-  const place = useCallback((point: LatLon) => update({ origin: point }), [update]);
+  /** Whether the pin is being moved by hand, when the map must not move under it. */
+  const dragging = useRef(false);
+  const place = useCallback(
+    (point: LatLon) => {
+      dragging.current = false;
+      update({ origin: point });
+    },
+    [update],
+  );
 
   useMapInteraction(surface, {
     camera,
@@ -50,7 +58,13 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
     dragLayerId: REACH_PIN_LAYER_ID,
     onCamera: useCallback((next) => update({ camera: next }), [update]),
     onClick: place,
-    onDrag: useCallback((_index, point) => place(point), [place]),
+    onDrag: useCallback(
+      (_index, point) => {
+        dragging.current = true;
+        update({ origin: point });
+      },
+      [update],
+    ),
   });
 
   useEffect(() => {
@@ -68,7 +82,7 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
     const asked = JSON.stringify([origin, minutes, areas.map((area) => area.mode)]);
     if (asked === shown.current) return;
     shown.current = asked;
-    if (keepCamera.current) {
+    if (keepCamera.current || dragging.current) {
       keepCamera.current = false;
       return;
     }

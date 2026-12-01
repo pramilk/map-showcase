@@ -19,7 +19,7 @@ export function formatArea(squareMetres: number, unit: DistanceUnit): string {
 }
 
 /**
- * The ways of travelling, each a switch that doubles as the map's key: its colour and line, and the ground reached.
+ * The ways of travelling, each a switch that doubles as the map's key: its colour, and the ground reached.
  */
 export function ReachResults({ modes, areas, unit, onToggle }: Props) {
   return (
@@ -28,7 +28,7 @@ export function ReachResults({ modes, areas, unit, onToggle }: Props) {
       {(Object.keys(TRAVEL_MODES) as TravelMode[]).map((mode) => {
         const on = modes.includes(mode);
         const area = areas.find((candidate) => candidate.mode === mode);
-        const { color, dash } = REACH_STYLES[mode];
+        const { color } = REACH_STYLES[mode];
         return (
           <label
             key={mode}
@@ -36,9 +36,7 @@ export function ReachResults({ modes, areas, unit, onToggle }: Props) {
           >
             <input type="checkbox" className="size-4.5 accent-accent" checked={on} onChange={() => onToggle(mode)} />
             <span className="font-semibold">{TRAVEL_MODES[mode].label}</span>
-            <svg viewBox="0 0 28 6" aria-hidden="true" className="h-1.5 w-7">
-              <path d="M0 3H28" stroke={color} strokeWidth="3" strokeDasharray={dash?.map((n) => n * 2.5).join(' ')} />
-            </svg>
+            <span aria-hidden="true" className="h-1 w-7 rounded-full" style={{ background: color }} />
             <span className="ml-auto text-right font-semibold tabular-nums">
               {on && area ? formatArea(area.squareMetres, unit) : ''}
             </span>

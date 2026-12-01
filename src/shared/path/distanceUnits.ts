@@ -3,7 +3,6 @@ import { compassPoint } from '../geo/angles';
 export const DISTANCE_UNITS = {
   mi: { label: 'Miles', metres: 1609.344, scale: 'imperial' },
   km: { label: 'Kilometres', metres: 1000, scale: 'metric' },
-  nmi: { label: 'Nautical miles', metres: 1852, scale: 'nautical' },
 } as const;
 
 export type DistanceUnit = keyof typeof DISTANCE_UNITS;

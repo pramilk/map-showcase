@@ -9,8 +9,8 @@ export const TRAVEL_TIME_PAGE: ToolPageText = {
   steps: [
     'Click the map where you start from. Drag the pin to move it.',
     'Slide to set the travel time, from 1 to 30 minutes.',
-    'Tick Walk, Bike and Drive to compare them. Each shows the ground it reaches, and its line on the map matches.',
-    'Switch between miles, kilometres and nautical miles.',
+    'Tick Walk, Bike and Drive to compare them. Each shows the ground it reaches, in the colour of its outline on the map.',
+    'Switch between miles and kilometres.',
     'Copy the page address to share the same place, time and map view.',
   ],
   method:

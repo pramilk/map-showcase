@@ -24,7 +24,7 @@ export interface MapOverlay {
   layers: readonly OverlayLayer[];
 }
 
-export type ScaleUnit = 'imperial' | 'metric' | 'nautical';
+export type ScaleUnit = 'imperial' | 'metric';
 
 /** What features need from a map. Overlays survive basemap changes. */
 export interface MapSurface {
