@@ -45,8 +45,9 @@ const NODES_BETWEEN_ABORT_CHECKS = 4096;
 
 /**
  * Dijkstra from one road point that stops as soon as every target is settled.
- * Turn restrictions are checked against the edge a node was first reached by, so a banned best arrival can hide
- * a slightly slower legal one.
+ * A junction with a banned turn is expanded once for each road arriving at it, because the fastest way in may be one
+ * that cannot continue where the route needs to go. A route that must loop back through ordinary road already
+ * covered in order to make a turn is still not found.
  */
 export class OneToManySearch {
   readonly #tiles: TileProvider;
@@ -59,6 +60,10 @@ export class OneToManySearch {
     const { maxSeconds, bounds, signal, profile = carProfile, toward } = options;
     const estimate = toward && remainingSeconds(toward, profile.maxMetresPerSecond);
     const arrivals = options.paths ? new Map<number, Float64Array>() : undefined;
+    /** For a road leaving a junction with a banned turn: the road it was reached from. */
+    const through = new Map<number, number>();
+    /** Arrivals already expanded at such junctions. */
+    const expanded = new Set<number>();
     let arrivedBy: Float64Array | undefined;
     signal?.throwIfAborted();
     const travel: (Travel | null)[] = targets.map(() => null);
@@ -101,9 +106,15 @@ export class OneToManySearch {
         }
       }
       const i = nodeKeyIndex(at.node);
-      if (!tile || i >= tile.n || done[i]) continue;
+      if (!tile || i >= tile.n) continue;
+      const junction = hasBannedTurn(tile, i);
+      if (junction) {
+        if (expanded.has(at.edge)) continue;
+        expanded.add(at.edge);
+      } else if (done[i]) continue;
+      // The first arrival is the fastest, and the one a route ending here takes.
+      if (arrivedBy && !done[i]) arrivedBy[i] = at.edge;
       done[i] = 1;
-      if (arrivedBy) arrivedBy[i] = at.edge;
       if (++nodesSettled % NODES_BETWEEN_ABORT_CHECKS === 0) signal?.throwIfAborted();
 
       const arrived = waiting.get(at.node);
@@ -128,15 +139,25 @@ export class OneToManySearch {
         const motorway = (tile.edgeFlags[k]! & EDGE_MOTORWAY) !== 0;
         const order = estimate ? seconds + estimate(tile.toLon[k]!, tile.toLat[k]!) : seconds;
         const metres = at.metres + tile.len[k]!;
-        heap.push(order, tile.toKey[k]!, metres, tile.brgEnd[k]!, motorway, edgeKey(tile.key, k), seconds);
+        const edge = edgeKey(tile.key, k);
+        // Arrivals are expanded cheapest first, so the first one to take a road is the one its route came by.
+        if (junction && arrivals && !through.has(edge)) through.set(edge, at.edge);
+        heap.push(order, tile.toKey[k]!, metres, tile.brgEnd[k]!, motorway, edge, seconds);
       }
     }
-    return { travel, nodesSettled, ...(arrivals && { arrivals }) };
+    return { travel, nodesSettled, ...(arrivals && { arrivals: { nodes: arrivals, through } }) };
   }
 }
 
 function isOutside(bounds: SearchBounds, lon: number, lat: number): boolean {
   return lon < bounds.minLon || lon > bounds.maxLon || lat < bounds.minLat || lat > bounds.maxLat;
+}
+
+function hasBannedTurn(tile: GraphTile, node: number): boolean {
+  for (let k = tile.first[node]!; k < tile.first[node + 1]!; k++) {
+    if (tile.edgeFlags[k]! & EDGE_RESTRICTED) return true;
+  }
+  return false;
 }
 
 function isBanned(tile: GraphTile, outEdge: number, inEdge: number, modes: number): boolean {

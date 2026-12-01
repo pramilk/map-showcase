@@ -52,7 +52,7 @@ Finding the smallest item has to be fast. With a binary heap the whole search ta
 - **One-way streets:** each direction is its own edge.
 - **Speeds:** an edge’s cost is its length divided by its speed.
 - **Turns and signals:** a left turn or a traffic light adds seconds, so the cost of a road depends on the road you arrived by.
-- **Banned turns:** skipped when the arriving road matches a restriction. The version used here checks only the way a node was first reached, which can occasionally miss a slightly slower legal route.
+- **Banned turns:** skipped when the arriving road matches a restriction. This breaks the rule that a node is finished once: the fastest way into a junction may be one that may not turn where you need to go. So a junction with a banned turn is expanded once for each road arriving at it. An earlier version here did not, and reported some places as impossible to leave.
 
 ## One start, many destinations
 
