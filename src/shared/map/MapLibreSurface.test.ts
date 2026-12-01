@@ -38,6 +38,7 @@ function fakeEngine() {
     getPitch: vi.fn(() => 0),
     getCanvas: vi.fn(() => document.createElement('canvas')),
     project: vi.fn(),
+    getPadding: vi.fn(() => ({ left: 100 })),
     unproject: vi.fn(),
     getLayer: vi.fn(() => ({})),
     queryRenderedFeatures: vi.fn((): unknown[] => []),
@@ -196,6 +197,19 @@ describe('MapLibreSurface', () => {
     vi.advanceTimersByTime(POPUP_DELAY_MS * 2);
     expect(popup.addTo).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  it('moves to show every point only when one is off the map or behind the panel', () => {
+    const { engine, spies } = fakeEngine();
+    const canvas = { clientWidth: 800, clientHeight: 600 } as HTMLCanvasElement;
+    spies.getCanvas.mockReturnValue(canvas);
+    spies.project.mockImplementation(((point: [number, number]) => ({ x: point[0], y: point[1] })) as never);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    surface.showAll([{ lat: 300, lon: 400 }]);
+    expect(spies.fitBounds).not.toHaveBeenCalled();
+    surface.showAll([{ lat: 300, lon: 50 }]);
+    surface.showAll([{ lat: 700, lon: 400 }]);
+    expect(spies.fitBounds).toHaveBeenCalledTimes(2);
   });
 
   it('reports errors and removes the map', () => {

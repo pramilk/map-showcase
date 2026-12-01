@@ -21,6 +21,7 @@ export type MapEngine = Pick<
   | 'getSource'
   | 'addLayer'
   | 'fitBounds'
+  | 'getPadding'
   | 'remove'
   | 'jumpTo'
   | 'getCenter'
@@ -99,6 +100,16 @@ export class MapLibreSurface implements MapSurface {
       ],
       { padding: FIT_PADDING_PX, maxZoom: FIT_MAX_ZOOM, animate: false },
     );
+  }
+
+  showAll(points: readonly LatLon[]): void {
+    const { left = 0, right = 0, top = 0, bottom = 0 } = this.#map.getPadding();
+    const { clientWidth, clientHeight } = this.#map.getCanvas();
+    const off = points.some(({ lat, lon }) => {
+      const { x, y } = this.#map.project([lon, lat]);
+      return x < left || x > clientWidth - right || y < top || y > clientHeight - bottom;
+    });
+    if (off) this.fitTo(points);
   }
 
   onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void {

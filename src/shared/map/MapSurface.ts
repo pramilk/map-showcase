@@ -1,5 +1,10 @@
 import type { FeatureCollection } from 'geojson';
-import type { CircleLayerSpecification, LineLayerSpecification, SymbolLayerSpecification } from 'maplibre-gl';
+import type {
+  CircleLayerSpecification,
+  FillLayerSpecification,
+  LineLayerSpecification,
+  SymbolLayerSpecification,
+} from 'maplibre-gl';
 import type { LatLon } from '../geo/LatLon';
 import type { BasemapId } from './basemaps';
 import type { MapCamera } from './MapCamera';
@@ -7,6 +12,7 @@ import type { PopupContent } from './PopupContent';
 
 /** Symbol layers may use `badge-<number>` images, which are drawn when first needed. */
 export type OverlayLayer =
+  | Omit<FillLayerSpecification, 'source'>
   | Omit<LineLayerSpecification, 'source'>
   | Omit<CircleLayerSpecification, 'source'>
   | Omit<SymbolLayerSpecification, 'source'>;
@@ -28,6 +34,8 @@ export interface MapSurface {
   setScaleUnit(unit: ScaleUnit): void;
   setOverlay(overlay: MapOverlay): void;
   fitTo(points: readonly LatLon[]): void;
+  /** Moves the view to include every point, if any is off the map or behind the panel. */
+  showAll(points: readonly LatLon[]): void;
   /** Moves the view. Does nothing if it already looks there. */
   setCamera(camera: MapCamera): void;
   /**

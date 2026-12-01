@@ -79,6 +79,10 @@ describe('DeliveryWorkspace', () => {
     expect(window.location.hash).toContain('stops=47.61000,-122.31000;47.62000,-122.32000');
     expect(window.location.hash).not.toContain('Bakery');
     expect(screen.getByText(/Priority costs 6 min/)).toBeTruthy();
+    // Google Maps gets the stops in the order planned: the last entered first.
+    const link = screen.getByRole('link', { name: 'Open in Google Maps' }) as HTMLAnchorElement;
+    expect(new URL(link.href).searchParams.get('waypoints')).toBe('47.62000,-122.32000|47.61000,-122.31000');
+    expect(screen.getByRole('button', { name: 'Share plan link' })).toBeTruthy();
   });
 
   it('plans again when a rule changes, but not when a name does', async () => {

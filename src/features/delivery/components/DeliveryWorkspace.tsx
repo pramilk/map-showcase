@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ProgressStatus } from '../../../shared/components/ProgressStatus';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
@@ -26,6 +26,7 @@ import { deliveryOverlay, legPopup } from './deliveryMap';
 import { PasteStops } from './PasteStops';
 import { PlanSummary } from './PlanSummary';
 import { RunSettings } from './RunSettings';
+import { SharePlan } from './SharePlan';
 import { StopList } from './StopList';
 
 const PHASES = {
@@ -66,9 +67,17 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
     useCallback(() => setLive(false), []),
   );
 
+  const keepCamera = useRef(false);
+  /** The places of the route last brought into view. */
+  const shown = useRef('');
+
   // A link to a run shows its plan straight away.
   useEffect(() => {
-    if (ready && decodeDeliveryView(window.location.hash).draft.job()) setLive(true);
+    if (!ready) return;
+    const linked = decodeDeliveryView(window.location.hash);
+    // A link with a camera is shown as it was shared, even if part of the route is off the map.
+    keepCamera.current = linked.camera !== null;
+    if (linked.draft.job()) setLive(true);
   }, [ready]);
 
   const update = useCallback(
@@ -98,6 +107,16 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
   useEffect(() => {
     surface?.setOverlay(deliveryOverlay(draft, plan));
   }, [surface, draft, plan]);
+
+  // A route for new places is brought wholly into view, if any of it is off the map.
+  useEffect(() => {
+    if (!surface || !plan) return;
+    const places = JSON.stringify(allPoints(draft));
+    if (places === shown.current) return;
+    shown.current = places;
+    if (keepCamera.current) keepCamera.current = false;
+    else surface.showAll([...allPoints(draft), ...plan.legs.flatMap((leg) => leg.line)]);
+  }, [surface, plan, draft]);
 
   useEffect(() => {
     if (!plan) return;
@@ -171,6 +190,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
                 costs={costs}
               />
             )}
+            {plan && !planning && <SharePlan draft={draft} plan={plan} />}
             <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
           </div>
           <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
