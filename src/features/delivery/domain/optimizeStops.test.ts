@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { seededRandom } from '../../../shared/optimize/seededRandom';
 import { brokenRules } from './brokenRules';
 import { optimizeStops } from './optimizeStops';
 import type { RoutingProblem } from './RoutingProblem';
 import { routeCost } from './routeCost';
-import { seededRandom } from '../../../shared/optimize/seededRandom';
 import type { StopRules } from './Stop';
 import { type Place, testProblem } from './testProblem';
 

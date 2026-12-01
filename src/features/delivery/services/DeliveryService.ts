@@ -1,6 +1,6 @@
 import { RouteError } from '../../../shared/routing/RouteError';
-import type { DeliveryMessage, DeliveryReply } from './deliveryMessages';
 import type { DeliveryPlanner } from './DeliveryPlanner';
+import type { DeliveryMessage, DeliveryReply } from './deliveryMessages';
 
 const FAILED = 'The route could not be planned. Check your connection and try again.';
 

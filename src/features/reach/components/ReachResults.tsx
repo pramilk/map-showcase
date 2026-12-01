@@ -1,4 +1,4 @@
-import { type DistanceUnit, DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import { DISTANCE_UNITS, type DistanceUnit } from '../../../shared/path/distanceUnits';
 import { TRAVEL_MODES, type TravelMode } from '../../../shared/routing/travelModes';
 import { REACH_STYLES } from '../domain/reachModes';
 import type { Reach } from '../services/ReachCalculator';

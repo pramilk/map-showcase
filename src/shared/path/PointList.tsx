@@ -1,9 +1,9 @@
 import { RemoveButton } from '../components/RemoveButton';
 import { StopMarker } from '../components/StopMarker';
+import { type DistanceUnit, formatBearing, formatDistance } from './distanceUnits';
 import { formatDuration } from './formatDuration';
 import type { GeoPath } from './GeoPath';
 import type { DrawnLeg } from './PathGeometry';
-import { type DistanceUnit, formatBearing, formatDistance } from './distanceUnits';
 
 interface Props {
   route: GeoPath;

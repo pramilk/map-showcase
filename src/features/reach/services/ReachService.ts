@@ -1,5 +1,5 @@
 import { RouteError } from '../../../shared/routing/RouteError';
-import type { ReachCalculator, Reach } from './ReachCalculator';
+import type { Reach, ReachCalculator } from './ReachCalculator';
 import type { ReachMessage, ReachReply } from './reachMessages';
 
 const FAILED = 'The area could not be calculated. Check your connection and try again.';

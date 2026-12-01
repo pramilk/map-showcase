@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RouteError } from '../../../shared/routing/RouteError';
-import { DEFAULT_SETTINGS } from '../domain/DeliverySettings';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
-import type { DeliveryReply } from './deliveryMessages';
+import { DEFAULT_SETTINGS } from '../domain/DeliverySettings';
 import type { DeliveryPlanner } from './DeliveryPlanner';
 import { DeliveryService } from './DeliveryService';
+import type { DeliveryReply } from './deliveryMessages';
 
 const job = { start: { lat: 0, lon: 0 }, stops: [], settings: DEFAULT_SETTINGS };
 const request = { id: 3, want: 'plan' as const, archiveUrl: 'u', job };

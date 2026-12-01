@@ -1,5 +1,5 @@
-import { formatClock } from './clockTime';
 import type { RuleKind } from './brokenRules';
+import { formatClock } from './clockTime';
 import type { DeliveryPlan, LeftOut } from './DeliveryPlan';
 import type { DeliverySettings } from './DeliverySettings';
 

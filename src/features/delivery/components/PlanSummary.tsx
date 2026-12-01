@@ -1,12 +1,12 @@
+import type { ReactNode } from 'react';
 import { type DistanceUnit, formatDistance } from '../../../shared/path/distanceUnits';
 import { formatDuration } from '../../../shared/path/formatDuration';
 import { formatClock } from '../domain/clockTime';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
-import type { ReactNode } from 'react';
 import type { DeliverySettings } from '../domain/DeliverySettings';
-import type { PlanCosts } from '../domain/planCosts';
 import { describeCosts } from '../domain/describeCosts';
 import { describeProblems } from '../domain/describePlan';
+import type { PlanCosts } from '../domain/planCosts';
 
 interface Props {
   plan: DeliveryPlan;

@@ -15,8 +15,8 @@ import { remainingSeconds } from './remainingSeconds';
 import type { SearchBounds } from './SearchBounds';
 import type { RoadPoint } from './snapToRoad';
 import type { TileProvider } from './TileProvider';
-import type { Arrivals } from './tracePath';
 import type { TravelProfile } from './TravelProfile';
+import type { Arrivals } from './tracePath';
 import { WALK_METRES_PER_SECOND } from './walkProfile';
 
 export interface Travel {

@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import { DeliveryDraft } from '../domain/DeliveryDraft';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
-import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import { SharePlan } from './SharePlan';
 
 const at = (lat: number) => ({ lat, lon: -122 });

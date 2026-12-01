@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
-import { PathWorkspace, type PathView, type ToolView } from '../../../shared/path/PathWorkspace';
+import { type PathView, PathWorkspace, type ToolView } from '../../../shared/path/PathWorkspace';
 import { TotalReadout } from './TotalReadout';
 
 const useDistanceTool = ({ legs, unit }: PathView): ToolView => ({

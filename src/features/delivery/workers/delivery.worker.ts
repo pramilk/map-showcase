@@ -3,9 +3,9 @@ import { PMTiles } from 'pmtiles';
 import { PmtilesTileProvider } from '../../../shared/routing/PmtilesTileProvider';
 import { RoutePlanner } from '../../../shared/routing/RoutePlanner';
 import { TravelMatrixBuilder } from '../../../shared/routing/TravelMatrixBuilder';
-import type { DeliveryMessage, DeliveryReply } from '../services/deliveryMessages';
 import { DeliveryPlanner } from '../services/DeliveryPlanner';
 import { DeliveryService } from '../services/DeliveryService';
+import type { DeliveryMessage, DeliveryReply } from '../services/deliveryMessages';
 
 const scope = self as unknown as {
   postMessage(message: DeliveryReply): void;

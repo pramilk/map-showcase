@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RouteError } from './RouteError';
-import type { RouteReply } from './routeMessages';
 import { RoutingService } from './RoutingService';
+import type { RouteReply } from './routeMessages';
 
 const points = [
   { lat: 0, lon: 0 },

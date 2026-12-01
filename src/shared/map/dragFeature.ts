@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap, MapLayerMouseEvent, MapLayerTouchEvent, MapMouseEvent } from 'maplibre-gl';
+import type { MapLayerMouseEvent, MapLayerTouchEvent, Map as MapLibreMap, MapMouseEvent } from 'maplibre-gl';
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 

@@ -5,9 +5,9 @@ import type { PlannedLeg, RoutePlanner } from '../../../shared/routing/RoutePlan
 import type { TravelMatrixBuilder } from '../../../shared/routing/TravelMatrixBuilder';
 import type { DeliveryJob, DeliveryPlan, DeliveryProgress, LeftOut } from '../domain/DeliveryPlan';
 import { type PlanCosts, planCosts } from '../domain/planCosts';
+import { planDelivery } from '../domain/planDelivery';
 import type { RoutingProblem } from '../domain/RoutingProblem';
 import type { RouteTotals, Visit } from '../domain/walkRoute';
-import { planDelivery } from '../domain/planDelivery';
 
 /** Stops further than this from the start are left out: the search is meant for one city or region. */
 export const MAX_FROM_START_M = 70_000;

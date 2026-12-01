@@ -2,8 +2,8 @@ import { parseLatLon } from '../geo/parseLatLon';
 import { DEFAULT_BASEMAP } from '../map/basemaps';
 import { decodeMapView, encodeMapView, type MapViewState } from '../map/mapViewParams';
 import { formatPoint } from '../url/formatPoint';
-import { GeoPath } from './GeoPath';
 import { DEFAULT_UNIT, type DistanceUnit, isDistanceUnit } from './distanceUnits';
+import { GeoPath } from './GeoPath';
 import { isTravelChoice, type TravelChoice } from './travelChoice';
 
 /** Everything needed to show the page again exactly as it is. */

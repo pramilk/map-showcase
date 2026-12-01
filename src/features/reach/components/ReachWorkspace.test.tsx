@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Reach } from '../services/ReachCalculator';
 import type { ReachRouter } from '../services/ReachClient';
 import { formatArea } from './ReachResults';
-import { reachOverlay } from './reachOverlay';
 import { ReachWorkspace } from './ReachWorkspace';
+import { reachOverlay } from './reachOverlay';
 
 vi.mock('../../../shared/map/MapCanvas', () => ({ MapCanvas: () => null }));
 

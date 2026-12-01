@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
-import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
-import { PathWorkspace, type PathView, type ToolView } from '../../../shared/path/PathWorkspace';
 import { formatDistance } from '../../../shared/path/distanceUnits';
 import { formatDuration } from '../../../shared/path/formatDuration';
+import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
+import { type PathView, PathWorkspace, type ToolView } from '../../../shared/path/PathWorkspace';
 import type { Router } from '../../../shared/routing/RouteClient';
 import { describeElevation } from '../domain/describeElevation';
 import { useElevationProfile } from '../hooks/useElevationProfile';

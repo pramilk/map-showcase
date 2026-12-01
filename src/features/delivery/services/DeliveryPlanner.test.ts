@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RouteError } from '../../../shared/routing/RouteError';
+import { TravelMatrixBuilder } from '../../../shared/routing/TravelMatrixBuilder';
 import { FixtureTiles } from '../../../shared/routing/testing/FixtureTiles';
 import { ROAD_POINTS, STRAIGHT_ROAD } from '../../../shared/routing/testing/straightRoad';
-import { TravelMatrixBuilder } from '../../../shared/routing/TravelMatrixBuilder';
-import { DEFAULT_SETTINGS } from '../domain/DeliverySettings';
 import type { DeliveryProgress } from '../domain/DeliveryPlan';
+import { DEFAULT_SETTINGS } from '../domain/DeliverySettings';
 import { DeliveryPlanner } from './DeliveryPlanner';
 
 const [start, middle, end] = ROAD_POINTS;
