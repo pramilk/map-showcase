@@ -7,6 +7,9 @@ import type { MapSurface } from '../../../shared/map/MapSurface';
 import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import { BrowserPlaceRepository } from '../../../shared/places/BrowserPlaceRepository';
+import type { PlaceRepository } from '../../../shared/places/PlaceRepository';
+import { useSavedPlaces } from '../../../shared/places/useSavedPlaces';
 import { UnitPicker } from '../../../shared/path/UnitPicker';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { DeliveryDraft } from '../domain/DeliveryDraft';
@@ -26,8 +29,11 @@ import { deliveryOverlay, legPopup } from './deliveryMap';
 import { PasteStops } from './PasteStops';
 import { PlanSummary } from './PlanSummary';
 import { RunSettings } from './RunSettings';
+import { SavedPlaces } from './SavedPlaces';
 import { SharePlan } from './SharePlan';
 import { StopList } from './StopList';
+
+const browserPlaces = new BrowserPlaceRepository();
 
 const PHASES = {
   roads: 'Timing the roads from each place',
@@ -47,9 +53,11 @@ interface Props {
   /** The static heading and introduction, rendered by the page. */
   children: ReactNode;
   router?: DeliveryRouter;
+  places?: PlaceRepository;
 }
 
-export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: Props) {
+export function DeliveryWorkspace({ children, router = browserDeliveryRouter, places = browserPlaces }: Props) {
+  const saved = useSavedPlaces(places);
   const { state, setState, ready } = useFragmentState<DeliveryViewState>(
     EMPTY_VIEW,
     decodeDeliveryView,
@@ -129,6 +137,17 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
     };
   }, [surface, draft, plan, unit]);
 
+  /** Puts places into the run, and brings them into view when there are several. */
+  const addPlaces = (added: readonly { point: LatLon; name?: string | undefined }[]) => {
+    const next = added.reduce((current, place) => current.add(place.point, place.name), draft);
+    setDraft(next);
+    if (added.length > 1) surface?.fitTo(allPoints(next));
+  };
+  const runPlaces = [
+    ...(draft.start ? [{ point: draft.start, name: stopName({ point: draft.start }) }] : []),
+    ...draft.stops.map((stop) => ({ point: stop.point, name: stopName(stop) })),
+  ];
+
   const showExample = () => {
     const example = exampleDraft();
     update(() => ({ draft: example }));
@@ -195,13 +214,15 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
           </div>
           <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
           {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
-          <PasteStops
-            disabled={!ready || draft.isFull}
-            onAdd={(places) => {
-              const next = places.reduce((current, place) => current.add(place.point, place.name), draft);
-              setDraft(next);
-              if (places.length > 1) surface?.fitTo(allPoints(next));
-            }}
+          <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} />
+          <SavedPlaces
+            current={runPlaces}
+            saved={saved.places}
+            problem={saved.problem}
+            onSave={saved.save}
+            onRemove={saved.remove}
+            onClear={saved.clear}
+            onAdd={addPlaces}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />

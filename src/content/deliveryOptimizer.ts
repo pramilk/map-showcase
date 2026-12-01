@@ -14,7 +14,9 @@ export const DELIVERY_PAGE: ToolPageText = {
     'Set when the driver leaves, the usual minutes at a stop and whether to return, under Shift.',
     'Press “Find the best order”. The list and the pins are renumbered in visiting order, with arrival times.',
     'Change anything, or drag a pin, and the plan updates. Point at the route to see a leg.',
-    'Copy the page address to open the same run again. Names are not included.',
+    'Under the result, open the run in Google Maps in the planned order, share a link to the plan, or copy the stop list with times.',
+    'Press “Save all places” to keep them, with names, in this browser and add them to a later run.',
+    'The page address opens the same run again. Names are not included.',
   ],
   method:
     'Your browser times the drive between every pair of places over OpenStreetMap roads, then searches for the visiting order with the lowest cost: the time the run takes, plus penalties for late arrivals, broken rules and priority stops served late. The search is simulated annealing. It finds very good orders but does not prove they are the best possible.',

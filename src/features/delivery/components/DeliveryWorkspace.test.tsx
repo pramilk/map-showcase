@@ -60,6 +60,7 @@ describe('DeliveryWorkspace', () => {
   });
   afterEach(() => {
     cleanup();
+    window.localStorage.clear();
     vi.useRealTimers();
   });
 
@@ -154,6 +155,26 @@ describe('DeliveryWorkspace', () => {
     await settle();
     expect(window.location.hash).not.toContain(',p');
     expect(screen.queryByRole('checkbox', { name: /Bakery/ })).toBeNull();
+  });
+
+  it('saves all the places of a run and puts them into a later one', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery');
+    fireEvent.click(screen.getByRole('button', { name: 'Save all 2 places' }));
+    await settle();
+    expect(screen.getByRole('status').textContent).toBe('2 places saved in this browser.');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all stops' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Add all to this run' }));
+    await settle();
+    expect(window.location.hash).toContain('from=47.60000,-122.30000&stops=47.61000,-122.31000');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete saved place Bakery' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Press again to delete' }));
+    await settle();
+    expect(screen.queryByRole('list', { name: 'Saved places' })).toBeNull();
+    expect(window.location.hash).not.toContain('Bakery');
   });
 
   it('can load an example and clear it', async () => {
