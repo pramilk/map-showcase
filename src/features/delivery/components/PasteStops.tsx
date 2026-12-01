@@ -13,8 +13,6 @@ const MAX_SAVED_WITH_SUGGESTIONS = 2;
 const MIN_SUGGEST = 3;
 /** Wait for a pause in typing before asking. */
 const SUGGEST_DELAY_MS = 250;
-/** Free address data places a house by estimate, which the driver needs to know. */
-const ESTIMATE = 'Address positions are estimated along the street and can be 100 m off. Drag the pin to the door.';
 
 const OPTION =
   'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left text-sm hover:bg-tint focus-visible:bg-tint';
@@ -139,7 +137,6 @@ export function PasteStops(props: Props) {
         onAdd([{ point: { lat: best.lat, lon: best.lon }, name: chosen }]);
         setText(withoutLast());
         setSuggestions([]);
-        setMessage({ text: ESTIMATE, problem: false });
       } else setMessage({ text: 'That place could not be found. Click the map instead.', problem: true });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : String(error), problem: true });
@@ -163,7 +160,6 @@ export function PasteStops(props: Props) {
     setSearching(true);
     setMessage(null);
     try {
-      const lookedUp = parseStopList(text).unread.length;
       const { places, notFound } = await lookUpPlaces(text, geocoder);
       if (places.length > 0) onAdd(places);
       setText(notFound.join('\n'));
@@ -172,7 +168,7 @@ export function PasteStops(props: Props) {
           text: `${notFound.length === 1 ? 'Not found.' : `${notFound.length} lines not found.`} Use a US street address with city and state, or latitude and longitude.`,
           problem: true,
         });
-      } else if (lookedUp > 0) setMessage({ text: ESTIMATE, problem: false });
+      }
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : String(error), problem: true });
     } finally {
