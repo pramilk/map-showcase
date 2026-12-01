@@ -65,3 +65,11 @@ In a test on a desktop computer, with 30 stops across 16 km of Seattle, each sea
 A destination that cannot be reached, such as a dead end with the wrong one-way direction, would let the search wander for hours of driving. This site limits each search to a box around the stops, with room for detours.
 
 See also [how travel time areas are calculated](/blog/how-isochrones-are-so-fast/), which uses the same search with a time limit.
+
+## The code
+
+The source is open:
+
+- [The search that stops once every target is reached](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/OneToManySearch.ts)
+- [Its priority queue](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/MinHeap.ts)
+- [The cost of driving a road and turning](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/carCost.ts)

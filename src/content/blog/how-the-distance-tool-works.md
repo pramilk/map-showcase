@@ -66,3 +66,12 @@ Everything after `#`: the points (`p=`), the mode, the map style and the camera 
 ## Limits
 
 There is no live traffic, no ferries, and times are estimates. Turn restrictions are handled approximately.
+
+## The code
+
+The source is open:
+
+- [Vincenty’s formulae and great circles](https://github.com/pramilk/map-showcase/blob/main/src/shared/geo/geodesy.ts)
+- [The A* search](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/RoutePlanner.ts)
+- [Finding the road nearest a point](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/snapToRoad.ts)
+- [Reading a road tile](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/parseGraphTile.ts)

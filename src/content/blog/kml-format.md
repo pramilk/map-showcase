@@ -51,3 +51,10 @@ The [map file viewer](/geojson-viewer/#ex=wonders) turns placemarks into feature
 ## Strengths and limits
 
 KML is good for showing a collection of places to a person. For passing data between programs, [GeoJSON](/blog/geojson-format/) is smaller and simpler.
+
+## The code
+
+The source is open:
+
+- [Reading KML](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoReaders.ts)
+- [Writing it](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoWriters.ts)

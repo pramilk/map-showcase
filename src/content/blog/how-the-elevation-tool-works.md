@@ -68,3 +68,12 @@ The chart is drawn as plain SVG. Pointing at it, or at the route on the map, sho
 ## How accurate it is
 
 In spot checks the summit of Mount Rainier read 14,408 ft against a published 14,411 ft, and the Colorado State Capitol in Denver read 5,278 ft. Expect errors of several metres, more in forests and steep ground. Bridges and tunnels are not represented, and the sea shows its floor as a negative height.
+
+## The code
+
+The source is open:
+
+- [Choosing where to sample](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/domain/samplePath.ts)
+- [Reading heights from tiles](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/services/TerrariumElevationSource.ts)
+- [Decoding a pixel](https://github.com/pramilk/map-showcase/blob/main/src/shared/terrain/terrarium.ts)
+- [Counting climb and descent](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/domain/profileStats.ts)

@@ -40,3 +40,10 @@ SRID=4326;POINT (-122.3422 47.6097)
 ## Strengths and limits
 
 WKT is ideal for one shape in a database query, a log or a spreadsheet cell, including a [CSV column](/blog/csv-with-coordinates/). It carries no names or other values, so for a set of things with properties, use [GeoJSON](/blog/geojson-format/). Databases usually store the compact binary form, **WKB**.
+
+## The code
+
+The source is open:
+
+- [Reading WKT](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoReaders.ts)
+- [Writing it](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoWriters.ts)

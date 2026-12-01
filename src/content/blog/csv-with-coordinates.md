@@ -38,3 +38,10 @@ Files separated by semicolons are recognised too, with decimal commas such as `4
 ## Try it
 
 The viewer’s [capitals example](/geojson-viewer/#ex=capitals) is a CSV. Open yours to see it on the map and convert it to [GeoJSON](/blog/geojson-format/) or [KML](/blog/kml-format/).
+
+## The code
+
+The source is open:
+
+- [Recognising the columns](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoReaders.ts)
+- [Splitting the rows](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/parseCsv.ts)

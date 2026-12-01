@@ -104,3 +104,12 @@ After the route is shown, the planner solves the run again without its prioritie
 - Stops must be within 70 km of the start.
 - Street addresses are looked up by the US Census geocoder, through this site, which keeps no record of them.
 - A stop with no road to it and back is left off the route and named.
+
+## The code
+
+The source is open:
+
+- [The search for a visiting order (simulated annealing)](https://github.com/pramilk/map-showcase/blob/main/src/shared/optimize/annealOrder.ts)
+- [What an order costs](https://github.com/pramilk/map-showcase/blob/main/src/features/delivery/domain/routeCost.ts)
+- [Walking a route against the clock](https://github.com/pramilk/map-showcase/blob/main/src/features/delivery/domain/walkRoute.ts)
+- [The travel times between every pair of places](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/TravelMatrixBuilder.ts)

@@ -67,3 +67,11 @@ Cut the network into cells and precompute how to cross each one. Customizable ro
 | Partitioned             | heavy, then cheap updates | Long routes with changing costs                   |
 
 On this site, A* finds the route from one point to the next. In tests on Seattle roads it returned exactly the travel times Dijkstra did, while exploring a fifth as many roads for a short walk and half as many for a bike ride; long drives gained little, because the speed bound is far above typical street speeds. [Dijkstra](/blog/dijkstras-algorithm/) is kept for [areas within a time limit](/blog/how-isochrones-are-so-fast/) and for travel times between many delivery stops, which have no single destination to aim at.
+
+## The code
+
+The source is open:
+
+- [The point-to-point search](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/RoutePlanner.ts)
+- [The estimate of the time still to go](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/remainingSeconds.ts)
+- [Reading the found path back](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/tracePath.ts)

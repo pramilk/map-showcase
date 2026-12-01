@@ -106,3 +106,12 @@ Measured on a desktop computer with the road data already on its disk, so withou
 - The graph has no ferries.
 - Turn restrictions are handled approximately.
 - Very long travel times mean many tiles and a long wait, so the time limit is kept short.
+
+## The code
+
+The source is open:
+
+- [The calculation for one place and time](https://github.com/pramilk/map-showcase/blob/main/src/features/reach/services/ReachCalculator.ts)
+- [The grid of times](https://github.com/pramilk/map-showcase/blob/main/src/features/reach/domain/TimeGrid.ts)
+- [Tracing the outline](https://github.com/pramilk/map-showcase/blob/main/src/features/reach/domain/outlineArea.ts)
+- [The search](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/OneToManySearch.ts)

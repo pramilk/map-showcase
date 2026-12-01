@@ -82,3 +82,10 @@ The files sit in Cloudflare R2 object storage.
 ## When it is not the right tool
 
 If your data changes every few seconds, rebuilding a file is awkward. If you need to search it by attribute, such as every café with a certain name, you want a database. PMTiles is for data that is read by location and rebuilt occasionally.
+
+## The code
+
+The source is open:
+
+- [How this site reads road tiles from an archive](https://github.com/pramilk/map-showcase/blob/main/src/shared/routing/PmtilesTileProvider.ts)
+- [Serving pieces of the file](https://github.com/pramilk/map-showcase/blob/main/src/worker/serveArchive.ts)

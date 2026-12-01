@@ -59,3 +59,10 @@ GeoJSON is easy to read, to write and to check. It is also wordy: every number i
 ## Try it
 
 Open a file in the [map file viewer](/geojson-viewer/#ex=pentagon): this example is a polygon with a hole. The viewer checks the rules above and converts to and from [KML](/blog/kml-format/), [GPX](/blog/gpx-format/), [WKT](/blog/wkt-format/), [CSV](/blog/csv-with-coordinates/) and [encoded polylines](/blog/encoded-polyline-format/).
+
+## The code
+
+The source is open:
+
+- [The GeoJSON reader and writer](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoJson.ts)
+- [The checks](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoValidate.ts)

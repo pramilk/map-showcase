@@ -43,3 +43,10 @@ It has no areas and no general named values, only a few fixed ones such as `name
 ## On this site
 
 The [map file viewer](/geojson-viewer/#ex=run) reads all three, keeps heights as a third coordinate and writes GPX. The [elevation tool](/elevation-profile/) draws height along a path from terrain data rather than from GPS heights, which are often noisy.
+
+## The code
+
+The source is open:
+
+- [Reading GPX](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoReaders.ts)
+- [Writing it](https://github.com/pramilk/map-showcase/blob/main/src/shared/geodata/geoWriters.ts)
