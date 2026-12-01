@@ -69,3 +69,26 @@
   :is(.maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button) {
   filter: invert(1);
 }
+
+/* The popup that describes a place on a path; it never gets in the pointer's way. */
+.maplibregl-map .path-popup {
+  pointer-events: none;
+}
+
+.maplibregl-map .path-popup .maplibregl-popup-content {
+  padding: 8px 12px;
+  border-radius: var(--control-radius);
+  background: var(--control-ground);
+  color: var(--control-ink);
+  box-shadow: var(--control-shadow);
+  font:
+    500 12px / 1.5 "Inter Variable",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.maplibregl-map .path-popup .maplibregl-popup-tip {
+  border-top-color: var(--control-ground);
+  border-bottom-color: var(--control-ground);
+}

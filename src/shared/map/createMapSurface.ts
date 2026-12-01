@@ -45,5 +45,6 @@ export function createMapSurface(container: HTMLElement, options: MapOptions): M
   const scale = new maplibregl.ScaleControl({ unit: scaleUnit, maxWidth: SCALE_WIDTH_PX });
   // Added after the credits, so it stacks above them.
   map.addControl(scale, 'bottom-right');
-  return new MapLibreSurface(map, basemap, scale, slot.element);
+  const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'path-popup' });
+  return new MapLibreSurface(map, basemap, scale, slot.element, popup);
 }

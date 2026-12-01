@@ -29,6 +29,13 @@ export interface MapSurface {
   fitTo(points: readonly LatLon[]): void;
   /** Moves the view. Does nothing if it already looks there. */
   setCamera(camera: MapCamera): void;
+  /**
+   * Reports where the pointer is while it is over a layer, or after a tap on it, and null when it leaves.
+   * Returns an unsubscribe function.
+   */
+  onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void;
+  /** Shows a small popup of text lines at a place; null removes it. */
+  setPopup(popup: { point: LatLon; lines: readonly string[] } | null): void;
   /** Reports the view now and after every move. Returns an unsubscribe function. */
   onCamera(listener: (camera: MapCamera) => void): () => void;
   /**

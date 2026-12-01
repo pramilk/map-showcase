@@ -8,7 +8,7 @@ export const DISTANCE_PAGE: ToolPageText = {
   steps: [
     'Click the map to drop your first point, or type a latitude and longitude.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
-    'Drag a point on the map to move it.',
+    'Drag a point on the map to move it, and point at a line to see how far along it you are.',
     'Switch from Straight to Walk, Bike or Drive to measure along roads, for points close enough together.',
     'Switch between miles, kilometres and nautical miles.',
     'Copy the page address to share the same points and map view with someone else.',

@@ -5,10 +5,13 @@ import type { MapOverlay, MapSurface } from '../map/MapSurface';
 import { browserRouter } from '../routing/browserRouter';
 import type { Router } from '../routing/RouteClient';
 import { AddPointForm } from './AddPointForm';
+import { nearestOnPath, positionAt } from './alongPath';
+import { cursorOverlay } from './cursorOverlay';
 import { type DistanceUnit, DISTANCE_UNITS } from './distanceUnits';
 import { GeoPath } from './GeoPath';
+import { hoverText } from './hoverText';
 import type { DrawnLeg } from './PathGeometry';
-import { PATH_HANDLE_LAYER_ID, pathOverlay } from './pathOverlay';
+import { PATH_HANDLE_LAYER_ID, PATH_HOVER_LAYER_ID, pathOverlay } from './pathOverlay';
 import { PointList } from './PointList';
 import { SearchProgress } from './SearchProgress';
 import { TravelPicker } from './TravelPicker';
@@ -23,12 +26,16 @@ export interface PathView {
   /** The legs as drawn: straight, or along the roads. */
   legs: readonly DrawnLeg[];
   unit: DistanceUnit;
+  /** Describe the place this far along the path; null for none. */
+  setHover: (metres: number | null) => void;
 }
 
 /** What one tool adds to the workspace. */
 export interface ToolView {
   /** What this tool says about the path, shown above the points. */
   summary: ReactNode;
+  /** Extra popup lines about the place this far along the path. */
+  details?: ((metres: number) => string[]) | undefined;
   /** Something extra for this tool to draw. */
   overlay?: MapOverlay | undefined;
 }
@@ -50,8 +57,9 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const initial = useRef({ points: route.points, camera });
   const drawn = useDrawnPath(route, mode, router);
-  const view = useMemo(() => ({ path: route, legs: drawn.legs, unit }), [route, drawn.legs, unit]);
-  const { summary, overlay } = useTool(view);
+  const [hover, setHover] = useState<number | null>(null);
+  const view = useMemo(() => ({ path: route, legs: drawn.legs, unit, setHover }), [route, drawn.legs, unit]);
+  const { summary, overlay, details } = useTool(view);
 
   const update = useCallback(
     (change: (current: ViewState) => Partial<ViewState>) => setState((current) => ({ ...current, ...change(current) })),
@@ -84,6 +92,25 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
   useEffect(() => {
     surface?.setOverlay(pathOverlay(route, drawn.legs));
   }, [surface, route, drawn.legs]);
+
+  useEffect(
+    () =>
+      surface?.onPointerOver(PATH_HOVER_LAYER_ID, (point) =>
+        setHover(point ? (nearestOnPath(drawn.legs, point)?.metres ?? null) : null),
+      ),
+    [surface, drawn.legs],
+  );
+
+  useEffect(() => {
+    const position = hover === null || route.points.length < 2 ? null : positionAt(drawn.legs, hover);
+    surface?.setOverlay(cursorOverlay(position?.point ?? null));
+    surface?.setPopup(
+      position && {
+        point: position.point,
+        lines: [...hoverText(position, unit), ...(details?.(position.metres) ?? [])],
+      },
+    );
+  }, [surface, hover, route, drawn.legs, unit, details]);
 
   // After the path, so it draws above it.
   useEffect(() => {

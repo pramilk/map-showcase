@@ -1,4 +1,4 @@
-import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, ScaleControl } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent, Popup, ScaleControl } from 'maplibre-gl';
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
 import { BASEMAPS, type BasemapId } from './basemaps';
@@ -7,6 +7,8 @@ import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 import { BADGE_PIXEL_RATIO, badgeNumber, drawBadge } from './numberBadge';
+
+export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
 
 export type MapEngine = Pick<
   MapLibreMap,
@@ -40,12 +42,22 @@ export class MapLibreSurface implements MapSurface {
   readonly controlSlot: HTMLElement;
   readonly #map: MapEngine;
   readonly #scale: Pick<ScaleControl, 'setUnit'>;
+  readonly #popup: PopupBox;
   readonly #overlays = new Map<string, MapOverlay>();
   readonly #draggable = new Set<string>();
+  /** Layers a tap describes, so it must not also add a point. */
+  readonly #hoverable = new Set<string>();
   #basemap: BasemapId;
   #styleReady = false;
 
-  constructor(map: MapEngine, basemap: BasemapId, scale: Pick<ScaleControl, 'setUnit'>, controlSlot: HTMLElement) {
+  constructor(
+    map: MapEngine,
+    basemap: BasemapId,
+    scale: Pick<ScaleControl, 'setUnit'>,
+    controlSlot: HTMLElement,
+    popup: PopupBox,
+  ) {
+    this.#popup = popup;
     this.controlSlot = controlSlot;
     this.#map = map;
     this.#scale = scale;
@@ -83,6 +95,35 @@ export class MapLibreSurface implements MapSurface {
     );
   }
 
+  onPointerOver(layerId: string, listener: (point: LatLon | null) => void): () => void {
+    const over = ({ lngLat }: MapMouseEvent) => listener({ lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) });
+    const out = () => listener(null);
+    this.#hoverable.add(layerId);
+    this.#map.on('mousemove', layerId, over);
+    this.#map.on('click', layerId, over);
+    this.#map.on('mouseleave', layerId, out);
+    return () => {
+      this.#hoverable.delete(layerId);
+      this.#map.off('mousemove', layerId, over);
+      this.#map.off('click', layerId, over);
+      this.#map.off('mouseleave', layerId, out);
+    };
+  }
+
+  setPopup(popup: { point: LatLon; lines: readonly string[] } | null): void {
+    if (!popup) {
+      this.#popup.remove();
+      return;
+    }
+    // Built as elements, so no text is ever read as HTML.
+    const content = document.createElement('div');
+    for (const line of popup.lines) content.appendChild(document.createElement('p')).textContent = line;
+    this.#popup
+      .setLngLat([popup.point.lon, popup.point.lat])
+      .setDOMContent(content)
+      .addTo(this.#map as MapLibreMap);
+  }
+
   setCamera(camera: MapCamera): void {
     if (formatCamera(camera) === formatCamera(this.#camera())) return;
     const { lon, lat, zoom, bearing, pitch } = camera;
@@ -107,7 +148,7 @@ export class MapLibreSurface implements MapSurface {
 
   onClick(listener: (point: LatLon) => void): () => void {
     const handle = (event: MapMouseEvent) => {
-      const layers = [...this.#draggable].filter((id) => this.#map.getLayer(id));
+      const layers = [...this.#draggable, ...this.#hoverable].filter((id) => this.#map.getLayer(id));
       // Pressing a draggable feature is the start of a drag, not a click on the map.
       if (layers.length > 0 && this.#map.queryRenderedFeatures(event.point, { layers }).length > 0) return;
       listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });

@@ -1,10 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type MapEngine, MapLibreSurface } from './MapLibreSurface';
+import { type MapEngine, MapLibreSurface, type PopupBox } from './MapLibreSurface';
 import type { MapOverlay } from './MapSurface';
 import { fakeCanvas } from './testing/fakeCanvas';
 
 const scale = { setUnit: vi.fn() };
 const slot = document.createElement('div');
+const popup = {
+  setLngLat: vi.fn(() => popup),
+  setDOMContent: vi.fn((_content: Node) => popup),
+  addTo: vi.fn(() => popup),
+  remove: vi.fn(() => popup),
+};
+const popupBox = popup as unknown as PopupBox;
 
 const overlay: MapOverlay = {
   id: 'o',
@@ -45,7 +52,7 @@ function fakeEngine() {
 describe('MapLibreSurface', () => {
   it('draws overlays once the style loads, then updates data in place', () => {
     const { engine, spies, sources, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     surface.setOverlay(overlay);
     expect(spies.addSource).not.toHaveBeenCalled();
 
@@ -59,7 +66,7 @@ describe('MapLibreSurface', () => {
 
   it('restores overlays after a basemap change and ignores the current basemap', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     surface.setOverlay(overlay);
     fire('style.load');
 
@@ -72,7 +79,7 @@ describe('MapLibreSurface', () => {
 
   it('reports wrapped click positions until unsubscribed', () => {
     const { engine, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     const listener = vi.fn();
     const unsubscribe = surface.onClick(listener);
 
@@ -86,7 +93,7 @@ describe('MapLibreSurface', () => {
 
   it('fits the bounds of the points and does nothing without any', () => {
     const { engine, spies } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     surface.fitTo([]);
     expect(spies.fitBounds).not.toHaveBeenCalled();
     surface.fitTo([
@@ -103,13 +110,13 @@ describe('MapLibreSurface', () => {
   });
 
   it('passes the unit to the scale bar', () => {
-    new MapLibreSurface(fakeEngine().engine, 'bright', scale, slot).setScaleUnit('metric');
+    new MapLibreSurface(fakeEngine().engine, 'bright', scale, slot, popupBox).setScaleUnit('metric');
     expect(scale.setUnit).toHaveBeenCalledWith('metric');
   });
 
   it('reports the camera at once and after moves, and moves only when it differs', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     const listener = vi.fn();
     const stop = surface.onCamera(listener);
     const camera = { lat: 47.61, lon: -122.33, zoom: 10, bearing: 0, pitch: 0 };
@@ -126,7 +133,7 @@ describe('MapLibreSurface', () => {
 
   it('does not report a click on a draggable feature, until dragging is removed', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     const listener = vi.fn();
     surface.onClick(listener);
     const stop = surface.onDrag('handles', vi.fn());
@@ -143,7 +150,7 @@ describe('MapLibreSurface', () => {
 
   it('draws a badge only for badge images it does not have', () => {
     const { engine, spies } = fakeEngine();
-    new MapLibreSurface(engine, 'bright', scale, slot);
+    new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     const [resolve] = spies.setMissingStyleImageResolver.mock.calls[0] ?? [];
     const { pixels } = fakeCanvas();
     resolve('airport');
@@ -154,9 +161,30 @@ describe('MapLibreSurface', () => {
     vi.restoreAllMocks();
   });
 
+  it('reports the pointer over a layer, and shows and removes a popup', () => {
+    const { engine, spies } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const listener = vi.fn();
+    const stop = surface.onPointerOver('line', listener);
+    const calls = spies.on.mock.calls as unknown as [string, string, (event?: unknown) => void][];
+    const handler = (type: string) => calls.find((call) => call[0] === type && call[1] === 'line')?.[2];
+    handler('mousemove')?.({ lngLat: { lat: 1, lng: 2 } });
+    handler('mouseleave')?.();
+    expect(listener.mock.calls).toEqual([[{ lat: 1, lon: 2 }], [null]]);
+    stop();
+
+    surface.setPopup({ point: { lat: 1, lon: 2 }, lines: ['<b>one</b>', 'two'] });
+    expect(popup.setLngLat).toHaveBeenCalledWith([2, 1]);
+    const content = popup.setDOMContent.mock.calls[0]?.[0] as HTMLElement;
+    expect(content.children).toHaveLength(2);
+    expect(content.querySelector('b')).toBeNull();
+    surface.setPopup(null);
+    expect(popup.remove).toHaveBeenCalled();
+  });
+
   it('reports errors and removes the map', () => {
     const { engine, spies, fire } = fakeEngine();
-    const surface = new MapLibreSurface(engine, 'bright', scale, slot);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
     const listener = vi.fn();
     surface.onError(listener);
     fire('error');

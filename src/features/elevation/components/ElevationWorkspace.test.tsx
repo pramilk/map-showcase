@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ElevationSource } from '../services/ElevationSource';
-import { profileCursorOverlay } from '../services/profileCursorOverlay';
 import { ElevationWorkspace } from './ElevationWorkspace';
 
 vi.mock('../../../shared/map/MapCanvas', () => ({ MapCanvas: () => null }));
@@ -37,10 +36,5 @@ describe('ElevationWorkspace', () => {
     const broken: ElevationSource = { elevations: () => Promise.reject(new Error('offline')) };
     render(<ElevationWorkspace source={broken}>Heading</ElevationWorkspace>);
     expect((await screen.findByRole('alert')).textContent).toContain('could not load');
-  });
-
-  it('draws a cursor only while there is somewhere to point', () => {
-    expect(profileCursorOverlay(null).data.features).toHaveLength(0);
-    expect(profileCursorOverlay({ lat: 1, lon: 2 }).data.features).toHaveLength(1);
   });
 });

@@ -4,6 +4,8 @@ import type { MapOverlay } from '../map/MapSurface';
 import type { GeoPath } from './GeoPath';
 import { type DrawnLeg, straightLegs } from './PathGeometry';
 
+/** The layer hovered to ask about a place along the path. */
+export const PATH_HOVER_LAYER_ID = 'path-hover';
 /** The layer whose features are dragged to move a point. */
 export const PATH_HANDLE_LAYER_ID = 'path-handle';
 /** The survey orange of the --route token; map paint cannot read CSS variables. */
@@ -47,6 +49,13 @@ export function pathOverlay(route: GeoPath, legs: readonly DrawnLeg[] = straight
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': COLOR, 'line-width': 3.5 },
+      },
+      {
+        // Unseen and wide, so the line is easy to point at.
+        id: PATH_HOVER_LAYER_ID,
+        type: 'line',
+        filter: ['==', ['geometry-type'], 'LineString'],
+        paint: { 'line-width': 18, 'line-opacity': 0 },
       },
       {
         // Numbered to match the list beside the map.

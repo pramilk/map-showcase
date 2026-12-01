@@ -9,7 +9,7 @@ export const ELEVATION_PAGE: ToolPageText = {
     'Click the map, or type a latitude and longitude, to see the height there.',
     'Add more points to draw a path. The chart shows the height along it.',
     'The path follows walking routes by default. Switch to Bike or Drive, or Straight to ignore roads.',
-    'Move your pointer along the chart to see where each height is on the map.',
+    'Point at the route or the chart to see the height, distance and climb up to that place.',
     'Drag a point to move it, and switch to kilometres for heights in metres.',
     'Copy the page address to share the path.',
   ],

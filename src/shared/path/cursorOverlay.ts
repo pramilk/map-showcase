@@ -1,10 +1,10 @@
-import type { LatLon } from '../../../shared/geo/LatLon';
-import type { MapOverlay } from '../../../shared/map/MapSurface';
+import type { LatLon } from '../geo/LatLon';
+import type { MapOverlay } from '../map/MapSurface';
 
-/** Marks on the map where the pointer is on the chart. An empty overlay when it is nowhere. */
-export function profileCursorOverlay(point: LatLon | null): MapOverlay {
+/** Marks the place on the path being described. Empty when there is none. */
+export function cursorOverlay(point: LatLon | null): MapOverlay {
   return {
-    id: 'profile-cursor',
+    id: 'path-cursor',
     data: {
       type: 'FeatureCollection',
       features: point
@@ -13,7 +13,7 @@ export function profileCursorOverlay(point: LatLon | null): MapOverlay {
     },
     layers: [
       {
-        id: 'profile-cursor-point',
+        id: 'path-cursor-point',
         type: 'circle',
         paint: {
           'circle-color': '#ffffff',

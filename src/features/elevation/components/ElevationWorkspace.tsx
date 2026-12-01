@@ -1,26 +1,28 @@
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext } from 'react';
 import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
 import { PathWorkspace, type PathView, type ToolView } from '../../../shared/path/PathWorkspace';
 import { formatDistance } from '../../../shared/path/distanceUnits';
 import { formatDuration } from '../../../shared/path/formatDuration';
 import type { Router } from '../../../shared/routing/RouteClient';
-import { type ProfilePoint, useElevationProfile } from '../hooks/useElevationProfile';
+import { describeElevation } from '../domain/describeElevation';
+import { useElevationProfile } from '../hooks/useElevationProfile';
 import type { ElevationSource } from '../services/ElevationSource';
 import { loadTerrainTile } from '../services/loadTerrainTile';
-import { profileCursorOverlay } from '../services/profileCursorOverlay';
 import { TerrariumElevationSource } from '../services/TerrariumElevationSource';
 import { ElevationSummary } from './ElevationSummary';
 
 /** Where heights come from. Tests provide their own. */
 const Source = createContext<ElevationSource>(new TerrariumElevationSource(loadTerrainTile));
 
-function useElevationTool({ path, legs, unit }: PathView): ToolView {
+function useElevationTool({ path, legs, unit, setHover }: PathView): ToolView {
   const state = useElevationProfile(path, legs, useContext(Source));
-  const [hovered, setHovered] = useState<ProfilePoint | null>(null);
-  const overlay = useMemo(() => profileCursorOverlay(hovered?.point ?? null), [hovered]);
+  const details = useCallback(
+    (metres: number) => (state.status === 'ready' ? describeElevation(state.profile, metres, unit) : []),
+    [state, unit],
+  );
   const seconds = totalSeconds(legs);
   return {
-    overlay,
+    details,
     summary: (
       <>
         {legs.length > 0 && (
@@ -29,7 +31,7 @@ function useElevationTool({ path, legs, unit }: PathView): ToolView {
             {seconds !== null && `, about ${formatDuration(seconds)}`}
           </p>
         )}
-        <ElevationSummary state={state} unit={unit} onHover={setHovered} />
+        <ElevationSummary state={state} unit={unit} onHover={(point) => setHover(point?.metres ?? null)} />
       </>
     ),
   };

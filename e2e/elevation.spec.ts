@@ -17,6 +17,12 @@ test('profiles a path from the address', async ({ page }) => {
   await expect(page.getByText('Climb', { exact: true })).toBeVisible();
   // The stand-in terrain is flat at 100 m.
   await expect(page.getByText('100 m lowest')).toBeVisible();
+
+  // Pointing at the chart describes that place in a popup on the map.
+  await page.getByRole('img', { name: /Elevation profile, from/ }).hover();
+  const popup = page.locator('.path-popup');
+  await expect(popup).toContainText('Between points 1 and 2');
+  await expect(popup).toContainText('Height 100 m');
   expect(requests).toBeGreaterThan(0);
 });
 
