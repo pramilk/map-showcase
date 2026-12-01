@@ -62,8 +62,14 @@ export function ProfileChart({ profile, unit, onHover }: Props) {
         onPointerDown={track}
         onPointerLeave={() => show(null)}
       >
-        <path d={`M0,${HEIGHT}L${line}L${WIDTH},${HEIGHT}Z`} className="fill-route/12" />
-        <path d={`M${line}`} fill="none" className="stroke-route" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d={`M0,${HEIGHT}L${line}L${WIDTH},${HEIGHT}Z`} className="fill-route-line/12" />
+        <path
+          d={`M${line}`}
+          fill="none"
+          className="stroke-route-line"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
         <path d={`M0 ${HEIGHT - 0.5}H${WIDTH}`} className="stroke-line" vectorEffect="non-scaling-stroke" />
         {active && (
           <path

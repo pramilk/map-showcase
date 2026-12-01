@@ -7,6 +7,11 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Blog' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Blog');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+      'How the tools work',
+      'Routing',
+      'Maps and data',
+    ]);
 
     await page.getByRole('link', { name: /What PMTiles is/ }).click();
     await expect(page).toHaveURL(/\/blog\/what-is-pmtiles\/$/);
@@ -33,6 +38,18 @@ test('plays the search animation and loads the pictures', async ({ page }) => {
   const picture = page.getByRole('img', { name: /A\* exploring around/ });
   await picture.scrollIntoViewIfNeeded();
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('reads a height from the sample terrain tile', async ({ page }) => {
+  await page.goto('/blog/how-the-elevation-tool-works/');
+  const sample = page.locator('terrain-sample');
+  const tile = sample.getByRole('img');
+  await tile.scrollIntoViewIfNeeded();
+  await expect.poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(256);
+  const box = await tile.boundingBox();
+  // High on Mount Rainier.
+  await tile.click({ position: { x: ((box?.width ?? 0) * 82.5) / 256, y: ((box?.height ?? 0) * 128.5) / 256 } });
+  await expect(sample.locator('p')).toHaveText(/^Pixel 82, 128: red \d+, green \d+, blue \d+ → 4,\d{3} m/);
 });
 
 test('steps through the pictures of a process, and plays the delivery search', async ({ page }) => {

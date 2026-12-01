@@ -21,9 +21,9 @@ describe('stop text', () => {
     const stop = { point, priority: true, place: 'last' as const, after: 1, to: 600, serviceMinutes: 2 };
     const visit = { stop: 0, arrive: 0, depart: 0, waitSeconds: 120, lateSeconds: 300, driveSeconds: 0, metres: 0 };
     expect(stopTags(stop, visit, false, () => '2. Depot').map((tag) => tag.text)).toEqual([
+      'Priority',
       'Waits 2 min',
       'Late by 5 min',
-      'Priority',
       'Among the last',
       'After 2. Depot',
       'By 10:00 AM',

@@ -100,6 +100,51 @@ describe('DeliveryWorkspace', () => {
     expect(screen.getByRole('button', { name: 'Find the best order' })).toBeTruthy();
   });
 
+  it('flags a priority from the row, and clears options one at a time or all at once', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery');
+    const flag = () => screen.getByRole('button', { name: 'Priority for stop 1' });
+    fireEvent.click(flag());
+    await settle();
+    expect(flag().getAttribute('aria-pressed')).toBe('true');
+    expect(window.location.hash).toContain(',p');
+
+    fireEvent.click(screen.getByRole('button', { name: /Bakery/, expanded: false }));
+    fireEvent.change(screen.getByLabelText('Arrive by'), { target: { value: '10:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the deadline' }));
+    await settle();
+    expect(window.location.hash).not.toContain('w:');
+    expect(window.location.hash).toContain(',p');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear this stop’s options' }));
+    await settle();
+    expect(window.location.hash).not.toContain(',p');
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByLabelText('Arrive by')).toBeNull();
+  });
+
+  it('gives several stops the same options together', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery\n47.62, -122.32, Florist\n47.63, -122.33, Cafe');
+    fireEvent.click(screen.getByRole('button', { name: 'Select several' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bakery/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Cafe/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make priority' }));
+    fireEvent.change(screen.getByLabelText('Arrive by'), { target: { value: '11:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to 2 stops' }));
+    await settle();
+    expect(window.location.hash).toContain(
+      'stops=47.61000,-122.31000,p,w:-660;47.62000,-122.32000;47.63000,-122.33000,p,w:-660',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Clear their options' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select all' }));
+    expect(screen.getByRole('button', { name: 'Apply to 3 stops' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await settle();
+    expect(window.location.hash).not.toContain(',p');
+    expect(screen.queryByRole('checkbox', { name: /Bakery/ })).toBeNull();
+  });
+
   it('can load an example and clear it', async () => {
     const delivery = router();
     render(<DeliveryWorkspace router={delivery}>heading</DeliveryWorkspace>);

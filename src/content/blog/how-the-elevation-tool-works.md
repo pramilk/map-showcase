@@ -3,6 +3,7 @@
 title: How the elevation tool works
 description: Where the heights come from, how a height is encoded in a PNG picture, how the profile is sampled and how climb is counted.
 published: 2026-11-30
+group: tools
 ---
 
 The [elevation profile tool](/elevation-profile/) gives the height of a place, or the heights along a path with the total climb.
@@ -31,6 +32,20 @@ metres = red * 256 + green + blue / 256 - 32768
 PNG compresses without loss, so the numbers arrive exactly. The browser decodes the picture onto a canvas it never shows, with colour management switched off, because adjusting the colours would change the heights.
 
 ![Worked example: red 131, green 232 and blue 0 give 131 times 256 plus 232, minus 32768, which is 1000 metres](/blog-media/elevation-pixel.svg)
+
+## A real tile
+
+This is one tile exactly as the browser receives it, over Mount Rainier (zoom 11, column 331, row 721). It looks like noise, because the green channel starts again every 256 metres and the blue channel holds fractions of a metre. Point at it to read the numbers:
+
+<terrain-sample>
+  <img src="/blog-media/data/terrain-11-331-721.png" alt="A terrain tile over Mount Rainier: bands of green, orange and pink that encode heights" width="512" height="512" loading="lazy" style="width:100%;max-width:32rem;height:auto;image-rendering:pixelated;border-radius:12px" />
+</terrain-sample>
+
+The same 65,536 numbers drawn as heights, lighter being higher, with shading added. They run from 1,161 m to 4,388 m, and one pixel covers about 52 m of ground:
+
+<img src="/blog-media/terrain-sample-shaded.webp" alt="The heights from the tile drawn as a shaded relief of Mount Rainier and its glaciers" width="512" height="512" loading="lazy" style="width:100%;max-width:32rem;height:auto;border-radius:12px" />
+
+Terrain data: [AWS Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), in the US from the USGS 3D Elevation Program and SRTM, courtesy of the U.S. Geological Survey.
 
 ## Which detail level
 

@@ -17,6 +17,7 @@ import {
   encodeDeliveryView,
 } from '../domain/deliveryViewState';
 import { exampleDraft } from '../domain/exampleDraft';
+import { hasOptions } from '../domain/Stop';
 import { stopLabels, stopName } from '../domain/stopText';
 import { type Planning, useDeliveryPlan } from '../hooks/useDeliveryPlan';
 import { browserDeliveryRouter } from '../services/browserDeliveryRouter';
@@ -88,7 +89,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
         update((current) => {
           // The start, when there is one, is the first pin.
           const index = current.draft.start ? pin - 1 : pin;
-          return { draft: index < 0 ? current.draft.withStart(point) : current.draft.updateStop(index, { point }) };
+          return { draft: index < 0 ? current.draft.withStart(point) : current.draft.updateStops([index], { point }) };
         }),
       [update],
     ),
@@ -117,6 +118,7 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
   };
 
   const labels = stopLabels(draft.stops, plan);
+  const priorities = new Set(draft.stops.flatMap((stop, index) => (stop.priority ? [index] : [])));
   const nameOf = (index: number) => {
     const stop = draft.stops[index];
     return stop ? (stop.name ?? `Stop ${labels[index] === '!' ? stopName(stop) : labels[index]}`) : 'A stop';
@@ -159,7 +161,9 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
                 {problem}
               </p>
             )}
-            {plan && <PlanSummary plan={plan} settings={draft.settings} unit={unit} nameOf={nameOf} />}
+            {plan && (
+              <PlanSummary plan={plan} settings={draft.settings} unit={unit} nameOf={nameOf} priorities={priorities} />
+            )}
             <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />
           </div>
           <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
@@ -174,6 +178,15 @@ export function DeliveryWorkspace({ children, router = browserDeliveryRouter }: 
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <UnitPicker value={unit} onChange={(next) => update(() => ({ unit: next }))} />
+            {draft.stops.some(hasOptions) && (
+              <button
+                type="button"
+                className="min-h-11 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                onClick={() => setDraft(draft.clearOptions())}
+              >
+                Clear options on all stops
+              </button>
+            )}
             {allPoints(draft).length > 0 && (
               <button
                 type="button"

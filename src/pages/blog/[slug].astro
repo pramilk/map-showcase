@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { groupArticles } from '../../content/blogGroups';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Prose from '../../shared/components/Prose.astro';
 
@@ -14,9 +15,7 @@ interface Props {
 const { article } = Astro.props;
 const { title, description, published } = article.data;
 const { Content } = await render(article);
-const others = (await getCollection('blog'))
-  .filter((other) => other.id !== article.id)
-  .sort((a, b) => a.data.title.localeCompare(b.data.title));
+const others = groupArticles((await getCollection('blog')).filter((other) => other.id !== article.id));
 const structuredData = [
   {
     '@context': 'https://schema.org',
@@ -43,15 +42,20 @@ const structuredData = [
     </article>
     <nav aria-label="Other articles">
       <h2>Other articles</h2>
-      <ul>
-        {
-          others.map(({ id, data }) => (
-            <li>
-              <a href={`/blog/${id}/`}>{data.title}</a>
-            </li>
-          ))
-        }
-      </ul>
+      {
+        others.map((group) => (
+          <>
+            <h3>{group.title}</h3>
+            <ul>
+              {group.articles.map(({ id, data }) => (
+                <li>
+                  <a href={`/blog/${id}/`}>{data.title}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))
+      }
     </nav>
   </Prose>
   <script>

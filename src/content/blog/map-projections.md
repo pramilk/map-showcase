@@ -3,6 +3,7 @@
 title: Map projections, and what each one distorts
 description: Mercator, Web Mercator, equirectangular, Robinson, Mollweide, Equal Earth and Winkel tripel compared, with pictures of each.
 published: 2026-11-30
+group: maps
 ---
 
 A globe cannot be flattened without stretching or tearing. A projection is the rule for doing it, and every rule gives something up: shape, area, distance or direction.

@@ -30,9 +30,9 @@ export function PointList({ route, legs, unit, onRemove }: Props) {
           // Points have no identity beyond their position in the list.
           // biome-ignore lint/suspicious/noArrayIndexKey: rows hold no state
           <li key={index} className="group relative flex items-end gap-3 text-sm">
-            {leg && <span aria-hidden="true" className="absolute top-0 bottom-8 left-3 w-0.5 bg-route/40" />}
+            {leg && <span aria-hidden="true" className="absolute top-0 bottom-8 left-3 w-0.5 bg-route-line/50" />}
             {index < route.points.length - 1 && (
-              <span aria-hidden="true" className="absolute bottom-0 left-3 h-3 w-0.5 bg-route/40" />
+              <span aria-hidden="true" className="absolute bottom-0 left-3 h-3 w-0.5 bg-route-line/50" />
             )}
             <span className="mb-2.5">
               <StopMarker label={index + 1} />

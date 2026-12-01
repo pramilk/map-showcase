@@ -3,6 +3,7 @@
 title: How the delivery route optimizer works
 description: Ordering stops with priorities and time windows in the browser, with road travel times, a cost for each order and simulated annealing, shown step by step.
 published: 2026-11-30
+group: tools
 ---
 
 A driver has a list of deliveries. In what order should they be driven? The [delivery route optimizer](/delivery-route-optimizer/) answers that in your browser, with rules such as “this one is urgent” or “be there before 10”. This article explains how.

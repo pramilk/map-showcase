@@ -16,8 +16,8 @@ describe('DeliveryDraft', () => {
   it('keeps "after" pointing at the same stop when one is removed', () => {
     const draft = [1, 2, 3, 4]
       .reduce((current, lat) => current.add(at(lat)), new DeliveryDraft())
-      .updateStop(2, { after: 1 })
-      .updateStop(0, { after: 2 });
+      .updateStops([2], { after: 1 })
+      .updateStops([0], { after: 2 });
     expect(draft.removeStop(0).stops.map((stop) => stop.after)).toEqual([undefined, 0]);
     expect(draft.removeStop(1).stops.map((stop) => stop.after)).toEqual([1, undefined]);
   });
@@ -27,6 +27,27 @@ describe('DeliveryDraft', () => {
     for (let i = 0; i <= DeliveryDraft.MAX_STOPS; i++) draft = draft.add(at(1));
     expect(draft.stops).toHaveLength(DeliveryDraft.MAX_STOPS);
     expect(draft.isFull).toBe(true);
+  });
+
+  it('clears the options of one stop or all, keeping places and names', () => {
+    const draft = new DeliveryDraft(at(0), [
+      { point: at(1), name: 'A', priority: true, to: 600 },
+      { point: at(2), place: 'last' },
+    ]);
+    expect(draft.clearOptions([0]).stops).toEqual([
+      { point: at(1), name: 'A' },
+      { point: at(2), place: 'last' },
+    ]);
+    expect(draft.clearOptions().stops).toEqual([{ point: at(1), name: 'A' }, { point: at(2) }]);
+  });
+
+  it('gives several stops the same option at once', () => {
+    const draft = new DeliveryDraft(at(0), [{ point: at(1) }, { point: at(2) }, { point: at(3) }]);
+    expect(draft.updateStops([0, 2], { priority: true }).stops.map((stop) => stop.priority)).toEqual([
+      true,
+      undefined,
+      true,
+    ]);
   });
 
   it('changes the start and the settings', () => {

@@ -1,28 +1,49 @@
 ---
 import { getCollection } from 'astro:content';
+import { groupArticles } from '../../content/blogGroups';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Prose from '../../shared/components/Prose.astro';
 
-const articles = (await getCollection('blog')).sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf());
+const groups = groupArticles(await getCollection('blog'));
 ---
 
 <BaseLayout
   theme="tool"
   title="Blog: how web maps and routing work | MapShowcase"
-  description="Plain explanations of the techniques behind the demos: travel time areas, PMTiles, routing and open map data."
+  description="Plain explanations of the techniques behind the demos: delivery planning, routing, PMTiles, map projections and elevation data."
 >
-  <Prose>
-    <h1>Blog</h1>
-    <p>How the demos on this site work.</p>
+  <div class="mx-auto max-w-5xl px-5 py-12">
+    <h1 class="font-display text-4xl font-bold tracking-tight">Blog</h1>
+    <p class="mt-3 text-lg text-muted">How the demos on this site work.</p>
+    <nav aria-label="Topics" class="mt-6 flex flex-wrap gap-2">
+      {
+        groups.map((group) => (
+          <a class="inline-flex min-h-11 items-center rounded-lg bg-tint px-4 text-sm font-semibold" href={`#${group.id}`}>
+            {group.title}
+          </a>
+        ))
+      }
+    </nav>
     {
-      articles.map(({ id, data }) => (
-        <article>
-          <h2>
-            <a href={`/blog/${id}/`}>{data.title}</a>
-          </h2>
-          <p>{data.description}</p>
-        </article>
+      groups.map((group) => (
+        <section id={group.id} aria-labelledby={`${group.id}-title`} class="mt-10 grid gap-x-10 gap-y-3 border-t border-line pt-8 md:grid-cols-[14rem_1fr]">
+          <div>
+            <h2 id={`${group.id}-title`} class="font-display text-xl font-bold tracking-tight">
+              {group.title}
+            </h2>
+            <p class="mt-2 text-sm text-muted">{group.intro}</p>
+          </div>
+          <ul class="divide-y divide-line">
+            {group.articles.map(({ id, data }) => (
+              <li>
+                <a class="group block py-4 first:pt-0" href={`/blog/${id}/`}>
+                  <h3 class="font-semibold text-accent underline-offset-4 group-hover:underline">{data.title}</h3>
+                  <p class="mt-1 text-sm leading-relaxed text-muted">{data.description}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))
     }
-  </Prose>
+  </div>
 </BaseLayout>

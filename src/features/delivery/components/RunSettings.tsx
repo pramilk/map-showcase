@@ -1,5 +1,6 @@
 import { formatClock, fromTimeInput, toTimeInput } from '../domain/clockTime';
 import type { DeliverySettings } from '../domain/DeliverySettings';
+import { ClearableField } from './ClearableField';
 import { CHECK_LABEL, CHECKBOX, FIELD, FIELD_LABEL } from './fieldStyles';
 
 interface Props {
@@ -34,15 +35,19 @@ export function RunSettings({ settings, onChange }: Props) {
             }}
           />
         </label>
-        <label className={FIELD_LABEL}>
-          Finish by
+        <ClearableField
+          label="Finish by"
+          clearLabel="Remove the finish time"
+          filled={shiftEndsAt !== undefined}
+          onClear={() => onChange({ shiftEndsAt: undefined })}
+        >
           <input
             type="time"
             className={FIELD}
             value={toTimeInput(shiftEndsAt)}
             onChange={(event) => onChange({ shiftEndsAt: fromTimeInput(event.target.value) })}
           />
-        </label>
+        </ClearableField>
         <label className={FIELD_LABEL}>
           Minutes at each stop
           <input

@@ -16,6 +16,7 @@ describe('number pins', () => {
     const canvas = fakeCanvas();
     expect(drawBadge(7)).toBe(canvas.pixels);
     expect(canvas.fillText).toHaveBeenCalledWith('7', 34, 33.5);
+    expect(badgeLabel(badgeId('3*'))).toBe('3*');
 
     canvas.getContext.mockReturnValue(null);
     expect(drawBadge(7)).toBeNull();

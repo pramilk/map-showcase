@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { BLOG_GROUP_IDS } from './content/blogGroups';
 
 /** Add a blog article by adding a Markdown file to src/content/blog/. */
 const blog = defineCollection({
@@ -9,6 +10,7 @@ const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     published: z.coerce.date(),
+    group: z.enum(BLOG_GROUP_IDS),
   }),
 });
 

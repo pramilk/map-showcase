@@ -3,6 +3,7 @@
 title: How the distance and bearing tool works
 description: The maths, the routing algorithm, the road data and its binary encoding, and what is kept in the page address.
 published: 2026-11-30
+group: tools
 ---
 
 The [distance and bearing calculator](/distance-bearing-calculator/) measures between points in two ways: straight over the globe, or along roads and paths.

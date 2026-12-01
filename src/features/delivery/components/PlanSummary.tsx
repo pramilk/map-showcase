@@ -10,12 +10,16 @@ interface Props {
   settings: DeliverySettings;
   unit: DistanceUnit;
   nameOf: (stop: number) => string;
+  /** The stops flagged as priority. */
+  priorities: ReadonlySet<number>;
 }
 
 /** The answer at a glance: when the run ends, what it takes, and anything that needs attention. */
-export function PlanSummary({ plan, settings, unit, nameOf }: Props) {
+export function PlanSummary({ plan, settings, unit, nameOf, priorities }: Props) {
   const { totals, visits, rulesCost } = plan;
   const problems = describeProblems(plan, settings, nameOf);
+  const flagged = visits.filter((visit) => priorities.has(visit.stop));
+  const lastPriority = Math.max(...flagged.map((visit) => visit.arrive));
   const added = rulesCost && Math.round(rulesCost.driveSeconds / 60);
   return (
     <section aria-label="Plan" className="flex flex-col gap-2 rounded-xl bg-tint p-4">
@@ -32,6 +36,12 @@ export function PlanSummary({ plan, settings, unit, nameOf }: Props) {
         {formatDuration(totals.finish - settings.departAt * 60)} in all · {formatDuration(totals.driveSeconds)} driving
         · {formatDistance(totals.metres, unit)}
       </p>
+      {flagged.length > 0 && (
+        <p className="text-sm font-semibold text-priority tabular-nums">
+          ⚑ {flagged.length === 1 ? 'Priority stop' : `All ${flagged.length} priority stops`} reached by{' '}
+          {formatClock(lastPriority / 60)}
+        </p>
+      )}
       {added !== null && (
         <p className="text-sm tabular-nums">
           {added > 0 ? `Your rules add ${added} min of driving.` : 'Your rules add no driving.'}

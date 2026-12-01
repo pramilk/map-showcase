@@ -15,6 +15,8 @@
   --accent: #14513f;
   --on-accent: #ffffff;
   --route: #c2490f;
+  --route-line: #1a73e8;
+  --priority: #8e24aa;
   --tint: #eef3f0;
   color-scheme: light;
 }
@@ -33,6 +35,8 @@
     --accent: #5cc2a0;
     --on-accent: #0d1a15;
     --route: #f29a5c;
+    --route-line: #6ea8ff;
+    --priority: #d58ae8;
     --tint: #212c27;
     color-scheme: dark;
   }
@@ -48,6 +52,8 @@
   --accent: #5cc2a0;
   --on-accent: #0d1a15;
   --route: #f29a5c;
+  --route-line: #6ea8ff;
+  --priority: #d58ae8;
   --tint: #212c27;
   color-scheme: dark;
 }
@@ -61,6 +67,8 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-route: var(--route);
+  --color-route-line: var(--route-line);
+  --color-priority: var(--priority);
   --color-tint: var(--tint);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;

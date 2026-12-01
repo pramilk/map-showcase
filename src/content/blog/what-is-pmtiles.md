@@ -3,6 +3,7 @@
 title: What PMTiles is, and why this project uses it
 description: The PMTiles file format explained, including its header, directories and Hilbert curve tile order, and how a browser reads one with no tile server.
 published: 2026-11-30
+group: maps
 ---
 
 Web maps are cut into tiles: small squares of data, four times as many at each zoom level. A browser asks for just the tiles it needs.

@@ -1,5 +1,6 @@
 import { fromTimeInput, toTimeInput } from '../domain/clockTime';
-import type { Stop } from '../domain/Stop';
+import { hasOptions, type Stop } from '../domain/Stop';
+import { ClearableField } from './ClearableField';
 import { CHECK_LABEL, CHECKBOX, FIELD, FIELD_LABEL } from './fieldStyles';
 
 export interface OtherStop {
@@ -14,10 +15,13 @@ interface Props {
   others: readonly OtherStop[];
   defaultServiceMinutes: number;
   onChange: (change: Partial<Stop>) => void;
+  /** Takes every option off, keeping the place and its name. */
+  onClear: () => void;
+  onDone: () => void;
 }
 
-/** The rules of one stop. */
-export function StopRules({ stop, number, others, defaultServiceMinutes, onChange }: Props) {
+/** The options of one stop. */
+export function StopRules({ stop, number, others, defaultServiceMinutes, onChange, onClear, onDone }: Props) {
   const place = typeof stop.place === 'number' ? 'fixed' : (stop.place ?? 'any');
   const fixedAt = typeof stop.place === 'number' ? stop.place : number;
   return (
@@ -73,26 +77,38 @@ export function StopRules({ stop, number, others, defaultServiceMinutes, onChang
           ))}
         </select>
       </label>
-      <label className={FIELD_LABEL}>
-        Arrive from
+      <ClearableField
+        label="Arrive from"
+        clearLabel="Remove the earliest arrival"
+        filled={stop.from !== undefined}
+        onClear={() => onChange({ from: undefined })}
+      >
         <input
           type="time"
           className={FIELD}
           value={toTimeInput(stop.from)}
           onChange={(event) => onChange({ from: fromTimeInput(event.target.value) })}
         />
-      </label>
-      <label className={FIELD_LABEL}>
-        Arrive by
+      </ClearableField>
+      <ClearableField
+        label="Arrive by"
+        clearLabel="Remove the deadline"
+        filled={stop.to !== undefined}
+        onClear={() => onChange({ to: undefined })}
+      >
         <input
           type="time"
           className={FIELD}
           value={toTimeInput(stop.to)}
           onChange={(event) => onChange({ to: fromTimeInput(event.target.value) })}
         />
-      </label>
-      <label className={FIELD_LABEL}>
-        Minutes here
+      </ClearableField>
+      <ClearableField
+        label="Minutes here"
+        clearLabel="Use the usual minutes"
+        filled={stop.serviceMinutes !== undefined}
+        onClear={() => onChange({ serviceMinutes: undefined })}
+      >
         <input
           type="number"
           min={0}
@@ -105,7 +121,24 @@ export function StopRules({ stop, number, others, defaultServiceMinutes, onChang
             onChange({ serviceMinutes: value === undefined ? undefined : Math.min(480, Math.max(0, value)) });
           }}
         />
-      </label>
+      </ClearableField>
+      <div className="col-span-2 flex items-center justify-between gap-2 border-t border-line pt-2">
+        <button
+          type="button"
+          className="min-h-10 text-sm font-semibold text-accent underline underline-offset-4 disabled:text-muted disabled:no-underline disabled:opacity-60"
+          disabled={!hasOptions(stop)}
+          onClick={onClear}
+        >
+          Clear this stop’s options
+        </button>
+        <button
+          type="button"
+          className="min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent"
+          onClick={onDone}
+        >
+          Done
+        </button>
+      </div>
     </div>
   );
 }

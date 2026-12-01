@@ -20,3 +20,7 @@ export interface Stop extends StopRules {
   point: LatLon;
   name?: string | undefined;
 }
+
+/** Whether anything has been asked of this stop beyond visiting it. */
+export const hasOptions = ({ priority, place, after, from, to, serviceMinutes }: StopRules): boolean =>
+  [priority, place, after, from, to, serviceMinutes].some((option) => option !== undefined && option !== false);

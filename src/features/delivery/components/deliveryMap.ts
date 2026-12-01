@@ -1,6 +1,7 @@
 // What the planner draws on the map and says when the route is pointed at.
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
+import { PRIORITY_MARK } from '../../../shared/map/numberBadge';
 import type { PopupContent } from '../../../shared/map/PopupContent';
 import { routeOverlay } from '../../../shared/map/routeOverlay';
 import { nearestOnPath } from '../../../shared/path/alongPath';
@@ -13,7 +14,10 @@ import { stopLabels, stopName } from '../domain/stopText';
 
 export function deliveryOverlay(draft: DeliveryDraft, plan: DeliveryPlan | null): MapOverlay {
   const labels = stopLabels(draft.stops, plan);
-  const pins = draft.stops.map(({ point }, index) => ({ point, label: labels[index] ?? index + 1 }));
+  const pins = draft.stops.map(({ point, priority }, index) => ({
+    point,
+    label: `${labels[index] ?? index + 1}${priority ? PRIORITY_MARK : ''}`,
+  }));
   return routeOverlay(
     plan?.legs.map((leg) => leg.line) ?? [],
     draft.start ? [{ point: draft.start, label: 'S' }, ...pins] : pins,

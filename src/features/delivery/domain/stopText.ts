@@ -23,10 +23,9 @@ export function stopTags(
   visit: Visit | undefined,
   leftOut: boolean,
   titleOf: (index: number) => string,
-): { text: string; warning?: boolean }[] {
+): { text: string; warning?: boolean; priority?: boolean }[] {
   const { priority, place, after, from, to, serviceMinutes } = stop;
   const rules = [
-    priority && 'Priority',
     place === 'first' && 'Among the first',
     place === 'last' && 'Among the last',
     typeof place === 'number' && `Always number ${place}`,
@@ -40,5 +39,6 @@ export function stopTags(
     visit && visit.waitSeconds >= 60 && { text: `Waits ${formatDuration(visit.waitSeconds)}` },
     visit && visit.lateSeconds > 0 && { text: `Late by ${formatDuration(visit.lateSeconds)}`, warning: true },
   ].flatMap((tag) => (tag ? [tag] : []));
-  return [...found, ...rules];
+  // Priority comes first, so it is seen at a glance.
+  return [...(priority ? [{ text: 'Priority', priority: true }] : []), ...found, ...rules];
 }

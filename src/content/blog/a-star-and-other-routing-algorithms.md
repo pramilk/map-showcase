@@ -3,6 +3,7 @@
 title: A* and the other routing algorithms
 description: How A*, greedy search, bidirectional search, landmarks and contraction hierarchies make route finding faster than Dijkstra, with animations to compare them.
 published: 2026-11-30
+group: routing
 ---
 
 [Dijkstra’s algorithm](/blog/dijkstras-algorithm/) explores in every direction equally. When there is one destination, most of that work is wasted. The methods below cut it down.

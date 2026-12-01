@@ -8,7 +8,9 @@ export const DELIVERY_PAGE: ToolPageText = {
   intro: 'Click where the driver starts, then each delivery. The planner finds the order to drive them.',
   steps: [
     'Click the map to set the start, then click each delivery. You can also type or paste coordinates, one place per line, with an optional name.',
-    'Open a stop to give it rules: priority, a position, another stop it must follow, an arrival window or the minutes spent there.',
+    'Press the flag on a stop to make it a priority. Press it again to take that back.',
+    'Open a stop for more options: a position, another stop it must follow, an arrival window or the minutes spent there. Each can be cleared, one at a time or all at once.',
+    'To give several stops the same options, press “Select several”, tick them and apply once.',
     'Set when the driver leaves, the usual minutes at a stop and whether to return, under Shift.',
     'Press “Find the best order”. The list and the pins are renumbered in visiting order, with arrival times.',
     'Change anything, or drag a pin, and the plan updates. Point at the route to see a leg.',

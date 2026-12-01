@@ -1,7 +1,6 @@
 import type { LatLon } from '../../../shared/geo/LatLon';
+import { TERRAIN_TILE_SIZE, terrariumHeight } from '../../../shared/terrain/terrarium';
 import type { ElevationSource } from './ElevationSource';
-
-export const TERRAIN_TILE_SIZE = 256;
 
 /** RGBA pixels of one terrain tile. */
 export type TerrainTileLoader = (z: number, x: number, y: number) => Promise<Uint8ClampedArray>;
@@ -19,12 +18,6 @@ export function zoomFor(lengthMetres: number, latitude: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 }
 
-/** Terrarium encoding: metres = R * 256 + G + B / 256 - 32768. */
-function heightAt(pixels: Uint8ClampedArray, column: number, row: number): number {
-  const i = (row * TERRAIN_TILE_SIZE + column) * 4;
-  return (pixels[i] ?? 0) * 256 + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0) / 256 - 32768;
-}
-
 /** Blends the four pixels around a position given in pixels within the tile. */
 function bilinear(pixels: Uint8ClampedArray, x: number, y: number): number {
   const clamp = (value: number) => Math.min(TERRAIN_TILE_SIZE - 1, Math.max(0, value));
@@ -33,7 +26,8 @@ function bilinear(pixels: Uint8ClampedArray, x: number, y: number): number {
   const across = x - 0.5 - left;
   const down = y - 0.5 - top;
   const row = (r: number) =>
-    heightAt(pixels, clamp(left), clamp(r)) * (1 - across) + heightAt(pixels, clamp(left + 1), clamp(r)) * across;
+    terrariumHeight(pixels, clamp(left), clamp(r)) * (1 - across) +
+    terrariumHeight(pixels, clamp(left + 1), clamp(r)) * across;
   return row(top) * (1 - down) + row(top + 1) * down;
 }
 

@@ -3,6 +3,7 @@
 title: How travel time areas can be calculated in the browser
 description: An isochrone shows how far you can get in a set time. This is how a browser can draw one over a road network of the whole US without a routing server.
 published: 2026-11-30
+group: routing
 ---
 
 An isochrone is the area you can reach from a point within a set time, such as everywhere within 15 minutes on foot. The usual way to draw one is to ask a routing server. The engine described here does the work in your browser instead.

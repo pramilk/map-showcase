@@ -3,6 +3,7 @@
 title: Dijkstra’s algorithm, and how it routes on real roads
 description: How the classic shortest path algorithm works, with an animation, and what it takes to use it on a road network with turn penalties, one-way streets and a hundred million nodes.
 published: 2026-11-30
+group: routing
 ---
 
 Dijkstra’s algorithm finds the cheapest way from one point in a network to others. Edsger Dijkstra published it in 1959, and it is still the base of many route finders.

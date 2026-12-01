@@ -32,9 +32,17 @@ export class DeliveryDraft {
     return new DeliveryDraft(start, this.stops, this.settings);
   }
 
-  /** Replaces what is given; `undefined` clears a rule. */
-  updateStop(index: number, change: Partial<Stop>): DeliveryDraft {
-    const stops = this.stops.map((stop, i) => (i === index ? { ...stop, ...change } : stop));
+  /** Gives each of these stops what is given; `undefined` clears an option. */
+  updateStops(indices: readonly number[], change: Partial<Stop>): DeliveryDraft {
+    const stops = this.stops.map((stop, i) => (indices.includes(i) ? { ...stop, ...change } : stop));
+    return new DeliveryDraft(this.start, stops, this.settings);
+  }
+
+  /** Takes every option off these stops, or off all of them; places and names stay. */
+  clearOptions(indices?: readonly number[]): DeliveryDraft {
+    const stops = this.stops.map((stop, i) =>
+      !indices || indices.includes(i) ? { point: stop.point, ...(stop.name && { name: stop.name }) } : stop,
+    );
     return new DeliveryDraft(this.start, stops, this.settings);
   }
 

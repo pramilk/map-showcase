@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TERRAIN_TILE_SIZE, TerrariumElevationSource, zoomFor } from './TerrariumElevationSource';
+import { TERRAIN_TILE_SIZE } from '../../../shared/terrain/terrarium';
+import { TerrariumElevationSource, zoomFor } from './TerrariumElevationSource';
 
 /** A tile of one height everywhere. */
 const flat = (metres: number) => {

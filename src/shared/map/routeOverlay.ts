@@ -13,8 +13,8 @@ export interface MapPin {
 export const ROUTE_HOVER_LAYER_ID = 'path-hover';
 /** The layer whose features are dragged to move a pin; each carries its `index` among the pins. */
 export const ROUTE_HANDLE_LAYER_ID = 'path-handle';
-/** The survey orange of the --route token; map paint cannot read CSS variables. */
-const COLOR = '#c2490f';
+/** The usual blue of a route, as the --route-line token; map paint cannot read CSS variables. */
+const COLOR = '#1a73e8';
 
 /** Keeps each step the short way round, so a line over the antimeridian is not drawn across the world. */
 function unwrapped(points: readonly LatLon[]): [number, number][] {

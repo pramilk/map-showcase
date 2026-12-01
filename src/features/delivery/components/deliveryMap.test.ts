@@ -21,6 +21,8 @@ describe('delivery map', () => {
     expect(badges(null)).toEqual(['badge-S', 'badge-1']);
     expect(badges(plan)).toEqual(['line', 'line', 'badge-S', 'badge-1']);
     expect(deliveryOverlay(draft.withStart(null), null).data.features).toHaveLength(1);
+    const flagged = deliveryOverlay(draft.updateStops([0], { priority: true }), null).data.features;
+    expect(flagged.at(-1)?.properties?.['badge']).toBe('badge-1*');
   });
 
   it('describes the leg pointed at', () => {
