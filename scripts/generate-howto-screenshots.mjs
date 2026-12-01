@@ -13,7 +13,7 @@ const SIZE = { width: 1100, height: 700 };
 
 mkdirSync(FOLDER, { recursive: true });
 const browser = await chromium.launch();
-for (const { name, path, act } of SHOTS.filter((shot) => !only || shot.name === only)) {
+for (const { name, path, act } of SHOTS.filter((shot) => !shot.cardOnly && (!only || shot.name === only))) {
   const page = await browser.newPage({ viewport: SIZE, colorScheme: 'light' });
   await page.goto(`${site}${path}`, { waitUntil: 'networkidle' });
   await act?.(page);

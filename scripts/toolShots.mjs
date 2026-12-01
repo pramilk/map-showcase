@@ -36,10 +36,22 @@ export const SHOTS = [
   { name: 'antipode', path: '/antipode-map/#from=40.42,-3.70' },
   { name: 'day-night', path: '/day-night-map/#from=51.50000,-0.12000&d=2026-06-21&m=1230' },
   { name: 'eclipse', path: '/eclipse-map/#e=2026-08-12&map=2.20/55/-15' },
+  // Only for the home page card: the same eclipse where the band crosses land that is easy to recognise.
+  { name: 'eclipse-spain', path: '/eclipse-map/#e=2026-08-12&map=5.00/42.5/-3', cardOnly: true },
   { name: 'projections', path: '/map-projection-explorer/#vs=mercator&tissot=1' },
   { name: 'country-size', path: '/country-size-comparison/#c=180;304:2,5&map=2.20/25/0' },
   { name: 'choropleth', path: '/choropleth-map-maker/#ex=1' },
   { name: 'disputed', path: '/disputed-borders-map/#area=crimea&view=RU' },
-  { name: 'photos', path: '/photo-location-map/', act: async (page) => button(page, 'Show an example trip').click() },
+  // Only for the home page card, which sets this view beside the one above.
+  { name: 'disputed-ua', path: '/disputed-borders-map/#area=crimea&view=UA', cardOnly: true },
+  {
+    name: 'photos',
+    path: '/photo-location-map/',
+    act: async (page) => {
+      await button(page, 'Show an example trip').click();
+      // Joined in the order taken, the places read as a trip.
+      await page.getByLabel('Join them in the order taken').check();
+    },
+  },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];

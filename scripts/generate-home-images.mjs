@@ -36,13 +36,19 @@ const CARDS = {
     crop: { left: 400, top: 150, width: 800, height: 500 },
   },
   'choropleth-map-maker': { shot: 'choropleth', crop: { left: 560, top: 135, width: 640, height: 400 } },
-  'photo-location-map': { shot: 'photos', crop: { left: 380, top: 170, width: 800, height: 500 } },
+  'photo-location-map': { shot: 'photos', crop: { left: 440, top: 215, width: 830, height: 519 } },
   'map-projection-explorer': { shot: 'projections', crop: { left: 520, top: 105, width: 640, height: 400 } },
   'country-size-comparison': { shot: 'country-size', crop: { left: 700, top: 440, width: 480, height: 300 } },
-  'disputed-borders-map': { shot: 'disputed', crop: { left: 420, top: 100, width: 780, height: 487 } },
+  // The same place as two countries draw it: that is what the tool is about.
+  'disputed-borders-map': {
+    shot: 'disputed',
+    pair: 'disputed-ua',
+    labels: ["Russia's view", "Ukraine's view"],
+    crop: { left: 634, top: 125, width: 384, height: 480 },
+  },
   'antipode-map': { shot: 'antipode', crop: { left: 430, top: 72, width: 460, height: 288 } },
   'day-night-map': { shot: 'day-night' },
-  'eclipse-map': { shot: 'eclipse' },
+  'eclipse-map': { shot: 'eclipse-spain', crop: { left: 350, top: 70, width: 870, height: 544 } },
 };
 const DEFAULT_CROP = { left: 400, top: 70, width: 800, height: 500 };
 
@@ -52,7 +58,7 @@ mkdirSync('public/home', { recursive: true });
 
 if (!cropOnly) {
   const browser = await chromium.launch();
-  const wanted = new Set(Object.values(CARDS).map(({ shot }) => shot));
+  const wanted = new Set(Object.values(CARDS).flatMap(({ shot, pair }) => (pair ? [shot, pair] : [shot])));
   /** What a card does after its tool page is ready, so that the picture is framed with room to spare. */
   const extra = Object.fromEntries(Object.values(CARDS).flatMap(({ shot, after }) => (after ? [[shot, after]] : [])));
   for (const { name, path, act } of SHOTS.filter((shot) => wanted.has(shot.name))) {
@@ -71,14 +77,44 @@ if (!cropOnly) {
   await browser.close();
 }
 
-for (const [slug, { shot, crop = DEFAULT_CROP }] of Object.entries(CARDS)) {
+/** A label in a white pill, drawn over a picture. */
+const label = (text, width, height) =>
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect x="14" y="${height - 56}" rx="19" width="${width - 28}" height="38" fill="#ffffff" fill-opacity="0.92"/><text x="${width / 2}" y="${height - 31}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="19" font-weight="700" fill="#14201a">${text.replace(/&/g, '&amp;')}</text></svg>`,
+  );
+
+for (const [slug, { shot, pair, labels, crop = DEFAULT_CROP }] of Object.entries(CARDS)) {
   const raw = `${RAW}/${shot}.png`;
   if (!existsSync(raw)) continue;
   const box = Object.fromEntries(Object.entries(crop).map(([key, value]) => [key, value * SCALE]));
+  if (pair) {
+    // Two halves side by side, each named.
+    const half = { width: (CARD.width - 4) / 2, height: CARD.height };
+    const halves = await Promise.all(
+      [raw, `${RAW}/${pair}.png`].map(async (file, i) => ({
+        input: await sharp(await sharp(file).extract(box).resize(half).png().toBuffer())
+          .composite([{ input: label(labels[i], half.width, half.height) }])
+          .png()
+          .toBuffer(),
+        left: i * (half.width + 4),
+        top: 0,
+      })),
+    );
+    await sharp({ create: { ...CARD, channels: 3, background: '#ffffff' } })
+      .composite(halves)
+      .webp({ quality: 74 })
+      .toFile(`public/cards/${slug}.webp`);
+    console.log('card', slug);
+    continue;
+  }
   await sharp(raw).extract(box).resize(CARD).webp({ quality: 74 }).toFile(`public/cards/${slug}.webp`);
   console.log('card', slug);
 }
 
 // The top of the page shows the whole tool, panel and map.
-await sharp(`${RAW}/delivery-plan.png`).resize({ width: 1200 }).webp({ quality: 76 }).toFile('public/home/hero.webp');
+await sharp(`${RAW}/delivery-plan.png`)
+  .extract({ left: 0, top: 56 * SCALE, width: 1040 * SCALE, height: 650 * SCALE })
+  .resize({ width: 1200 })
+  .webp({ quality: 76 })
+  .toFile('public/home/hero.webp');
 console.log('hero');
