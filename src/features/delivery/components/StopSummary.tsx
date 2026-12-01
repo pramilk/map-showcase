@@ -24,7 +24,7 @@ interface Props {
 export function StopSummary({ name, tags, time, trailing }: Props) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="line-clamp-2 leading-snug font-medium break-words" title={name}>
+      <span className="line-clamp-3 leading-snug font-medium break-words" title={name}>
         {name}
       </span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted tabular-nums">

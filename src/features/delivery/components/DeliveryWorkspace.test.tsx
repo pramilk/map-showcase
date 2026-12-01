@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import type { DeliveryJob, DeliveryPlan } from '../domain/DeliveryPlan';
 import type { DeliveryRouter } from '../services/DeliveryClient';
-import { fakeDialog } from '../../../shared/components/testing/fakeDialog';
 import { DeliveryWorkspace } from './DeliveryWorkspace';
 
 vi.mock('../../../shared/map/MapCanvas', () => ({ MapCanvas: () => null }));
@@ -222,6 +222,37 @@ describe('DeliveryWorkspace', () => {
     await settle();
     expect(screen.getByRole('button', { name: 'Add Depot' })).toBeTruthy();
     expect(window.location.hash).toBe('');
+  });
+
+  it('saves one place from its row, and offers it when its name is typed', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery Lane');
+    fireEvent.click(screen.getByRole('button', { name: 'Save stop 1' }));
+    await settle();
+    expect(screen.getByRole('button', { name: 'Save stop 1' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove stop 1' }));
+    fireEvent.change(screen.getByLabelText('Type or paste places'), { target: { value: 'bak' } });
+    const offered = screen.getByRole('list', { name: 'From your saved places' });
+    fireEvent.click(within(offered).getByRole('button', { name: 'Bakery Lane' }));
+    await settle();
+    expect(window.location.hash).toContain('stops=47.61000,-122.31000');
+    expect((screen.getByLabelText('Type or paste places') as HTMLTextAreaElement).value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Save stop 1' }));
+    await settle();
+    expect(window.localStorage.getItem('saved-places')).toBeNull();
+  });
+
+  it('makes way for a dragged stop, and takes the order when it is let go', async () => {
+    render(<DeliveryWorkspace router={router()}>heading</DeliveryWorkspace>);
+    await type('47.6, -122.3\n47.61, -122.31, Bakery\n47.62, -122.32, Florist');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Move stop 1' }));
+    // Nothing has a size here, so any height is below every row.
+    fireEvent.pointerMove(window, { clientY: 500 });
+    expect(rows()[1]?.textContent).toContain('Florist');
+    expect(window.location.hash).not.toContain('own=1');
+    fireEvent.pointerUp(window);
+    await settle();
+    expect(window.location.hash).toContain('stops=47.62000,-122.32000;47.61000,-122.31000&own=1');
   });
 
   it('shows the start by its name, and still does after a reload', async () => {

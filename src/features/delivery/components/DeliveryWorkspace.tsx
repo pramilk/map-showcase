@@ -2,22 +2,22 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { ProgressStatus } from '../../../shared/components/ProgressStatus';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import type { Geocoder } from '../../../shared/geocode/Geocoder';
+import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { ROUTE_HANDLE_LAYER_ID, ROUTE_HOVER_LAYER_ID } from '../../../shared/map/routeOverlay';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
-import type { Geocoder } from '../../../shared/geocode/Geocoder';
-import { WorkerGeocoder } from '../../../shared/geocode/WorkerGeocoder';
+import { UnitPicker } from '../../../shared/path/UnitPicker';
 import { BrowserPlaceRepository } from '../../../shared/places/BrowserPlaceRepository';
 import type { PlaceRepository } from '../../../shared/places/PlaceRepository';
 import { useSavedPlaces } from '../../../shared/places/useSavedPlaces';
-import { UnitPicker } from '../../../shared/path/UnitPicker';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { DeliveryDraft } from '../domain/DeliveryDraft';
 import {
-  decodeDeliveryView,
   type DeliveryViewState,
+  decodeDeliveryView,
   EMPTY_VIEW,
   encodeDeliveryView,
 } from '../domain/deliveryViewState';
@@ -235,7 +235,7 @@ export function DeliveryWorkspace(props: Props) {
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} geocoder={geocoder}>
+            <PasteStops disabled={!ready || draft.isFull} onAdd={addPlaces} geocoder={geocoder} saved={saved.places}>
               <SavedPlaces
                 current={runPlaces}
                 saved={saved.places}
@@ -247,7 +247,16 @@ export function DeliveryWorkspace(props: Props) {
                 onAdd={addPlaces}
               />
             </PasteStops>
-            <StopList draft={draft} plan={plan} onChange={setDraft} onExample={showExample} />
+            {saved.problem && <p className="text-xs text-route">{saved.problem}</p>}
+            <StopList
+              draft={draft}
+              plan={plan}
+              onChange={setDraft}
+              onExample={showExample}
+              saved={saved.places}
+              onSave={saved.save}
+              onForget={saved.remove}
+            />
             {draft.isFull && <p className="text-sm">The limit is {DeliveryDraft.MAX_STOPS} stops.</p>}
           </div>
           <RunSettings settings={draft.settings} onChange={(change) => setDraft(draft.withSettings(change))} />

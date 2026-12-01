@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { RemoveButton } from '../../../shared/components/RemoveButton';
+import { SaveToggle } from '../../../shared/components/SaveToggle';
 import { StopMarker } from '../../../shared/components/StopMarker';
+import type { LatLon } from '../../../shared/geo/LatLon';
+import type { NewPlace, SavedPlace } from '../../../shared/places/SavedPlace';
+import { formatPoint } from '../../../shared/url/formatPoint';
+import { formatClock } from '../domain/clockTime';
 import type { DeliveryDraft } from '../domain/DeliveryDraft';
 import type { DeliveryPlan } from '../domain/DeliveryPlan';
-import { formatClock } from '../domain/clockTime';
 import type { Stop } from '../domain/Stop';
 import { stopLabels, stopName, stopTags } from '../domain/stopText';
 import { BulkEditor } from './BulkEditor';
 import { SelectableStopRow } from './SelectableStopRow';
 import { StopRow } from './StopRow';
 import { StopRules } from './StopRules';
-import { useReorder } from './useReorder';
+import { moved, useReorder } from './useReorder';
 
 interface Props {
   draft: DeliveryDraft;
@@ -18,10 +22,13 @@ interface Props {
   onChange: (draft: DeliveryDraft) => void;
   /** Offered while there is nothing yet. */
   onExample: () => void;
+  saved: readonly SavedPlace[];
+  onSave: (places: readonly NewPlace[]) => void;
+  onForget: (id: string) => void;
 }
 
 /** The start, then the stops: in visiting order once planned, otherwise as entered. */
-export function StopList({ draft, plan, onChange, onExample }: Props) {
+export function StopList({ draft, plan, onChange, onExample, saved, onSave, onForget }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   /** The ticked stops while several are being changed together; null otherwise. */
   const [selected, setSelected] = useState<ReadonlySet<number> | null>(null);
@@ -31,11 +38,13 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
     ? [...plan.visits.map((visit) => visit.stop), ...plan.leftOut.map(({ stop }) => stop)]
     : stops.map((_, index) => index);
   const { list, drag, handle } = useReorder(order.length, (from, to) => {
-    const next = [...order];
-    next.splice(to, 0, ...next.splice(from, 1));
     setOpen(null);
-    onChange(draft.arrange(next));
+    onChange(draft.arrange(moved(order, from, to)));
   });
+  const kept = new Set(saved.map((place) => place.id));
+  const isSaved = (point: LatLon) => kept.has(formatPoint(point));
+  const toggleSaved = (place: NewPlace) =>
+    isSaved(place.point) ? onForget(formatPoint(place.point)) : onSave([place]);
   if (!start && stops.length === 0) {
     return (
       <div className="flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm">
@@ -53,13 +62,23 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
   const labels = stopLabels(stops, plan);
   const numberOf = (index: number) => Number(labels[index]) || index + 1;
   const titled = (index: number) => `${labels[index]}. ${stopName(stops[index] as Stop)}`;
+  // A row is known by its place, so that it can slide to a new position; the same place twice is told apart.
+  const seen = new Map<string, number>();
+  const ids = stops.map(({ point }) => {
+    const at = formatPoint(point);
+    const nth = seen.get(at) ?? 0;
+    seen.set(at, nth + 1);
+    return `${at}#${nth}`;
+  });
+  // While a row is dragged the others have already made way for it.
+  const shown = drag ? moved(order, drag.from, drag.to) : order;
   const ticked = [...(selected ?? [])].filter((index) => index < stops.length);
 
   return (
     <div className="flex flex-col gap-1">
       {stops.length > 0 && !selected && (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted">Flag to serve early. Open for times. Drag the dots to reorder.</p>
+          <p className="text-xs text-muted">Point at a stop to save, flag or move it. Open for times.</p>
           {stops.length > 1 && (
             <button
               type="button"
@@ -96,7 +115,7 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
           onDone={() => setSelected(null)}
         />
       )}
-      <ol ref={list} aria-label="Stops" className="flex flex-col">
+      <ol ref={list} aria-label="Stops" className={`flex flex-col ${drag ? 'cursor-grabbing select-none' : ''}`}>
         {start ? (
           <li className="stop-row flex min-h-12 items-center gap-2.5 px-1 text-sm">
             <StopMarker label="S" />
@@ -107,12 +126,17 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
               </span>
             </span>
             <span className="font-semibold tabular-nums">{plan && formatClock(settings.departAt)}</span>
+            <SaveToggle
+              saved={isSaved(start)}
+              place="the start"
+              onToggle={() => toggleSaved({ point: start, name: draft.startName ?? stopName({ point: start }) })}
+            />
             <RemoveButton label="Remove the start" onClick={() => onChange(draft.withStart(null))} narrow />
           </li>
         ) : (
           <li className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">Click the map to set a new start.</li>
         )}
-        {order.map((index, position) => {
+        {shown.map((index, position) => {
           const stop = stops[index];
           if (!stop) return null;
           const visit = plan?.visits.find((candidate) => candidate.stop === index);
@@ -122,11 +146,10 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
             time: visit && formatClock(visit.arrive / 60),
             tags: stopTags(stop, visit, plan?.leftOut.some((left) => left.stop === index) ?? false, titled),
           };
-          // Stops have no identity beyond their position in the draft, which is the key.
           if (selected) {
             return (
               <SelectableStopRow
-                key={index}
+                key={ids[index]}
                 {...row}
                 selected={selected.has(index)}
                 onSelect={(on) => {
@@ -140,18 +163,15 @@ export function StopList({ draft, plan, onChange, onExample }: Props) {
           }
           return (
             <StopRow
-              key={index}
+              key={ids[index]}
+              id={ids[index] ?? ''}
               {...row}
               reorder={handle(position)}
-              drop={
-                drag && drag.to === position && drag.from !== position
-                  ? drag.from > position
-                    ? 'above'
-                    : 'below'
-                  : undefined
-              }
+              lifted={drag?.to === position}
               open={open === index}
               onToggle={() => setOpen(open === index ? null : index)}
+              saved={isSaved(stop.point)}
+              onSave={() => toggleSaved({ point: stop.point, name: stopName(stop), priority: stop.priority })}
               priority={stop.priority === true}
               onPriority={() => onChange(draft.updateStops([index], { priority: stop.priority ? undefined : true }))}
               removeLabel={`Remove stop ${labels[index]}`}
