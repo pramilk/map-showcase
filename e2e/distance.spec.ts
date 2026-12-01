@@ -59,13 +59,16 @@ test('drags a point to a new place', async ({ page, isMobile }) => {
   // The camera is centred between the points, in the part of the map right of the panel.
   const centre = { x: box.x + (box.width + 384) / 2, y: box.y + box.height / 2 };
   const halfLeg = (0.5 / 360) * 512 * 2 ** 7;
+  // The grab cursor shows the point is drawn and ready. Pressing sooner would pan the map instead.
   await expect(async () => {
+    await page.mouse.move(centre.x, centre.y - 200);
     await page.mouse.move(centre.x + halfLeg, centre.y);
-    await page.mouse.down();
-    await page.mouse.move(centre.x + halfLeg, centre.y - 120, { steps: 8 });
-    await page.mouse.up();
-    await expect(total).not.toHaveText('69.17 mi', { timeout: 1000 });
+    await expect(page.locator('.maplibregl-canvas')).toHaveCSS('cursor', 'grab', { timeout: 500 });
   }).toPass();
+  await page.mouse.down();
+  await page.mouse.move(centre.x + halfLeg, centre.y - 120, { steps: 8 });
+  await page.mouse.up();
+  await expect(total).not.toHaveText('69.17 mi');
   await expect(page.getByRole('list', { name: 'Points' }).getByRole('listitem')).toHaveCount(2);
 });
 

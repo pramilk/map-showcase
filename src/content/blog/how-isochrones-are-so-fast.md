@@ -33,7 +33,7 @@ Inside a tile, each property is a plain array of numbers: all the lengths togeth
 
 ## Search outwards until the time is used up
 
-The search is Dijkstra's algorithm. It always continues from the point that can be reached soonest, and it stops when that time passes your limit. The time for each road is its length divided by its speed, with adjustments:
+The search is [Dijkstra's algorithm](/blog/dijkstras-algorithm/). It always continues from the point that can be reached soonest, and it stops when that time passes your limit. The time for each road is its length divided by its speed, with adjustments:
 
 - hills slow walking and cycling,
 - signals, stop signs and turns add seconds for cars and bikes,

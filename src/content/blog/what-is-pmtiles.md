@@ -25,7 +25,7 @@ Tiles are numbered along a Hilbert curve, which keeps neighbors on the map close
 
 ## Not only pictures and map features
 
-A tile can hold any bytes. This project's routing graph is a PMTiles file in which each tile is a compact binary list of roads. The browser fetches the roads around a search as it goes. See [how travel time areas are calculated](/blog/how-isochrones-are-so-fast/).
+A tile can hold any bytes. This project's routing graph is a PMTiles file in which each tile is a compact binary list of roads. The browser fetches the roads around a [shortest path search](/blog/dijkstras-algorithm/) as it goes. See [how travel time areas are calculated](/blog/how-isochrones-are-so-fast/).
 
 ## How it is used here
 
