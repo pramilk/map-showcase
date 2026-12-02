@@ -225,6 +225,11 @@
   font-size: 12px;
 }
 
+.maplibregl-map .path-popup-lead:last-child,
+.maplibregl-map .path-popup-chips:last-child {
+  padding-bottom: 12px;
+}
+
 .maplibregl-map .path-popup-lead + .path-popup-note,
 .maplibregl-map .path-popup-chips + .path-popup-note {
   padding-top: 6px;
