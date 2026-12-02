@@ -97,7 +97,8 @@ export function RouteTimetableCard({ timetable, routes, route, onRoute, from, da
         </div>
 
         {routes.length > 1 && (
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Routes here">
+          <fieldset className="flex flex-wrap gap-1.5">
+            <legend className="sr-only">Routes here</legend>
             {routes.map((option) => (
               <button
                 key={option.index}
@@ -114,11 +115,12 @@ export function RouteTimetableCard({ timetable, routes, route, onRoute, from, da
                 {option.name}
               </button>
             ))}
-          </div>
+          </fieldset>
         )}
 
         {timetable && timetable.directions.length > 1 && (
-          <div className="flex flex-col gap-1" role="group" aria-label="Direction">
+          <fieldset className="flex flex-col gap-1">
+            <legend className="sr-only">Direction</legend>
             {timetable.directions.map((each, i) => (
               <button
                 key={each.headsign || String(i)}
@@ -142,7 +144,7 @@ export function RouteTimetableCard({ timetable, routes, route, onRoute, from, da
                 To {each.headsign || 'the end of the line'}
               </button>
             ))}
-          </div>
+          </fieldset>
         )}
 
         {shown && (
@@ -197,7 +199,9 @@ export function RouteTimetableCard({ timetable, routes, route, onRoute, from, da
           </div>
           <ol className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
             {shown.stops.map((stop, i) => (
-              <li key={`${stop.name}-${i}`} className="grid grid-cols-[1rem_1fr] gap-x-2.5">
+              // A stop can come twice on a loop, so its place in the list is what tells the rows apart.
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list is in a fixed order and never reordered
+              <li key={i} className="grid grid-cols-[1rem_1fr] gap-x-2.5">
                 <span className="flex flex-col items-center" aria-hidden="true">
                   <span
                     className="mt-1.5 size-2.5 shrink-0 rounded-full border-2 bg-panel"
