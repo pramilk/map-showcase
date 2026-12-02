@@ -22,9 +22,9 @@ const CARDS = {
   'delivery-route-optimizer': { shot: 'delivery-plan', crop: { left: 368, top: 78, width: 896, height: 560 } },
   'travel-time-areas': { shot: 'travel-time' },
   // The panel beside the map: the total and the time, with the route they are for.
-  'distance-bearing-calculator': { shot: 'distance', crop: { left: 8, top: 66, width: 880, height: 550 } },
+  'distance-bearing-calculator': { shot: 'distance', crop: { left: 8, top: 62, width: 1008, height: 630 } },
   // The panel beside the terrain map: the climb and the height along the path, with the path over the hills.
-  'elevation-profile': { shot: 'elevation', crop: { left: 8, top: 66, width: 880, height: 550 } },
+  'elevation-profile': { shot: 'elevation', crop: { left: 8, top: 62, width: 1008, height: 630 } },
   // Wide enough for the whole line and the whole area.
   'geojson-viewer': {
     shot: 'geojson',
@@ -47,14 +47,15 @@ const CARDS = {
     crop: { left: 634, top: 125, width: 384, height: 480 },
   },
   'antipode-map': { shot: 'antipode', crop: { left: 430, top: 72, width: 460, height: 288 } },
-  'day-night-map': { shot: 'day-night' },
+  // The panel beside the map: the time, the day's light and the shading over the world.
+  'day-night-map': { shot: 'day-night-card', crop: { left: 8, top: 62, width: 1008, height: 630 } },
   // The question card: the outline and the names to choose from.
   'guess-the-outline': { shot: 'outline', crop: { left: 400, top: 56, width: 860, height: 538 } },
   // The table, part way through.
   'map-jigsaw': { shot: 'jigsaw', crop: { left: 392, top: 66, width: 872, height: 545 } },
   // The restyled map.
   'map-style-designer': { shot: 'style-designer', crop: { left: 400, top: 70, width: 860, height: 538 } },
-  'eclipse-map': { shot: 'eclipse-spain', crop: { left: 350, top: 70, width: 870, height: 544 } },
+  'eclipse-map': { shot: 'eclipse-card', crop: { left: 380, top: 60, width: 840, height: 525 } },
 };
 const DEFAULT_CROP = { left: 400, top: 70, width: 800, height: 500 };
 
