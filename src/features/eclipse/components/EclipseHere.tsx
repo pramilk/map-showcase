@@ -55,7 +55,7 @@ function relative(ms: number, now: number): string {
  * A small picture of the eclipse itself: for the sun, a gold disc with the moon over it (all of it for a total eclipse,
  * the middle for an annular one, a bite for a partial one); for the moon, a pale disc with the Earth's shadow on it.
  */
-function Glyph({ type, kind }: Pick<PlaceEclipse, 'type' | 'kind'>) {
+export function Glyph({ type, kind }: Pick<PlaceEclipse, 'type' | 'kind'>) {
   const clip = useId();
   const solar = type === 'solar';
   return (
@@ -81,7 +81,8 @@ function Glyph({ type, kind }: Pick<PlaceEclipse, 'type' | 'kind'>) {
       <g clipPath={`url(#${clip})`}>
         {solar ? (
           kind === 'total' ? (
-            <circle cx="16" cy="16" r="10" fill="#1a2238" />
+            // All of the sun covered, with a hair of light round the moon, as the corona looks.
+            <circle cx="16" cy="16" r="9" fill="#1a2238" />
           ) : kind === 'annular' ? (
             <circle cx="16" cy="16" r="7" fill="#1a2238" />
           ) : (
@@ -99,7 +100,7 @@ function Glyph({ type, kind }: Pick<PlaceEclipse, 'type' | 'kind'>) {
   );
 }
 
-function Pill({ kind }: { kind: PlaceEclipse['kind'] }) {
+export function Pill({ kind }: { kind: PlaceEclipse['kind'] }) {
   return <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${PILL[kind]}`}>{KIND[kind]}</span>;
 }
 

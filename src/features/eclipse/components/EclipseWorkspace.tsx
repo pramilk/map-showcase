@@ -39,7 +39,7 @@ import { momentLabel } from '../domain/momentLabel';
 import { eclipseIdAt } from '../domain/placeEclipses';
 import { browserEclipseShapes, type ShapeMaker } from '../services/browserEclipseShapes';
 import type { ShapeJob } from '../services/eclipseMessages';
-import { EclipseHere } from './EclipseHere';
+import { EclipseHere, Glyph, Pill } from './EclipseHere';
 import { ECLIPSE_PIN_LAYER_ID, eclipseOverlay } from './eclipseOverlay';
 import { ShadowPlayer } from './ShadowPlayer';
 import { SunDisc } from './SunDisc';
@@ -54,8 +54,22 @@ const PLAY_PAUSE_MS = 90;
 /** The eclipses listed for a place: lately seen, and next. */
 const PAST_SHOWN = 3;
 const NEXT_SHOWN = 5;
-const BUTTON =
-  'min-h-11 cursor-pointer rounded-xl border border-line px-3 text-sm font-semibold hover:bg-tint disabled:cursor-default disabled:opacity-40';
+const DECADE_ARROW =
+  'flex size-11 cursor-pointer items-center justify-center rounded-xl text-2xl leading-none text-ink hover:bg-panel hover:shadow-sm disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:shadow-none';
+
+const dayAndMonth = (ms: number) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(ms);
+const weekday = (ms: number) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(ms);
+
+/** The eclipses grouped by the year of their greatest moment, in order. */
+function yearsOf<T extends { peak: number }>(eclipses: readonly T[]): [number, T[]][] {
+  const years = new Map<number, T[]>();
+  for (const eclipse of eclipses) {
+    const year = new Date(eclipse.peak).getUTCFullYear();
+    years.set(year, [...(years.get(year) ?? []), eclipse]);
+  }
+  return [...years];
+}
 
 const decadeOf = (year: number) => Math.floor(year / SPAN_YEARS) * SPAN_YEARS;
 
@@ -90,6 +104,12 @@ export function EclipseWorkspace({
     const [first, last] = [Math.max(FIRST_YEAR, decade), Math.min(LAST_YEAR, decade + SPAN_YEARS - 1)];
     return type === 'solar' ? listEclipses(first, last) : listLunarEclipses(first, last);
   }, [type, decade]);
+
+  /** The next eclipse to come, among those listed, which the list marks. */
+  const upcoming = useMemo(
+    () => (now === null ? undefined : listed.find((eclipse) => eclipse.peak > now)),
+    [listed, now],
+  );
 
   // The eclipse of the address, else the next to come.
   const chosen = useMemo(() => {
@@ -345,46 +365,78 @@ export function EclipseWorkspace({
               </section>
             )}
 
-            <section aria-label="Eclipses" className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
+            <section aria-label="Eclipses" className="flex flex-col gap-3">
+              {/* The decade, between its arrows, as one control. */}
+              <div className="flex items-center justify-between rounded-2xl bg-tint p-1">
                 <button
                   type="button"
-                  className={BUTTON}
+                  className={DECADE_ARROW}
+                  aria-label="Earlier decade"
                   disabled={decade <= FIRST_YEAR}
                   onClick={() => setBrowsed(decade - SPAN_YEARS)}
                 >
-                  Earlier
+                  ‹
                 </button>
-                <h2 className="text-sm font-semibold tabular-nums">
-                  {decade} to {Math.min(LAST_YEAR, decade + SPAN_YEARS - 1)}
+                <h2 className="flex flex-col items-center leading-tight">
+                  <span className="font-display text-base font-bold tabular-nums">
+                    {decade}–{Math.min(LAST_YEAR, decade + SPAN_YEARS - 1)}
+                  </span>
+                  <span className="text-[0.7rem] text-muted">
+                    {listed.length} eclipses of the {type === 'solar' ? 'sun' : 'moon'}
+                  </span>
                 </h2>
                 <button
                   type="button"
-                  className={BUTTON}
+                  className={DECADE_ARROW}
+                  aria-label="Later decade"
                   disabled={decade + SPAN_YEARS > LAST_YEAR}
                   onClick={() => setBrowsed(decade + SPAN_YEARS)}
                 >
-                  Later
+                  ›
                 </button>
               </div>
-              <ul>
-                {listed.map((eclipse) => (
-                  <li key={eclipse.id}>
-                    <button
-                      type="button"
-                      aria-pressed={eclipse.id === chosen?.id}
-                      className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-left text-sm hover:bg-tint aria-pressed:bg-tint aria-pressed:font-semibold"
-                      onClick={() => {
-                        setBrowsed(decade);
-                        update({ id: eclipse.id });
-                      }}
-                    >
-                      <span className="tabular-nums">{longDate(eclipse.peak)}</span>
-                      <span className="text-muted">{KIND_LABEL[eclipse.kind]}</span>
-                    </button>
+              {/* A timeline, a year at a time: what is past is quieter, and the next one is marked. */}
+              <ol className="flex flex-col gap-3">
+                {yearsOf(listed).map(([year, eclipses]) => (
+                  <li key={year} className="flex flex-col gap-1">
+                    <h3 className="px-2 text-[0.7rem] font-semibold tracking-[0.1em] text-muted tabular-nums">
+                      {year}
+                    </h3>
+                    <ul className="flex flex-col gap-0.5">
+                      {eclipses.map((eclipse) => {
+                        const past = now !== null && eclipse.peak < now;
+                        const next = eclipse.id === upcoming?.id;
+                        return (
+                          <li key={eclipse.id}>
+                            <button
+                              type="button"
+                              aria-pressed={eclipse.id === chosen?.id}
+                              aria-label={`${longDate(eclipse.peak)}, ${KIND_LABEL[eclipse.kind].toLowerCase()}${next ? ', the next' : ''}`}
+                              className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-left text-sm transition-colors hover:bg-tint aria-pressed:bg-tint aria-pressed:ring-1 aria-pressed:ring-accent ${past ? 'opacity-60 hover:opacity-100 aria-pressed:opacity-100' : ''}`}
+                              onClick={() => {
+                                setBrowsed(decade);
+                                update({ id: eclipse.id });
+                              }}
+                            >
+                              <Glyph type={type} kind={eclipse.kind} />
+                              <span className="flex min-w-0 flex-1 flex-col">
+                                <span className="font-semibold tabular-nums">{dayAndMonth(eclipse.peak)}</span>
+                                <span className="text-xs text-muted">{weekday(eclipse.peak)}</span>
+                              </span>
+                              {next && (
+                                <span className="rounded-full bg-accent px-2 py-0.5 text-[0.7rem] font-semibold text-on-accent">
+                                  Next
+                                </span>
+                              )}
+                              <Pill kind={eclipse.kind} />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
           </div>
         </>
