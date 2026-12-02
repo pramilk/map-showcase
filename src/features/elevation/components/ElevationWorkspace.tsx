@@ -1,10 +1,12 @@
 import { createContext, type ReactNode, useCallback, useContext } from 'react';
+import type { LatLon } from '../../../shared/geo/LatLon';
 import { formatDistance } from '../../../shared/path/distanceUnits';
 import { formatDuration } from '../../../shared/path/formatDuration';
 import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
 import { type PathView, PathWorkspace, type ToolView } from '../../../shared/path/PathWorkspace';
 import type { Router } from '../../../shared/routing/RouteClient';
 import { describeElevation } from '../domain/describeElevation';
+import { describePlaceHeight } from '../domain/describePlaceHeight';
 import { useElevationProfile } from '../hooks/useElevationProfile';
 import type { ElevationSource } from '../services/ElevationSource';
 import { loadTerrainTile } from '../services/loadTerrainTile';
@@ -15,14 +17,21 @@ import { ElevationSummary } from './ElevationSummary';
 const Source = createContext<ElevationSource>(new TerrariumElevationSource(loadTerrainTile));
 
 function useElevationTool({ path, legs, unit, setHover }: PathView): ToolView {
-  const state = useElevationProfile(path, legs, useContext(Source));
+  const source = useContext(Source);
+  const state = useElevationProfile(path, legs, source);
   const details = useCallback(
     (metres: number) => (state.status === 'ready' ? describeElevation(state.profile, metres, unit) : []),
     [state, unit],
   );
+  const describePlace = useCallback(
+    async (point: LatLon, zoom: number, signal: AbortSignal) =>
+      describePlaceHeight(await source.elevationAt(point, zoom, signal), unit),
+    [source, unit],
+  );
   const seconds = totalSeconds(legs);
   return {
     details,
+    describePlace,
     summary: (
       <>
         {legs.length > 0 && (
@@ -45,7 +54,7 @@ interface Props {
 
 export function ElevationWorkspace({ children, source, router }: Props) {
   const workspace = (
-    <PathWorkspace useTool={useElevationTool} defaultMode="walk" {...(router && { router })}>
+    <PathWorkspace useTool={useElevationTool} defaultMode="walk" defaultBasemap="terrain" {...(router && { router })}>
       {children}
     </PathWorkspace>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TERRAIN_TILE_SIZE } from '../../../shared/terrain/terrarium';
-import { TerrariumElevationSource, zoomFor } from './TerrariumElevationSource';
+import { hoverZoomFor, TerrariumElevationSource, zoomFor } from './TerrariumElevationSource';
 
 /** A tile of one height everywhere. */
 const flat = (metres: number) => {
@@ -34,6 +34,16 @@ describe('TerrariumElevationSource', () => {
     await expect(source.elevations(points, 20, signal)).rejects.toThrow('offline');
     expect(await source.elevations(points, 20, signal)).toEqual([-5, -5]);
     await expect(source.elevations(points, 20, AbortSignal.abort())).rejects.toThrow('abort');
+  });
+
+  it('gives the height of one place at a detail that follows the map zoom', async () => {
+    const load = vi.fn(async () => flat(812));
+    const source = new TerrariumElevationSource(load);
+    expect(await source.elevationAt(points[0] ?? { lat: 0, lon: 0 }, 9.6, signal)).toBe(812);
+    expect(load).toHaveBeenCalledWith(11, expect.any(Number), expect.any(Number));
+    expect(hoverZoomFor(1)).toBe(2);
+    expect(hoverZoomFor(17)).toBe(13);
+    await expect(source.elevationAt({ lat: 0, lon: 0 }, 3, AbortSignal.abort())).rejects.toThrow('abort');
   });
 
   it('asks for less detail on longer paths', () => {

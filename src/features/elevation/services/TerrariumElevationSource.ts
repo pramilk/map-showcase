@@ -18,6 +18,14 @@ export function zoomFor(lengthMetres: number, latitude: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 }
 
+/**
+ * The terrain tile zoom for a place on a map at this zoom. Map tiles are 512 pixels and terrain tiles 256, so one
+ * level finer matches a terrain pixel to a screen pixel; finer than that would only fetch more.
+ */
+export function hoverZoomFor(mapZoom: number): number {
+  return Math.min(MAX_ZOOM, Math.max(0, Math.round(mapZoom) + 1));
+}
+
 /** Blends the four pixels around a position given in pixels within the tile. */
 function bilinear(pixels: Uint8ClampedArray, x: number, y: number): number {
   const clamp = (value: number) => Math.min(TERRAIN_TILE_SIZE - 1, Math.max(0, value));
@@ -45,6 +53,12 @@ export class TerrariumElevationSource implements ElevationSource {
     const heights = await Promise.all(points.map((point) => this.#heightOf(point, zoom)));
     signal.throwIfAborted();
     return heights;
+  }
+
+  async elevationAt(point: LatLon, mapZoom: number, signal: AbortSignal): Promise<number> {
+    const height = await this.#heightOf(point, hoverZoomFor(mapZoom));
+    signal.throwIfAborted();
+    return height;
   }
 
   async #heightOf({ lat, lon }: LatLon, zoom: number): Promise<number> {

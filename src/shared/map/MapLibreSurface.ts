@@ -18,6 +18,7 @@ import type { MapFeatureHit, MapOverlay, MapSurface, ScaleUnit } from './MapSurf
 import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
 import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
+import { PEAK_LAYER_ID, peakLabel } from './terrainStyle';
 
 export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
 
@@ -49,6 +50,7 @@ export type MapEngine = Pick<
   | 'addImage'
   | 'hasImage'
   | 'setMissingStyleImageResolver'
+  | 'setLayoutProperty'
 >;
 
 const FIT_PADDING_PX = 60;
@@ -71,6 +73,7 @@ export class MapLibreSurface implements MapSurface {
   #styleReady = false;
   #popupTimer: ReturnType<typeof setTimeout> | undefined;
   #popupOpen = false;
+  #unit: ScaleUnit;
 
   constructor(
     map: MapEngine,
@@ -78,12 +81,14 @@ export class MapLibreSurface implements MapSurface {
     scale: Pick<ScaleControl, 'setUnit'>,
     controlSlot: HTMLElement,
     popup: PopupBox,
+    unit: ScaleUnit = 'imperial',
   ) {
     this.#popup = popup;
     this.controlSlot = controlSlot;
     this.#map = map;
     this.#scale = scale;
     this.#basemap = basemap;
+    this.#unit = unit;
     map.on('style.load', this.#handleStyleLoad);
     map.setMissingStyleImageResolver(this.#addBadge);
   }
@@ -127,6 +132,14 @@ export class MapLibreSurface implements MapSurface {
 
   setScaleUnit(unit: ScaleUnit): void {
     this.#scale.setUnit(unit);
+    this.#unit = unit;
+    this.#labelHeights();
+  }
+
+  /** Heights written on the map, such as a summit's, follow the distance unit. */
+  #labelHeights(): void {
+    if (this.#map.getLayer(PEAK_LAYER_ID))
+      this.#map.setLayoutProperty(PEAK_LAYER_ID, 'text-field', peakLabel(this.#unit));
   }
 
   setOverlay(overlay: MapOverlay): void {
@@ -176,6 +189,23 @@ export class MapLibreSurface implements MapSurface {
       this.#map.off('mousemove', layerId, over);
       this.#map.off('click', layerId, over);
       this.#map.off('mouseleave', layerId, out);
+    };
+  }
+
+  onPointerMove(listener: (point: LatLon | null, zoom: number) => void): () => void {
+    const move = ({ lngLat, point, originalEvent }: MapMouseEvent) => {
+      const zoom = this.#map.getZoom();
+      const layers = [...this.#hoverable].filter((id) => this.#map.getLayer(id));
+      const overDescribed = layers.length > 0 && this.#map.queryRenderedFeatures(point, { layers }).length > 0;
+      if (originalEvent?.buttons || overDescribed) return listener(null, zoom);
+      listener({ lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) }, zoom);
+    };
+    const out = () => listener(null, this.#map.getZoom());
+    this.#map.on('mousemove', move);
+    this.#map.on('mouseout', out);
+    return () => {
+      this.#map.off('mousemove', move);
+      this.#map.off('mouseout', out);
     };
   }
 
@@ -292,6 +322,7 @@ export class MapLibreSurface implements MapSurface {
   // A new style drops every source and layer, so overlays are drawn again each time one loads.
   readonly #handleStyleLoad = (): void => {
     this.#styleReady = true;
+    this.#labelHeights();
     for (const overlay of this.#overlays.values()) this.#draw(overlay);
   };
 

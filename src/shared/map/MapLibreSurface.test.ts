@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type MapEngine, MapLibreSurface, POPUP_DELAY_MS, type PopupBox } from './MapLibreSurface';
 import type { MapOverlay } from './MapSurface';
+import { PEAK_LAYER_ID, peakLabel } from './terrainStyle';
 import { fakeCanvas } from './testing/fakeCanvas';
 
 const scale = { setUnit: vi.fn() };
@@ -45,6 +46,7 @@ function fakeEngine() {
     addImage: vi.fn(),
     hasImage: vi.fn(() => false),
     setMissingStyleImageResolver: vi.fn(),
+    setLayoutProperty: vi.fn(),
   };
   const fire = (type: string, event?: unknown) => listeners.get(type)?.(event);
   return { engine: spies as unknown as MapEngine, spies, sources, fire };
@@ -60,6 +62,37 @@ describe('MapLibreSurface', () => {
     const move = calls.find(([type]) => type === 'mousemove')?.[2];
     move?.({ lngLat: { lat: 1, lng: 2 }, features: [{ properties: { index: 4 } }] });
     expect(listener).toHaveBeenCalledWith({ lat: 1, lon: 2 }, 4);
+  });
+
+  it('reports the resting pointer anywhere, except over a described layer or while dragging', () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const listener = vi.fn();
+    surface.onPointerOver('route', vi.fn());
+    const stop = surface.onPointerMove(listener);
+    fire('mousemove', { lngLat: { lat: 1, lng: 362 }, point: {} });
+    expect(listener).toHaveBeenLastCalledWith({ lat: 1, lon: 2 }, 10);
+    fire('mousemove', { lngLat: { lat: 1, lng: 2 }, point: {}, originalEvent: { buttons: 1 } });
+    expect(listener).toHaveBeenLastCalledWith(null, 10);
+
+    spies.queryRenderedFeatures.mockReturnValueOnce([{}]);
+    fire('mousemove', { lngLat: { lat: 1, lng: 2 }, point: {} });
+    expect(listener).toHaveBeenLastCalledWith(null, 10);
+    expect(spies.queryRenderedFeatures).toHaveBeenLastCalledWith({}, { layers: ['route'] });
+
+    fire('mouseout');
+    expect(listener).toHaveBeenLastCalledWith(null, 10);
+    stop();
+    expect(spies.off).toHaveBeenCalledWith('mouseout', expect.any(Function));
+  });
+
+  it('writes summit heights in the distance unit, on load and when it changes', () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'terrain', scale, slot, popupBox, 'metric');
+    fire('style.load');
+    expect(spies.setLayoutProperty).toHaveBeenLastCalledWith(PEAK_LAYER_ID, 'text-field', peakLabel('metric'));
+    surface.setScaleUnit('imperial');
+    expect(JSON.stringify(spies.setLayoutProperty.mock.lastCall)).toContain('ele_ft');
   });
 
   it('reports which feature of a layer was clicked', () => {

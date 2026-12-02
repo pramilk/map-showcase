@@ -15,7 +15,7 @@ describe('BasemapPicker', () => {
     expect((screen.getByRole('radio', { name: 'Bright' }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'Fiord' }));
     expect(onChange).toHaveBeenCalledWith('fiord');
-    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('radio')).toBeNull();

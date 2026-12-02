@@ -60,6 +60,11 @@ export interface MapSurface {
    * A feature with an integer `index` property is reported by it. Returns an unsubscribe function.
    */
   onPointerOver(layerId: string, listener: (point: LatLon | null, index?: number) => void): () => void;
+  /**
+   * Reports where a mouse pointer rests on the map, with the map's zoom, and null when it leaves, a button is held, or
+   * it is over a layer that `onPointerOver` describes. Returns an unsubscribe function.
+   */
+  onPointerMove(listener: (point: LatLon | null, zoom: number) => void): () => void;
   /** Reports the `index` property of the topmost clicked feature of these layers. Returns an unsubscribe function. */
   onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
   /** Shows a popup at a place; null removes it. */

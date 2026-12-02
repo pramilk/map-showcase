@@ -1,4 +1,5 @@
 import type { StyleSpecification } from 'maplibre-gl';
+import { terrainStyle } from './terrainStyle';
 
 interface Basemap {
   label: string;
@@ -41,6 +42,11 @@ export const BASEMAPS = {
     label: 'Fiord',
     style: () => `${OPENFREEMAP}/fiord`,
     swatch: { land: '#45516e', water: '#38435c', road: '#5a6890' },
+  },
+  terrain: {
+    label: 'Terrain',
+    style: terrainStyle,
+    swatch: { land: '#e3cf98', water: '#9cc3dd', road: '#8a5a3c' },
   },
   none: {
     label: 'None (private)',

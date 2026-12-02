@@ -48,5 +48,5 @@ export function createMapSurface(container: HTMLElement, options: MapOptions): M
   // Added after the credits, so it stacks above them.
   map.addControl(scale, 'bottom-right');
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'path-popup' });
-  return new MapLibreSurface(map, basemap, scale, slot.element, popup);
+  return new MapLibreSurface(map, basemap, scale, slot.element, popup, scaleUnit);
 }

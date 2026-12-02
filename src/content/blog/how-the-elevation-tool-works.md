@@ -65,6 +65,19 @@ Adding every tiny rise would count noise in the data as climbing. A change only 
 
 The chart is drawn as plain SVG. Pointing at it, or at the route on the map, shows the distance, time, height and climb up to that place.
 
+## The terrain map
+
+The page opens on a map drawn from the same tiles. MapLibre reads them as a `raster-dem` source with `encoding: "terrarium"`, which decodes each pixel to a height on the GPU with the formula above. Two layers draw from it:
+
+- a **colour relief** layer (`color-relief`), which tints the land by height through an `interpolate` expression of `["elevation"]`: green at sea level, yellow at 500 m, tan at 1,000 m, brown at 2,000 m, grey at 3,000 m and white above 5,000 m;
+- a **hillshade** layer, which lights the slopes from the north-west, the old convention of hand-drawn relief maps, so that ridges and valleys stand out.
+
+Over them go water, paths (dashed, from zoom 12), roads and borders from OpenFreeMap's vector tiles, and the names of towns, water and summits. A summit's label carries its height from OpenStreetMap; the tiles hold it in metres (`ele`) and feet (`ele_ft`), so when you choose miles the label's expression is swapped with `setLayoutProperty` to the feet one.
+
+## The height under the pointer
+
+Resting the mouse anywhere on the map, away from the path, shows the height there. The tile is chosen from the map's zoom, one level finer, because terrain tiles are 256 pixels and map tiles 512: one terrain pixel is then one screen pixel, and finer tiles would only cost downloads. Tiles are kept once fetched, and moving the pointer cancels the question about the last place, so a quick sweep across the map does not queue up answers. Over the sea the popup gives the depth below sea level. A popup waits 200 ms before it opens, so passing over the map does not flicker; touch screens have no resting pointer, so there a tap adds a point as before.
+
 ## How accurate it is
 
 In spot checks the summit of Mount Rainier read 14,408 ft against a published 14,411 ft, and the Colorado State Capitol in Denver read 5,278 ft. Expect errors of several metres, more in forests and steep ground. Bridges and tunnels are not represented, and the sea shows its floor as a negative height.

@@ -56,8 +56,9 @@ import { REPOSITORY_URL, SUPPORT_URL } from '../shared/site/links';
         the default, so it loads before you choose, unless the address already says <code>base=none</code>.
       </li>
       <li>
-        <strong>Amazon Web Services</strong> hosts the terrain tiles used by the elevation tool. It receives your IP address
-        and requests for the tiles along your path, only on that page.
+        <strong>Amazon Web Services</strong> hosts the terrain tiles used by the elevation tool and the “Terrain” map
+        style, which is the elevation tool’s default. It receives your IP address and requests for the tiles along your
+        path, under your pointer and, with the Terrain style, for the area of the map you view.
       </li>
       <li>
         <strong>Road routes</strong> are calculated in your browser. This site serves the road data in pieces, so Cloudflare

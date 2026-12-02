@@ -3,6 +3,7 @@ import { Workspace } from '../components/Workspace';
 import type { LatLon } from '../geo/LatLon';
 import type { Reverser } from '../geocode/Reverser';
 import { useAddressNames } from '../geocode/useAddressNames';
+import { type BasemapId, DEFAULT_BASEMAP } from '../map/basemaps';
 import { MapCanvas } from '../map/MapCanvas';
 import type { MapOverlay, MapSurface } from '../map/MapSurface';
 import type { PopupContent } from '../map/PopupContent';
@@ -46,6 +47,8 @@ export interface ToolView {
   details?: ((metres: number) => PopupContent['rows']) | undefined;
   /** Something extra for this tool to draw. */
   overlay?: MapOverlay | undefined;
+  /** A popup about any place the mouse rests on, away from the path; null for none. Keep the same function. */
+  describePlace?: ((point: LatLon, zoom: number, signal: AbortSignal) => Promise<PopupContent | null>) | undefined;
 }
 
 interface Props {
@@ -55,14 +58,23 @@ interface Props {
   useTool: (view: PathView) => ToolView;
   /** How points are joined unless the address says otherwise. */
   defaultMode?: TravelChoice;
+  /** The map style unless the address says otherwise. */
+  defaultBasemap?: BasemapId;
   router?: Router;
   /** Finds the address of each point. */
   reverser?: Pick<Reverser, 'addressAt'>;
 }
 
 /** A tool built on a path of points: click, type or drag them; the address keeps the whole view. */
-export function PathWorkspace({ children, useTool, defaultMode = 'line', router = browserRouter, reverser }: Props) {
-  const { state, setState, ready } = useViewState(defaultMode);
+export function PathWorkspace({
+  children,
+  useTool,
+  defaultMode = 'line',
+  defaultBasemap = DEFAULT_BASEMAP,
+  router = browserRouter,
+  reverser,
+}: Props) {
+  const { state, setState, ready } = useViewState(defaultMode, defaultBasemap);
   const { route, basemap, camera, mode } = state;
   // Only once the page is ready, so that a link opened with points does not ask before its view is shown.
   const names = useAddressNames(ready ? route.points : [], reverser);
@@ -79,7 +91,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
     () => ({ path: route, legs: drawn.legs, unit, addPoint, setHover }),
     [route, drawn.legs, unit, addPoint],
   );
-  const { summary, overlay, details } = useTool(view);
+  const { summary, overlay, details, describePlace } = useTool(view);
 
   useMapInteraction(surface, {
     camera,
@@ -115,6 +127,36 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
         : null,
     );
   }, [surface, hover, route, drawn.legs, unit, details]);
+
+  // The place under a resting mouse, away from the path. A newer position cancels the question about an older one.
+  useEffect(() => {
+    if (!surface || !describePlace) return;
+    let asking: AbortController | null = null;
+    let shown = false;
+    const stop = surface.onPointerMove((point, zoom) => {
+      asking?.abort();
+      asking = null;
+      if (!point) {
+        if (shown) surface.setPopup(null);
+        shown = false;
+        return;
+      }
+      const controller = new AbortController();
+      asking = controller;
+      describePlace(point, zoom, controller.signal).then(
+        (content) => {
+          if (controller.signal.aborted) return;
+          shown = content !== null;
+          surface.setPopup(content && { ...content, point });
+        },
+        () => undefined,
+      );
+    });
+    return () => {
+      asking?.abort();
+      stop();
+    };
+  }, [surface, describePlace]);
 
   // After the path, so it draws above it.
   useEffect(() => {
