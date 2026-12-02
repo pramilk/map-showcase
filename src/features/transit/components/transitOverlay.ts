@@ -6,7 +6,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
 import { badgeId } from '../../../shared/map/numberBadge';
-import type { Journey } from '../domain/journeys';
+import type { Journey, Stop } from '../domain/journeys';
 import { bandColors, bandEdges } from '../domain/reachBands';
 import type { LineProperties } from '../domain/transitLines';
 import type { HexProperties } from '../services/transitMessages';
@@ -99,6 +99,30 @@ export function linesOverlay(lines: FeatureCollection<LineString, LineProperties
   };
 }
 
+/** Every stop, hovered for what leaves it. */
+export const TRANSIT_STOPS_LAYER_ID = 'transit-stops';
+
+/** Every stop as a small ring, from street zoom: too many to show further out, where the lines say enough. */
+export function stopsOverlay(stops: FeatureCollection | null): MapOverlay {
+  return {
+    id: 'transit-stops',
+    data: stops ?? collection([]),
+    layers: [
+      {
+        id: TRANSIT_STOPS_LAYER_ID,
+        type: 'circle',
+        minzoom: 14,
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 17, 5.5],
+          'circle-color': '#ffffff',
+          'circle-stroke-color': '#1d2a24',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 1.2, 17, 2],
+        },
+      },
+    ],
+  };
+}
+
 /** The start of the reach map ("S"), or the two ends of a trip ("A" and "B"). */
 export function pinOverlay(pins: readonly { point: LatLon; label: 'S' | 'A' | 'B' }[]): MapOverlay {
   return {
@@ -131,10 +155,30 @@ export function pinOverlay(pins: readonly { point: LatLon; label: 'S' | 'A' | 'B
   };
 }
 
-/** The chosen journey: each ride in its line's colour, walks dotted, and the stops where you get on and off. */
+/** The stops of a journey's rides, in order: where you get on and off (nds), and those passed on the way. */
+export function tripStops(journey: Journey | null): { stop: Stop; color: string; ends: boolean }[] {
+  return (journey?.legs ?? []).flatMap((leg) => {
+    if (leg.kind !== 'ride') return [];
+    const color = leg.color || RIDE_FALLBACK;
+    return [
+      { stop: leg.from, color, ends: true },
+      ...leg.between.map((stop) => ({ stop, color, ends: false })),
+      { stop: leg.to, color, ends: true },
+    ];
+  });
+}
+
+/** The stops of the chosen journey, hovered for their names. */
+export const TRANSIT_STOP_LAYER_ID = 'transit-stop';
+
+/** The chosen journey: each ride in its line's colour, walks dotted, and its stops, larger where you get on and off. */
 export function tripOverlay(from: LatLon | null, to: LatLon | null, journey: Journey | null): MapOverlay {
   const lines: Feature[] = [];
-  const stops: Feature[] = [];
+  const stops: Feature[] = tripStops(journey).map(({ stop, color, ends }, index) => ({
+    type: 'Feature',
+    properties: { kind: 'stop', index, color, ends },
+    geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+  }));
   for (const leg of journey?.legs ?? []) {
     if (leg.kind === 'ride') {
       const color = leg.color || RIDE_FALLBACK;
@@ -143,13 +187,6 @@ export function tripOverlay(from: LatLon | null, to: LatLon | null, journey: Jou
         properties: { kind: 'ride', color },
         geometry: { type: 'LineString', coordinates: leg.path },
       });
-      for (const stop of [leg.from, leg.to]) {
-        stops.push({
-          type: 'Feature',
-          properties: { kind: 'stop', color },
-          geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
-        });
-      }
     } else {
       const start = leg.from ?? from;
       const end = leg.to ?? to;
@@ -193,14 +230,14 @@ export function tripOverlay(from: LatLon | null, to: LatLon | null, journey: Jou
         paint: { 'line-color': ['get', 'color'], 'line-width': 5 },
       },
       {
-        id: 'transit-stop',
+        id: TRANSIT_STOP_LAYER_ID,
         type: 'circle',
         filter: ['==', ['get', 'kind'], 'stop'],
         paint: {
-          'circle-radius': 5,
+          'circle-radius': ['case', ['get', 'ends'], 5, 3],
           'circle-color': '#ffffff',
           'circle-stroke-color': ['get', 'color'],
-          'circle-stroke-width': 3,
+          'circle-stroke-width': ['case', ['get', 'ends'], 3, 2],
         },
       },
     ],

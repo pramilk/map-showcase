@@ -41,6 +41,7 @@ const journey: Journey = {
         [-122.304, 47.649],
       ],
       stops: 2,
+      between: [stop('Capitol Hill', 47.619, -122.32)],
     },
     {
       kind: 'walk',
@@ -60,6 +61,7 @@ const run = vi.fn<TransitSearch['run']>(async (job, _signal, onLoading) => {
       info,
       samples: job.windowMinutes ? 15 : 1,
       nearStop: true,
+      routes: {},
       hexes: { type: 'FeatureCollection', features: [] },
     };
     return answer;
@@ -67,6 +69,12 @@ const run = vi.fn<TransitSearch['run']>(async (job, _signal, onLoading) => {
   const answer: PlanAnswer = { type: 'plan', info, journeys: [journey] };
   return answer;
 });
+/** The last search asked for, leaving out the stops drawn on the map. */
+const lastJob = () =>
+  run.mock.calls
+    .map(([job]) => job)
+    .filter((job) => job.type !== 'stops')
+    .at(-1);
 const settle = () => act(() => vi.advanceTimersByTimeAsync(600));
 
 describe('TransitWorkspace', () => {
@@ -86,7 +94,7 @@ describe('TransitWorkspace', () => {
     expect(run).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Pike Place Market, Seattle/ }));
     await settle();
-    expect(run.mock.lastCall?.[0]).toMatchObject({
+    expect(lastJob()).toMatchObject({
       type: 'reach',
       region: 'seattle',
       kind: 'weekday',
@@ -103,7 +111,7 @@ describe('TransitWorkspace', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Exactly 08:00' }));
     fireEvent.change(screen.getByLabelText('Leave at'), { target: { value: '17:30' } });
     await settle();
-    expect(run.mock.lastCall?.[0]).toMatchObject({
+    expect(lastJob()).toMatchObject({
       kind: 'sunday',
       leave: 17.5 * 3600,
       windowMinutes: 0,
@@ -116,7 +124,7 @@ describe('TransitWorkspace', () => {
     window.history.replaceState(null, '', '#mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350');
     render(<TransitWorkspace search={{ run }}>heading</TransitWorkspace>);
     await settle();
-    expect(run.mock.lastCall?.[0]).toMatchObject({ type: 'plan', count: 4 });
+    expect(lastJob()).toMatchObject({ type: 'plan', count: 4 });
     const option = screen.getByRole('button', { name: 'Leave 8:01 am, arrive 8:25 am, 24 min, 0 changes' });
     expect(option.getAttribute('aria-pressed')).toBe('true');
     const card = option.parentElement as HTMLElement;
@@ -204,6 +212,8 @@ describe('the transit map layers', () => {
       'walk',
       'ride',
       'walk',
+      // Where you get on, the stop passed on the way, and where you get off.
+      'stop',
       'stop',
       'stop',
     ]);

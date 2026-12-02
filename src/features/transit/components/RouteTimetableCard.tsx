@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatClock } from '../domain/formatTime';
 import type { RouteTimetable } from '../domain/routeTimetable';
+import { inkOn } from './JourneyList';
 import { VEHICLE_NAMES, VehicleIcon } from './TransitIcons';
 import { RIDE_FALLBACK } from './transitOverlay';
 
@@ -18,13 +19,6 @@ interface Props {
   from: number;
   dayLabel: string;
   onClose: () => void;
-}
-
-/** Black or white, whichever reads better on a colour. */
-function inkOn(color: string): string {
-  const value = Number.parseInt(color.slice(1), 16);
-  const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111111' : '#ffffff';
 }
 
 /** The usual time between departures from the first stop in the hour around a time, in minutes. */

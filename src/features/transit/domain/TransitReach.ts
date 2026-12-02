@@ -40,7 +40,7 @@ export interface ReachedHexes {
   typical: Uint16Array;
   best: Uint16Array;
   worst: Uint16Array;
-  /** The routes ridden at the typical time, such as "1 Line → 40"; empty on foot. */
+  /** The routes ridden at the typical time, as route numbers joined by ">"; empty on foot. */
   via: string[];
   samples: number;
 }
@@ -198,7 +198,8 @@ export class TransitReach {
   }
 
   /**
-   * The routes ridden to reach a stop in the last scan, such as "1 Line → 40", as an index into `chains`: worked out
+   * The routes ridden to reach a stop in the last scan, as route numbers joined by ">", such as "12>40", as an index
+   * into `chains`: worked out
    * once per stop and scan, by following the way back to the start.
    */
   #chain(stop: number, chainOf: Int32Array, chains: string[], chainIndex: Map<string, number>): number {
@@ -213,8 +214,8 @@ export class TransitReach {
       const board = scan.boardedAt[stop]!;
       const before = this.#chain(network.from[board]!, chainOf, chains, chainIndex);
       const { day } = network;
-      const name = day.routes[day.tripRoute[network.tripOf(network.run[board]!)]!]?.name ?? '';
-      const text = before ? `${chains[before]} → ${name}` : name;
+      const route = day.tripRoute[network.tripOf(network.run[board]!)]!;
+      const text = before ? `${chains[before]}>${route}` : String(route);
       found = chainIndex.get(text) ?? chains.length;
       if (found === chains.length) {
         chains.push(text);

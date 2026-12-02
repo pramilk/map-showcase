@@ -1,15 +1,46 @@
 import type { PopupContent } from './PopupContent';
 
 /** Builds the popup as elements, so no text is ever read as HTML. */
-export function popupElement({ title, rows }: PopupContent): HTMLElement {
+export function popupElement({ title, rows, lead, chips, note }: PopupContent): HTMLElement {
   const root = document.createElement('div');
   const heading = root.appendChild(document.createElement('p'));
   heading.className = 'path-popup-title';
   heading.textContent = title;
-  const list = root.appendChild(document.createElement('dl'));
-  for (const [label, value] of rows) {
-    list.appendChild(document.createElement('dt')).textContent = label;
-    list.appendChild(document.createElement('dd')).textContent = value;
+
+  if (lead) {
+    const line = root.appendChild(document.createElement('p'));
+    line.className = 'path-popup-lead';
+    line.appendChild(document.createElement('strong')).textContent = lead.value;
+    line.appendChild(document.createElement('span')).textContent = lead.caption;
+  }
+  if (chips && chips.length > 0) {
+    const row = root.appendChild(document.createElement('p'));
+    row.className = 'path-popup-chips';
+    chips.forEach((chip, i) => {
+      if (i > 0) {
+        const between = row.appendChild(document.createElement('span'));
+        between.className = 'path-popup-chevron';
+        between.textContent = '›';
+        between.setAttribute('aria-hidden', 'true');
+      }
+      const pill = row.appendChild(document.createElement('span'));
+      pill.className = 'path-popup-chip';
+      pill.style.background = chip.color;
+      pill.style.color = chip.ink;
+      pill.textContent = chip.label;
+    });
+  }
+  if (rows.length > 0) {
+    const list = root.appendChild(document.createElement('dl'));
+    for (const [label, value] of rows) {
+      list.appendChild(document.createElement('dt')).textContent = label;
+      list.appendChild(document.createElement('dd')).textContent = value;
+    }
+  }
+  if (note) {
+    const small = root.appendChild(document.createElement('p'));
+    small.className = 'path-popup-note';
+    small.textContent = note;
   }
   return root;
 }

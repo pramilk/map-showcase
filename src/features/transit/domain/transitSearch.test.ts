@@ -4,7 +4,9 @@ import { sampleFeed } from '../testing/sampleFeed';
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
 import { JourneyPlanner, type RideLeg } from './journeys';
+import { journeyText } from './journeyText';
 import { routeTimetable } from './routeTimetable';
+import { StopDepartures } from './stopDepartures';
 import { TransitNetwork } from './TransitNetwork';
 import { TransitReach } from './TransitReach';
 import { LocalPlane, MAX_END_WALK_SECONDS, PointGrid, walkSeconds } from './walking';
@@ -167,7 +169,8 @@ describe('reach', () => {
     );
     const home = reach.grid.at(network.stopX[stop('Echo')]!, network.stopY[stop('Echo')]!);
     const i = Array.from(result.q).findIndex((q, n) => q === home.q && result.r[n] === home.r);
-    expect(result.via[i]).toBe('1 → 2');
+    // Route 1 (number 0), then route 2 (number 1).
+    expect(result.via[i]).toBe('0>1');
     const alpha = reach.grid.at(network.stopX[stop('Alpha')]!, network.stopY[stop('Alpha')]!);
     const j = Array.from(result.q).findIndex((q, n) => q === alpha.q && result.r[n] === alpha.r);
     expect(result.via[j]).toBe('');
@@ -220,5 +223,35 @@ describe('route timetables', () => {
       ['08:20', '08:26', '08:30'],
     ]);
     expect(routeTimetable(network.day, 99)).toBeNull();
+  });
+});
+
+describe('what leaves a stop', () => {
+  const departures = new StopDepartures(network.day);
+
+  it('lists each route and direction with its next departures, soonest first', () => {
+    const bravo = departures.at(stop('Bravo'), at('08:00'));
+    expect(bravo.name).toBe('Bravo');
+    expect(bravo.lines.map(({ headsign, times }) => [headsign, times.map(clock)])).toEqual([
+      ['Charlie', ['08:05', '08:26']],
+      ['Echo', ['08:08']],
+    ]);
+    expect(departures.at(stop('Bravo'), at('08:10')).lines.map(({ times }) => times.map(clock))).toEqual([['08:26']]);
+  });
+
+  it('lists nothing leaving the end of a line', () => {
+    expect(departures.at(stop('Echo'), 0).lines).toEqual([]);
+  });
+});
+
+describe('directions as text', () => {
+  it('writes each step with its time', () => {
+    const [journey] = new JourneyPlanner(network).plan(ends('Alpha', 'Echo'), at('07:50'), 1);
+    expect(journey && journeyText(journey, 'Home', null).split('\n')).toEqual([
+      'Home to B: 8:00 am to 8:12 am, 12 min',
+      '8:00 am 1 towards Charlie from Alpha, 1 stop to Bravo (8:05 am)',
+      '8:08 am 2 towards Echo from Bravo, 1 stop to Echo (8:12 am)',
+      '8:12 am Arrive',
+    ]);
   });
 });

@@ -60,7 +60,7 @@ export type MapEngine = Pick<
 
 const FIT_PADDING_PX = 60;
 /** The pointer must rest this long before a popup opens, so passing over a line does not get in the way. */
-export const POPUP_DELAY_MS = 200;
+export const POPUP_DELAY_MS = 120;
 const FIT_MAX_ZOOM = 12;
 /** A click is a little blurred: a line a few pixels away is what was meant. */
 const FEATURE_REACH_PX = 4;
@@ -80,6 +80,8 @@ export class MapLibreSurface implements MapSurface {
   #styleReady = false;
   #popupTimer: ReturnType<typeof setTimeout> | undefined;
   #popupOpen = false;
+  /** What the popup will say when it opens: the latest asked for. */
+  #nextPopup: (PopupContent & { point: LatLon }) | null = null;
   #unit: ScaleUnit;
 
   constructor(
@@ -234,22 +236,28 @@ export class MapLibreSurface implements MapSurface {
   }
 
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void {
-    clearTimeout(this.#popupTimer);
+    this.#nextPopup = popup;
     if (!popup) {
+      clearTimeout(this.#popupTimer);
+      this.#popupTimer = undefined;
       this.#popup.remove();
       this.#popupOpen = false;
       return;
     }
     const show = () => {
+      this.#popupTimer = undefined;
+      const latest = this.#nextPopup;
+      if (!latest) return;
       this.#popup
-        .setLngLat([popup.point.lon, popup.point.lat])
-        .setDOMContent(popupElement(popup))
+        .setLngLat([latest.point.lon, latest.point.lat])
+        .setDOMContent(popupElement(latest))
         .addTo(this.#map as MapLibreMap);
       this.#popupOpen = true;
     };
-    // An open popup follows the pointer at once; a closed one waits for the pointer to rest.
+    // An open popup follows the pointer at once. A closed one opens a moment after the pointer arrives, with what is
+    // under it then: the wait is not started again by every movement, so a popup never lags behind a moving pointer.
     if (this.#popupOpen) show();
-    else this.#popupTimer = setTimeout(show, POPUP_DELAY_MS);
+    else if (this.#popupTimer === undefined) this.#popupTimer = setTimeout(show, POPUP_DELAY_MS);
   }
 
   setCamera(camera: MapCamera): void {

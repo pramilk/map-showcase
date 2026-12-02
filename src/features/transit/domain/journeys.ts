@@ -39,6 +39,8 @@ export interface RideLeg {
   /** The way the vehicle goes, as [lon, lat]: along its shape, or else from stop to stop. */
   path: [number, number][];
   stops: number;
+  /** The stops passed on the way, between the one where you get on and the one where you get off. */
+  between: Stop[];
 }
 
 export type Leg = WalkLeg | RideLeg;
@@ -203,6 +205,9 @@ export class JourneyPlanner {
       arrive: network.arrival[alight]!,
       path,
       stops,
+      between: Array.from({ length: Math.max(0, stops - 1) }, (_, i) =>
+        this.#stop(day.patternStops[first + onFrom + 1 + i]!),
+      ),
     };
   }
 }

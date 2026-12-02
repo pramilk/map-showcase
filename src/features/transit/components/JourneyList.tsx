@@ -5,7 +5,7 @@ import { VEHICLE_NAMES, VehicleIcon, WalkIcon } from './TransitIcons';
 import { RIDE_FALLBACK } from './transitOverlay';
 
 /** Black or white, whichever reads better on a colour. */
-function inkOn(color: string): string {
+export function inkOn(color: string): string {
   const value = Number.parseInt(color.slice(1), 16);
   const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111111' : '#ffffff';
@@ -80,9 +80,36 @@ function Steps({ journey }: { journey: Journey }) {
                     {VEHICLE_NAMES[leg.vehicle]} towards {leg.headsign || leg.description || leg.to.name}
                   </p>
                   <p className="text-muted">
-                    {leg.stops} {leg.stops === 1 ? 'stop' : 'stops'} · {formatDuration(leg.arrive - leg.depart)} · get
-                    off at <span className="font-medium text-ink">{leg.to.name}</span>, {formatClock(leg.arrive)}
+                    {formatDuration(leg.arrive - leg.depart)} · get off at{' '}
+                    <span className="font-medium text-ink">{leg.to.name}</span>, {formatClock(leg.arrive)}
                   </p>
+                  <details className="group mt-1">
+                    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="size-3 transition-transform group-open:rotate-90"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="m6 4 4 4-4 4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      {leg.stops} {leg.stops === 1 ? 'stop' : 'stops'}
+                    </summary>
+                    <ol
+                      className="mt-1 flex flex-col gap-0.5 border-l-2 pl-3 text-xs text-muted"
+                      style={{ borderColor: leg.color || RIDE_FALLBACK }}
+                    >
+                      {leg.between.map((stop) => (
+                        <li key={`${stop.name}-${stop.lat}-${stop.lon}`}>{stop.name}</li>
+                      ))}
+                      <li className="font-medium text-ink">{leg.to.name}</li>
+                    </ol>
+                  </details>
                 </>
               ) : (
                 <p className="flex items-center gap-1.5 pt-px text-muted">

@@ -2,7 +2,7 @@
 // of the region's days share. Both arrive gzipped and are unzipped here.
 
 import { type DayKind, manifestFile, TRANSIT_PATH, type TransitManifest } from '../domain/transitDay';
-import { decodeTransitDay, decodeWalkData } from '../domain/transitFormat';
+import { decodeTransitDay, decodeWalkData, TransitFormatError } from '../domain/transitFormat';
 import type { WalkData } from '../domain/walkData';
 import { type Timetable, TransitDataError } from './TransitService';
 
@@ -23,11 +23,13 @@ export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(
     return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   };
 
-  const manifestOf = (region: string) => {
+  const manifestOf = (region: string, fresh = false) => {
     const known = manifests.get(region);
-    if (known && Date.now() - known.at < MANIFEST_MS) return known.manifest;
+    if (known && !fresh && Date.now() - known.at < MANIFEST_MS) return known.manifest;
     const manifest = (async () => {
-      const response = await fetcher(new URL(`${TRANSIT_PATH}${manifestFile(region)}`, origin).href);
+      const url = new URL(`${TRANSIT_PATH}${manifestFile(region)}`, origin);
+      if (fresh) url.searchParams.set('fresh', String(Date.now()));
+      const response = await fetcher(url.href);
       if (response.status === 404) throw new TransitDataError('There is no timetable for this area yet.');
       if (!response.ok) throw new Error(`The manifest answered ${response.status}.`);
       return (await response.json()) as TransitManifest;
@@ -49,8 +51,8 @@ export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(
     return walk;
   };
 
-  return async (region: string, kind: DayKind): Promise<Timetable> => {
-    const manifest = await manifestOf(region);
+  const load = async (region: string, kind: DayKind, fresh: boolean): Promise<Timetable> => {
+    const manifest = await manifestOf(region, fresh);
     const entry = manifest.days.find((candidate) => candidate.kind === kind);
     if (!entry) throw new TransitDataError(`There is no ${DAY_NAMES[kind]} service in this area.`);
     const [day, walk] = await Promise.all([
@@ -59,5 +61,16 @@ export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(
     ]);
     // Walks made for other stops would send people to the wrong places.
     return { day, walk: walk && walk.stops === day.stopNames.length ? walk : null };
+  };
+
+  // A manifest kept from before the timetables were rebuilt can name files of an older format: ask for a fresh one,
+  // once.
+  return async (region: string, kind: DayKind): Promise<Timetable> => {
+    try {
+      return await load(region, kind, false);
+    } catch (error) {
+      if (!(error instanceof TransitFormatError)) throw error;
+      return load(region, kind, true);
+    }
   };
 }

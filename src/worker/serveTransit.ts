@@ -36,7 +36,8 @@ export async function serveTransit(
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
   const stored = `${url.origin}${url.pathname}`;
-  const hit = await cache?.match(stored);
+  // A page that found a manifest out of date asks again with ?fresh, past the edge copy.
+  const hit = url.searchParams.has('fresh') ? undefined : await cache?.match(stored);
   if (hit) return hit;
   const object = await bucket?.get(key);
   if (!object) return new Response('Not found', { status: 404 });

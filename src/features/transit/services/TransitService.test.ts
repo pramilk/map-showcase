@@ -124,6 +124,21 @@ describe('downloading a timetable', () => {
     expect(fetcher.mock.calls.filter(([url]) => url.endsWith('.json'))).toHaveLength(1);
   });
 
+  it('asks for a fresh manifest, once, when the one it has names files of an older format', async () => {
+    const old = encodeTransitDay(day);
+    new DataView(old.buffer).setUint32(4, 1, true);
+    const stale = { ...manifest, days: [{ ...manifest.days[0], file: 'sample-weekday-old.bin.gz' }] };
+    const asked: string[] = [];
+    const load = timetableLoader('https://site.test', async (url: string) => {
+      asked.push(url);
+      if (url.includes('sample.json')) return new Response(JSON.stringify(url.includes('fresh') ? manifest : stale));
+      if (url.endsWith('-old.bin.gz')) return new Response(gzipSync(old));
+      return new Response(zipped);
+    });
+    expect((await load('sample', 'weekday')).day.stopNames).toEqual(day.stopNames);
+    expect(asked.filter((url) => url.includes('fresh='))).toHaveLength(1);
+  });
+
   it('says when a region or a day has no timetable', async () => {
     const load = timetableLoader('https://site.test', fetcher);
     await expect(load('elsewhere', 'weekday')).rejects.toThrow('There is no timetable for this area yet.');

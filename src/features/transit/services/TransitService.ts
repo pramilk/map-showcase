@@ -9,6 +9,7 @@ import type { Place } from '../domain/ConnectionScan';
 import { hexKey } from '../domain/hexGrid';
 import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
 import { routeTimetable } from '../domain/routeTimetable';
+import { StopDepartures } from '../domain/stopDepartures';
 import { TransitNetwork } from '../domain/TransitNetwork';
 import { type Access, TransitReach } from '../domain/TransitReach';
 import type { DayKind, TransitDay } from '../domain/transitDay';
@@ -23,6 +24,8 @@ import type {
   PlanJob,
   ReachAnswer,
   ReachJob,
+  StopAnswer,
+  StopsAnswer,
   TimetableInfo,
   TransitMessage,
   TransitReply,
@@ -54,6 +57,9 @@ export type WalkPath = (from: Place, to: Place) => Promise<[number, number][] | 
 
 interface Prepared {
   info: TimetableInfo;
+  /** Every stop as a map point, made the first time it is asked for. */
+  stops: () => StopsAnswer['stops'];
+  departures: () => StopDepartures;
   /** Every line of the day, made the first time it is asked for. */
   lines: () => LinesAnswer['lines'];
   network: TransitNetwork;
@@ -105,11 +111,15 @@ export class TransitService {
             ? await this.#plan(ready, job)
             : job.type === 'lines'
               ? { type: 'lines' as const, info: ready.info, lines: ready.lines() }
-              : {
-                  type: 'timetable' as const,
-                  info: ready.info,
-                  timetable: routeTimetable(ready.network.day, job.route),
-                };
+              : job.type === 'timetable'
+                ? {
+                    type: 'timetable' as const,
+                    info: ready.info,
+                    timetable: routeTimetable(ready.network.day, job.route),
+                  }
+                : job.type === 'stops'
+                  ? { type: 'stops' as const, info: ready.info, stops: ready.stops() }
+                  : stopAnswer(ready, job.stop, job.from);
       if (this.#cancelled.has(id)) return;
       reply({ id, type: 'done', result: answer });
     } catch (error) {
@@ -123,7 +133,24 @@ export class TransitService {
     const { day, walk } = await this.#load(region, kind);
     const network = new TransitNetwork(day, walk);
     let lines: LinesAnswer['lines'] | undefined;
+    let stops: StopsAnswer['stops'] | undefined;
+    let departures: StopDepartures | undefined;
     return {
+      stops: () => {
+        stops ??= {
+          type: 'FeatureCollection',
+          features: day.stopNames.map((name, index) => ({
+            type: 'Feature',
+            properties: { index, name },
+            geometry: { type: 'Point', coordinates: [network.stopLon(index), network.stopLat(index)] },
+          })),
+        };
+        return stops;
+      },
+      departures: () => {
+        departures ??= new StopDepartures(day);
+        return departures;
+      },
       lines: () => {
         lines ??= transitLines(day, RIDE_COLOR);
         return lines;
@@ -182,9 +209,21 @@ export class TransitService {
         geometry: { type: 'Polygon', coordinates: [ready.reach.grid.ring(result.q[i]!, result.r[i]!)] },
       });
     }
+    const routes: ReachAnswer['routes'] = {};
+    const { day } = ready.network;
+    for (const via of new Set(result.via)) {
+      for (const part of via ? via.split('>') : []) {
+        const index = Number(part);
+        const route = day.routes[index];
+        if (route && !routes[index]) {
+          routes[index] = { name: route.name, color: route.color, textColor: route.textColor, vehicle: route.kind };
+        }
+      }
+    }
     return {
       type: 'reach',
       info: { ...ready.info, streets },
+      routes,
       hexes: { type: 'FeatureCollection', features },
       samples: result.samples,
       nearStop: access.stops.index.length > 0,
@@ -234,4 +273,15 @@ export class TransitService {
       journeys,
     };
   }
+}
+
+function stopAnswer(ready: Prepared, stop: number, from: number): StopAnswer {
+  const departures = ready.departures().at(stop, from);
+  const { day } = ready.network;
+  const routes: StopAnswer['routes'] = {};
+  for (const { route } of departures.lines) {
+    const info = day.routes[route];
+    if (info) routes[route] = { name: info.name, color: info.color, textColor: info.textColor, vehicle: info.kind };
+  }
+  return { type: 'stop', info: ready.info, stop, departures, routes };
 }

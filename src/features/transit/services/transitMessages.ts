@@ -1,9 +1,10 @@
-import type { FeatureCollection, LineString, Polygon } from 'geojson';
+import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { CancelMessage, WorkerReply } from '../../../shared/workers/workerMessages';
 import type { Place } from '../domain/ConnectionScan';
 import type { Journey } from '../domain/journeys';
 import type { RouteTimetable } from '../domain/routeTimetable';
-import type { DayKind, TransitAgency } from '../domain/transitDay';
+import type { StopDeparturesAnswer } from '../domain/stopDepartures';
+import type { DayKind, TransitAgency, VehicleKind } from '../domain/transitDay';
 import type { LineProperties } from '../domain/transitLines';
 
 export interface TimetableInfo {
@@ -54,7 +55,24 @@ export interface TimetableJob {
   route: number;
 }
 
-export type TransitJob = ReachJob | PlanJob | LinesJob | TimetableJob;
+/** Every stop of the day, to draw on the map. */
+export interface StopsJob {
+  type: 'stops';
+  region: string;
+  kind: DayKind;
+}
+
+/** What leaves one stop after a time. */
+export interface StopJob {
+  type: 'stop';
+  region: string;
+  kind: DayKind;
+  stop: number;
+  /** Seconds after midnight. */
+  from: number;
+}
+
+export type TransitJob = ReachJob | PlanJob | LinesJob | TimetableJob | StopsJob | StopJob;
 
 /** Each hexagon's minutes: typical (`m`), quickest (`lo`) and slowest (`hi`) of the departures sampled. */
 export interface HexProperties {
@@ -62,8 +80,17 @@ export interface HexProperties {
   m: number;
   lo: number;
   hi: number;
-  /** The routes taken to get there at the typical time, such as "1 Line, then 40"; empty on foot. */
+  /** The routes taken to get there at the typical time, as numbers into the answer's `routes`, such as "12>40"; empty
+   * on foot. */
   via: string;
+}
+
+/** A route as a coloured pill. */
+export interface RouteChip {
+  name: string;
+  color: string;
+  textColor: string;
+  vehicle: VehicleKind;
 }
 
 export interface ReachAnswer {
@@ -71,6 +98,8 @@ export interface ReachAnswer {
   info: TimetableInfo;
   hexes: FeatureCollection<Polygon, HexProperties>;
   samples: number;
+  /** The routes the hexagons name, by number, with what is needed to show them. */
+  routes: Record<number, RouteChip>;
   /** Whether any stop is within a walk of the start. */
   nearStop: boolean;
 }
@@ -93,7 +122,21 @@ export interface TimetableAnswer {
   timetable: RouteTimetable | null;
 }
 
-export type TransitAnswer = ReachAnswer | PlanAnswer | LinesAnswer | TimetableAnswer;
+export interface StopsAnswer {
+  type: 'stops';
+  info: TimetableInfo;
+  stops: FeatureCollection<Point, { index: number; name: string }>;
+}
+
+export interface StopAnswer {
+  type: 'stop';
+  info: TimetableInfo;
+  stop: number;
+  departures: StopDeparturesAnswer;
+  routes: Record<number, RouteChip>;
+}
+
+export type TransitAnswer = ReachAnswer | PlanAnswer | LinesAnswer | TimetableAnswer | StopsAnswer | StopAnswer;
 
 /** Sent while the timetable downloads, before the first answer from it. */
 export interface TransitProgress {

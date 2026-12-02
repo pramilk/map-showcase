@@ -137,6 +137,66 @@
   white-space: nowrap;
 }
 
+.maplibregl-map .path-popup-lead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 14px 0;
+}
+
+.maplibregl-map .path-popup-lead strong {
+  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.maplibregl-map .path-popup-lead span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.maplibregl-map .path-popup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px 0;
+}
+
+.maplibregl-map .path-popup-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 22px;
+  height: 22px;
+  justify-content: center;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.maplibregl-map .path-popup-chevron {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Long words wrap here, within the popup's width. */
+.maplibregl-map .path-popup-note {
+  max-width: 17rem;
+  padding: 8px 14px 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.maplibregl-map .path-popup-lead + .path-popup-note,
+.maplibregl-map .path-popup-chips + .path-popup-note {
+  padding-top: 6px;
+}
+
 .maplibregl-map .path-popup .maplibregl-popup-tip {
   border-top-color: var(--control-ground);
   border-bottom-color: var(--control-ground);

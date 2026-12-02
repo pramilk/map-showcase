@@ -40,5 +40,10 @@ describe('serving transit timetables', () => {
     const answer = await serveTransit(at('seattle.json'), store, { match: async () => cached, put });
     expect(await answer.text()).toBe('cached');
     expect(store.get).toHaveBeenCalledTimes(1);
+
+    // Asked for fresh, it goes past the edge copy.
+    const fresh = await serveTransit(at('seattle.json?fresh=1'), store, { match: async () => cached, put });
+    expect(await fresh.text()).toBe('data');
+    expect(store.get).toHaveBeenCalledTimes(2);
   });
 });

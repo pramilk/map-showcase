@@ -10,7 +10,8 @@ import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
-import { formatDate } from '../domain/formatTime';
+import { formatClock, formatDate } from '../domain/formatTime';
+import { journeyText } from '../domain/journeyText';
 import type { DayKind } from '../domain/transitDay';
 import { TRANSIT_REGIONS, type TransitRegion } from '../domain/transitRegions';
 import {
@@ -31,23 +32,29 @@ import type {
   LinesAnswer,
   PlanAnswer,
   ReachAnswer,
+  StopAnswer,
+  StopsAnswer,
   TimetableAnswer,
   TimetableInfo,
   TransitJob,
 } from '../services/transitMessages';
-import { JourneyList } from './JourneyList';
+import { inkOn, JourneyList } from './JourneyList';
 import { ReachLegend } from './ReachLegend';
 import { RouteTimetableCard } from './RouteTimetableCard';
 import { Segmented } from './Segmented';
+import { ShareTransit } from './ShareTransit';
 import { VEHICLE_NAMES } from './TransitIcons';
 import { TripEnds } from './TripEnds';
 import {
   hexOverlay,
   linesOverlay,
   pinOverlay,
+  RIDE_FALLBACK,
+  stopsOverlay,
   TRANSIT_HEX_LAYER_ID,
   TRANSIT_LINE_LAYER_ID,
   TRANSIT_PIN_LAYER_ID,
+  TRANSIT_STOPS_LAYER_ID,
   tripOverlay,
 } from './transitOverlay';
 
@@ -61,9 +68,6 @@ const REGION_VIEW = { lon: REGION.centre[0], lat: REGION.centre[1], zoom: 10.5, 
 
 const DAY_LABELS: Record<DayKind, string> = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
 const LABEL = 'text-xs font-semibold tracking-[0.08em] text-muted uppercase';
-
-/** "Route 40" for a numbered route, else its own name, such as "1 Line". */
-const routeTitle = (name: string) => (/^\d/.test(name) ? `Route ${name}` : name);
 
 /** The routes of these line features, each once, in the order given. */
 function routesAt(lines: LinesAnswer['lines'] | undefined, indexes: readonly number[]) {
@@ -126,6 +130,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     ? { type: 'timetable', region: REGION.id, kind: day, route: lineChoice.route }
     : null;
   const timetable = useTransitSearch<TimetableAnswer>(timetableJob, search);
+  // Every stop, once the visitor has begun: not downloaded for a page only glanced at.
+  const stopsJob: TransitJob | null =
+    ready && (from || showLines) ? { type: 'stops', region: REGION.id, kind: day } : null;
+  const stops = useTransitSearch<StopsAnswer>(stopsJob, search);
   const current = mode === 'reach' ? reach : plan;
   const info: TimetableInfo | null = reach.answer?.info ?? plan.answer?.info ?? lines.answer?.info ?? null;
 
@@ -180,6 +188,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     () => linesOverlay(showLines ? (lines.answer?.lines ?? null) : null),
     [showLines, lines.answer],
   );
+  const stopLayer = useMemo(() => stopsOverlay(stops.answer?.stops ?? null), [stops.answer]);
   const journeyLayer = useMemo(
     () => tripOverlay(from, to, mode === 'trip' ? (journeys[chosen] ?? null) : null),
     [mode, from, to, journeys, chosen],
@@ -202,20 +211,78 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     if (!surface) return;
     surface.setOverlay(hexLayer);
     surface.setOverlay(lineLayer);
+    surface.setOverlay(stopLayer);
     surface.setOverlay(journeyLayer);
     surface.setOverlay(pinLayer);
-  }, [surface, hexLayer, lineLayer, journeyLayer, pinLayer]);
+  }, [surface, hexLayer, lineLayer, stopLayer, journeyLayer, pinLayer]);
 
   // Pointing at a line names it; pointing at a hexagon tells its times.
   const hexes = useRef(reach.answer?.hexes);
   hexes.current = reach.answer?.hexes;
+  const hexRoutes = useRef(reach.answer?.routes);
+  hexRoutes.current = reach.answer?.routes;
   const lineFeatures = useRef(lines.answer?.lines);
   lineFeatures.current = lines.answer?.lines;
+  const stopNames = useRef(stops.answer?.stops);
+  stopNames.current = stops.answer?.stops;
   useEffect(() => {
     if (!surface) return;
     let onLine = false;
+    let onStop = -1;
+    // What leaves a stop, asked for when it is pointed at, kept for when it is pointed at again.
+    const known = new Map<number, StopAnswer>();
+    const describeStop = (point: LatLon, answer: StopAnswer) => {
+      const { name, lines: leaving } = answer.departures;
+      surface.setPopup({
+        point,
+        title: name,
+        chips: leaving.slice(0, 8).map(({ route }) => {
+          const info = answer.routes[route];
+          const color = info?.color || RIDE_FALLBACK;
+          return { label: info?.name ?? '', color, ink: info?.textColor || inkOn(color) };
+        }),
+        rows: leaving
+          .slice(0, 8)
+          .map(({ route, headsign, times }): [string, string] => [
+            `${answer.routes[route]?.name ?? ''} to ${headsign}`,
+            times.map((time) => formatClock(time).replace(' ', '')).join('  '),
+          ]),
+        ...(leaving.length === 0 && { note: `Nothing more leaves here after ${formatClock(at * 60)}.` }),
+      });
+    };
+    const stopStops = surface.onPointerOver(TRANSIT_STOPS_LAYER_ID, (point, index) => {
+      onStop = point && index !== undefined ? index : -1;
+      if (!point || index === undefined) {
+        surface.setPopup(null);
+        return;
+      }
+      const answer = known.get(index);
+      if (answer) {
+        describeStop(point, answer);
+        return;
+      }
+      surface.setPopup({
+        point,
+        title: stopNames.current?.features[index]?.properties.name ?? 'Stop',
+        rows: [],
+        note: 'Finding what leaves here…',
+      });
+      search
+        .run(
+          { type: 'stop', region: REGION.id, kind: day, stop: index, from: at * 60 },
+          new AbortController().signal,
+          () => {},
+        )
+        .then((found) => {
+          if (found.type !== 'stop') return;
+          known.set(index, found);
+          if (onStop === index) describeStop(point, found);
+        })
+        .catch(() => {});
+    });
     // Every route that runs where the pointer is, as several often share a street.
     const stopLines = surface.onPointerOver(TRANSIT_LINE_LAYER_ID, (point, _index, all = []) => {
+      if (onStop >= 0) return;
       const here = routesAt(lineFeatures.current, all);
       onLine = Boolean(point && here.length > 0);
       if (!point || here.length === 0) {
@@ -224,17 +291,14 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       }
       surface.setPopup({
         point,
-        title: here.length === 1 ? routeTitle(here[0]?.route ?? '') : `${here.length} routes here`,
-        rows: [
-          ...here
-            .slice(0, 6)
-            .map(({ route, description, vehicle }): [string, string] => [
-              routeTitle(route),
-              description || VEHICLE_NAMES[vehicle],
-            ]),
-          ...(here.length > 6 ? [['', `and ${here.length - 6} more`] as [string, string]] : []),
-          ['Timetable', 'Click the line'],
-        ],
+        title: here.length === 1 ? VEHICLE_NAMES[here[0]?.vehicle ?? 'bus'] : `${here.length} lines here`,
+        // Each line as its badge; the one line's run, when there is only one.
+        chips: here.slice(0, 12).map(({ route, color }) => ({ label: route, color, ink: inkOn(color) })),
+        rows: [],
+        note:
+          here.length === 1
+            ? `${here[0]?.description ? `${here[0].description}. ` : ''}Click for its timetable.`
+            : `${here.length > 12 ? `And ${here.length - 12} more. ` : ''}Click for their timetables.`,
       });
     });
     const stopClick = surface.onFeatureClick([TRANSIT_LINE_LAYER_ID], (_index, all) => {
@@ -249,22 +313,30 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     const stop = surface.onPointerOver(
       TRANSIT_HEX_LAYER_ID,
       (point, index) => {
-        if (onLine) return;
+        if (onLine || onStop >= 0) return;
         const hex = index === undefined ? undefined : hexes.current?.features[index];
         if (!point || !hex) {
           surface.setPopup(null);
           return;
         }
         const { m, lo, hi, via } = hex.properties;
+        // The lines taken, as their own coloured badges, in order; or a walk.
+        const routes = hexRoutes.current ?? {};
+        const chips = via
+          ? via.split('>').flatMap((part) => {
+              const route = routes[Number(part)];
+              if (!route) return [];
+              const color = route.color || RIDE_FALLBACK;
+              return [{ label: route.name, color, ink: route.textColor || inkOn(color) }];
+            })
+          : [{ label: 'Walk', color: 'var(--tint)', ink: 'var(--text)' }];
         surface.setPopup({
           point,
-          title: `${Math.round(m)} min by transit and on foot`,
-          rows: [
-            ['By', via || 'On foot'],
-            ...(exact
-              ? []
-              : [['Range', lo === hi ? `${lo} min` : `${lo}–${hi} min, by departure`] as [string, string]]),
-          ],
+          title: exact ? `Leaving at ${formatClock(at * 60)}` : 'Typical trip',
+          lead: { value: `${Math.round(m)} min`, caption: via ? 'by transit and on foot' : 'on foot' },
+          chips,
+          rows: [],
+          ...(!exact && lo !== hi && { note: `${lo} to ${hi} min, depending on when you leave` }),
         });
         // A click on a hexagon is a click on the map: it moves the start there.
       },
@@ -274,9 +346,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       stop();
       stopLines();
       stopClick();
+      stopStops();
       surface.setPopup(null);
     };
-  }, [surface, exact]);
+  }, [surface, exact, day, at, search]);
 
   useEffect(() => {
     if (!ready) return;
@@ -489,7 +562,12 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             </footer>
 
             {from && (
-              <div className="flex justify-end">
+              <div className="flex items-center justify-between gap-2">
+                <ShareTransit
+                  directions={
+                    mode === 'trip' && journeys[chosen] ? journeyText(journeys[chosen], nameOf(from), nameOf(to)) : null
+                  }
+                />
                 <button
                   type="button"
                   className="min-h-11 cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
