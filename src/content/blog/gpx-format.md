@@ -6,7 +6,7 @@ published: 2026-11-30
 group: formats
 ---
 
-**GPX** (GPS Exchange Format) is how GPS devices, watches and fitness apps pass positions to each other. Version 1.1, from 2004, is [published by TopoGrafix](https://www.topografix.com/GPX/1/1/) with an XML schema. It is XML, like [KML](/blog/kml-format/), but much smaller in scope: where KML describes how to *show* things on a globe, GPX records *where something was*.
+**GPX** (GPS Exchange Format) is how GPS devices, watches and fitness apps pass positions to each other. Version 1.1, from 2004, is [published by TopoGrafix](https://www.topografix.com/GPX/1/1/) with an XML schema. It is XML, like [KML](/blog/kml-format/), but much smaller in scope: where KML describes how to _show_ things on a globe, GPX records _where something was_.
 
 ![GPX has waypoints, which are single places; routes, which are places to pass through; and tracks, which record where someone actually went](/blog-media/format-gpx.svg)
 

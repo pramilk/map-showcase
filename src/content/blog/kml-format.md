@@ -47,7 +47,7 @@ Two details trip people up:
 
 ## Style: the part that is not data
 
-What makes KML different from the data formats is that it carries the **look**: a `Style` (an `IconStyle` with a picture and scale, a `LineStyle` with a colour and width, a `PolyStyle` with fill) either inside a placemark or shared by `styleUrl="#id"`, plus `StyleMap` for a normal and a highlighted look. Colours are written `aabbggrr`, alpha first and then **blue, green, red**: `ff0000ff` is opaque *red*. It is the reverse of the `#rrggbb` of the web, and another common mistake.
+What makes KML different from the data formats is that it carries the **look**: a `Style` (an `IconStyle` with a picture and scale, a `LineStyle` with a colour and width, a `PolyStyle` with fill) either inside a placemark or shared by `styleUrl="#id"`, plus `StyleMap` for a normal and a highlighted look. Colours are written `aabbggrr`, alpha first and then **blue, green, red**: `ff0000ff` is opaque _red_. It is the reverse of the `#rrggbb` of the web, and another common mistake.
 
 A file can also hold `Folder` and `Document` containers, `NetworkLink` (fetch more KML from a URL, perhaps again and again), `GroundOverlay` (a picture draped on the Earth), `ScreenOverlay`, `Camera` and `LookAt` viewpoints and `gx:Tour`. A reader that only wants the places ignores them, which is what this site does.
 

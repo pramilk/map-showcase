@@ -21,7 +21,7 @@ Paste or open a table and the first job is to understand it. The reader:
 
 - **Detects the delimiter** from the first line (comma, semicolon, tab or bar), so a spreadsheet pasted straight from Excel, which separates by tabs, works as well as a CSV file. It uses the same quoted-field rules as the [CSV article](/blog/csv-with-coordinates/) describes.
 - **Decides whether there is a header**: the first row is a header when it has no numbers in it and the second row does.
-- **Guesses the columns.** The country column is the one where the largest share of cells *is* a country name and *is not* a number (so a column of ISO numeric codes such as `840` is not mistaken for values); the value column is the first other column that is at least half numeric. You can change both.
+- **Guesses the columns.** The country column is the one where the largest share of cells _is_ a country name and _is not_ a number (so a column of ISO numeric codes such as `840` is not mistaken for values); the value column is the first other column that is at least half numeric. You can change both.
 
 ### Reading a number
 

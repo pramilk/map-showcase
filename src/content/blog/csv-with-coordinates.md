@@ -34,10 +34,10 @@ A CSV looks trivial and is not, which is why a CSV reader is never `text.split('
 
 - Outside quotes, a **delimiter** ends the field and a **line break** ends the row. A carriage return before the line break is ignored, so files from Windows and Unix read alike.
 - A field that starts with `"` is **quoted**. Inside it, delimiters and line breaks are ordinary text, so `"Museum, art"` is one field and a quoted field can span several lines. A doubled `""` inside quotes is one literal quote.
-- A quote in the middle of an *unquoted* field is an error, reported with its position, as is a quoted field that never closes; the reader does not guess.
+- A quote in the middle of an _unquoted_ field is an error, reported with its position, as is a quoted field that never closes; the reader does not guess.
 - Blank lines are skipped.
 
-The delimiter is **detected** from the first line: the commonest of comma, semicolon, tab and bar wins. Spreadsheets in countries that write decimals with a comma (France, Germany, Brazil) save with semicolons, and their numbers look like `47,6097`. When the delimiter is not a comma, a number of the form `digits,digits` is read as a decimal. When it *is* a comma, that rule is off, as `47,6097` would then be two fields.
+The delimiter is **detected** from the first line: the commonest of comma, semicolon, tab and bar wins. Spreadsheets in countries that write decimals with a comma (France, Germany, Brazil) save with semicolons, and their numbers look like `47,6097`. When the delimiter is not a comma, a number of the form `digits,digits` is read as a decimal. When it _is_ a comma, that rule is off, as `47,6097` would then be two fields.
 
 Rows whose coordinates are empty or not numbers are skipped, and the warning says how many and which rows (the first five, counted as a spreadsheet counts them, with the header as row 1).
 
