@@ -15,6 +15,7 @@ import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
 import type { MapFeatureHit, MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
+import { drawTag, TAG_PIXEL_RATIO, tagOf } from './nameTag';
 import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
 import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
@@ -349,6 +350,12 @@ export class MapLibreSurface implements MapSurface {
     const body = drawBody(id);
     if (body) {
       this.#map.addImage(id, body, { pixelRatio: BODY_PIXEL_RATIO });
+      return;
+    }
+    const tag = tagOf(id);
+    if (tag) {
+      const image = drawTag(tag);
+      if (image) this.#map.addImage(id, image, { pixelRatio: TAG_PIXEL_RATIO });
       return;
     }
     const label = badgeLabel(id);
