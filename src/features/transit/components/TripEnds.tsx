@@ -11,6 +11,7 @@ interface Props {
   onFrom: (place: LatLon & { name: string }) => void;
   onTo: (place: LatLon & { name: string }) => void;
   onSwap: () => void;
+  onClear: (end: 'from' | 'to') => void;
   hint: () => SuggestHint;
 }
 
@@ -26,7 +27,7 @@ function Pin({ label, start }: { label: string; start: boolean }) {
 }
 
 /** The two ends of a trip, typed or picked on the map, with a button to swap them. */
-export function TripEnds({ from, to, fromName, toName, onFrom, onTo, onSwap, hint }: Props) {
+export function TripEnds({ from, to, fromName, toName, onFrom, onTo, onSwap, onClear, hint }: Props) {
   const shown = (point: LatLon | null, name: string | null) =>
     point ? (name ?? `${point.lat.toFixed(5)}, ${point.lon.toFixed(5)}`) : '';
   return (
@@ -40,6 +41,7 @@ export function TripEnds({ from, to, fromName, toName, onFrom, onTo, onSwap, hin
           shown={shown(from, fromName)}
           compact={{ before: <Pin label="A" start /> }}
           onPlace={onFrom}
+          onClear={() => onClear('from')}
         />
         <PlaceSearch
           label="To (B)"
@@ -49,6 +51,7 @@ export function TripEnds({ from, to, fromName, toName, onFrom, onTo, onSwap, hin
           shown={shown(to, toName)}
           compact={{ before: <Pin label="B" start={false} /> }}
           onPlace={onTo}
+          onClear={() => onClear('to')}
         />
       </div>
       <button

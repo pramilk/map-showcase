@@ -79,6 +79,7 @@ export interface HexProperties {
   index: number;
   m: number;
   lo: number;
+  /** -1 when some departure does not get there within the limit. */
   hi: number;
   /** The routes taken to get there at the typical time, as numbers into the answer's `routes`, such as "12>40"; empty
    * on foot. */

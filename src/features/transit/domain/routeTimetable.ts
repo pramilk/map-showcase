@@ -21,6 +21,8 @@ export interface Direction {
   stops: Stop[];
   /** One row per trip, in the order they leave: the departure from each stop, in seconds after midnight. */
   trips: number[][];
+  /** The way it goes, as [lon, lat]: along its shape, or from stop to stop where the feed gives none. */
+  path: [number, number][];
   /** Trips of other stop lists in this direction, left out of the table. */
   variants: number;
 }
@@ -69,9 +71,17 @@ export function routeTimetable(day: TransitDay, route: number): RouteTimetable |
         return stops.map((_, i) => start + (day.times[offset + 2 * i + 1] as number));
       })
       .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+    const shape = day.patternShape[main] as number;
+    const path: [number, number][] = [];
+    if (shape >= 0) {
+      for (let i = day.shapeStart[shape] as number; i < (day.shapeStart[shape + 1] as number); i++) {
+        path.push([(day.shapeLon[i] as number) / 1e6, (day.shapeLat[i] as number) / 1e6]);
+      }
+    } else for (const stop of stops) path.push([stop.lon, stop.lat]);
     directions.push({
       headsign: day.headsigns[headsign] ?? '',
       stops,
+      path,
       trips: rows,
       variants: ranked.slice(1).reduce((total, [, other]) => total + other.length, 0),
     });

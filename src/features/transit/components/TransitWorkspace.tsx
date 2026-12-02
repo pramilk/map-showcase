@@ -50,6 +50,7 @@ import {
   linesOverlay,
   pinOverlay,
   RIDE_FALLBACK,
+  routeOverlay,
   stopsOverlay,
   TRANSIT_HEX_LAYER_ID,
   TRANSIT_LINE_LAYER_ID,
@@ -125,6 +126,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const [lineChoice, setLineChoice] = useState<{
     routes: { index: number; name: string; color: string }[];
     route: number;
+    direction: number;
   } | null>(null);
   const timetableJob: TransitJob | null = lineChoice
     ? { type: 'timetable', region: REGION.id, kind: day, route: lineChoice.route }
@@ -163,11 +165,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   // Clicking puts the start, then in a trip the end; a further click moves the end.
   const place = useCallback(
     (point: LatLon) =>
-      setState((now) =>
-        now.mode === 'trip' && now.from
-          ? { ...now, to: point }
-          : { ...now, from: point, ...(now.mode === 'reach' ? {} : { to: null }) },
-      ),
+      setState((now) => (now.mode === 'trip' && now.from ? { ...now, to: point } : { ...now, from: point })),
     [setState],
   );
   useMapInteraction(surface, {
@@ -189,6 +187,18 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     [showLines, lines.answer],
   );
   const stopLayer = useMemo(() => stopsOverlay(stops.answer?.stops ?? null), [stops.answer]);
+  // The route whose timetable is open, the way it goes in the direction shown.
+  const openTimetable = lineChoice && timetable.answer && !timetable.loading ? timetable.answer.timetable : null;
+  const openDirection =
+    openTimetable?.directions[Math.min(lineChoice?.direction ?? 0, openTimetable.directions.length - 1)] ?? null;
+  const routeLayer = useMemo(
+    () => routeOverlay(openDirection, openTimetable?.route.color || RIDE_FALLBACK),
+    [openDirection, openTimetable],
+  );
+  // Brought into view when it opens or turns round.
+  useEffect(() => {
+    if (surface && openDirection) surface.showAll(openDirection.path.map(([lon = 0, lat = 0]) => ({ lat, lon })));
+  }, [surface, openDirection]);
   const journeyLayer = useMemo(
     () => tripOverlay(from, to, mode === 'trip' ? (journeys[chosen] ?? null) : null),
     [mode, from, to, journeys, chosen],
@@ -212,9 +222,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     surface.setOverlay(hexLayer);
     surface.setOverlay(lineLayer);
     surface.setOverlay(stopLayer);
+    surface.setOverlay(routeLayer);
     surface.setOverlay(journeyLayer);
     surface.setOverlay(pinLayer);
-  }, [surface, hexLayer, lineLayer, stopLayer, journeyLayer, pinLayer]);
+  }, [surface, hexLayer, lineLayer, stopLayer, routeLayer, journeyLayer, pinLayer]);
 
   // Pointing at a line names it; pointing at a hexagon tells its times.
   const hexes = useRef(reach.answer?.hexes);
@@ -236,18 +247,21 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       surface.setPopup({
         point,
         title: name,
-        chips: leaving.slice(0, 8).map(({ route }) => {
+        // Each line and direction leaving here: its badge, where it goes, and its next departures.
+        list: leaving.slice(0, 8).map(({ route, headsign, times }) => {
           const info = answer.routes[route];
           const color = info?.color || RIDE_FALLBACK;
-          return { label: info?.name ?? '', color, ink: info?.textColor || inkOn(color) };
+          return {
+            chip: { label: info?.name ?? '', color, ink: info?.textColor || inkOn(color) },
+            text: headsign ? `to ${headsign}` : (info?.name ?? ''),
+            // Each time kept whole on one line; the list breaks between them.
+            detail: times.map((time) => formatClock(time).replace(' ', ' ')).join(' · '),
+          };
         }),
-        rows: leaving
-          .slice(0, 8)
-          .map(({ route, headsign, times }): [string, string] => [
-            `${answer.routes[route]?.name ?? ''} to ${headsign}`,
-            times.map((time) => formatClock(time).replace(' ', '')).join('  '),
-          ]),
-        ...(leaving.length === 0 && { note: `Nothing more leaves here after ${formatClock(at * 60)}.` }),
+        rows: [],
+        ...(leaving.length === 0
+          ? { note: `Nothing more leaves here after ${formatClock(at * 60)}.` }
+          : leaving.length > 8 && { note: `And ${leaving.length - 8} more.` }),
       });
     };
     const stopStops = surface.onPointerOver(TRANSIT_STOPS_LAYER_ID, (point, index) => {
@@ -308,6 +322,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       setLineChoice({
         routes: here.map(({ routeIndex, route, color }) => ({ index: routeIndex, name: route, color })),
         route: first.routeIndex,
+        direction: 0,
       });
     });
     const stop = surface.onPointerOver(
@@ -336,7 +351,13 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
           lead: { value: `${Math.round(m)} min`, caption: via ? 'by transit and on foot' : 'on foot' },
           chips,
           rows: [],
-          ...(!exact && lo !== hi && { note: `${lo} to ${hi} min, depending on when you leave` }),
+          ...(!exact &&
+            lo !== hi && {
+              note:
+                hi < 0
+                  ? `From ${lo} min; some departures do not get there within ${limit} min.`
+                  : `${lo} to ${hi} min, depending on when you leave`,
+            }),
         });
         // A click on a hexagon is a click on the map: it moves the start there.
       },
@@ -432,6 +453,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 onFrom={(place) => choose('from', place)}
                 onTo={(place) => choose('to', place)}
                 onSwap={() => update({ from: to, to: from })}
+                onClear={(end) => update(end === 'from' ? { from: null } : { to: null })}
                 hint={() => ({ view: surface?.bounds() })}
               />
             )}
@@ -600,7 +622,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   timetable={timetable.answer && !timetable.loading ? timetable.answer.timetable : undefined}
                   routes={lineChoice.routes}
                   route={lineChoice.route}
-                  onRoute={(route) => setLineChoice((now) => (now ? { ...now, route } : now))}
+                  onRoute={(route) => setLineChoice((now) => (now ? { ...now, route, direction: 0 } : now))}
+                  direction={lineChoice.direction}
+                  onDirection={(direction) => setLineChoice((now) => (now ? { ...now, direction } : now))}
                   from={at * 60}
                   dayLabel={DAY_LABELS[day]}
                   onClose={() => setLineChoice(null)}

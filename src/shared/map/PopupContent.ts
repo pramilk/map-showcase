@@ -6,6 +6,8 @@ export interface PopupContent {
   lead?: { value: string; caption: string };
   /** Coloured pills in a row, joined by chevrons: the lines of a journey, say. */
   chips?: readonly { label: string; color: string; ink: string }[];
+  /** Rows that each start with a pill, such as the lines leaving a stop: what it is, and a muted line under it. */
+  list?: readonly { chip: { label: string; color: string; ink: string }; text: string; detail: string }[];
   /** A short muted line at the bottom. */
   note?: string;
 }

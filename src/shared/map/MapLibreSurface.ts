@@ -1,5 +1,6 @@
 import type {
   AddLayerObject,
+  FilterSpecification,
   GeoJSONSource,
   MapGeoJSONFeature,
   Map as MapLibreMap,
@@ -20,6 +21,7 @@ import { drawTag, TAG_PIXEL_RATIO, tagOf } from './nameTag';
 import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
 import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
+import { drawStopSign, STOP_SIGN_ID, STOP_SIGN_PIXEL_RATIO } from './stopSign';
 import { PEAK_LAYER_ID, peakLabel } from './terrainStyle';
 
 export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
@@ -54,6 +56,7 @@ export type MapEngine = Pick<
   | 'hasImage'
   | 'setMissingStyleImageResolver'
   | 'setLayoutProperty'
+  | 'setFilter'
   | 'getPixelRatio'
   | 'setPixelRatio'
 >;
@@ -366,6 +369,11 @@ export class MapLibreSurface implements MapSurface {
 
   readonly #addBadge = (id: string): void => {
     if (this.#map.hasImage(id)) return;
+    if (id === STOP_SIGN_ID) {
+      const sign = drawStopSign();
+      if (sign) this.#map.addImage(id, sign, { pixelRatio: STOP_SIGN_PIXEL_RATIO });
+      return;
+    }
     // The sun and the moon are drawn the same way, as they are asked for.
     const body = drawBody(id);
     if (body) {
@@ -405,6 +413,18 @@ export class MapLibreSurface implements MapSurface {
     const basemap = overlay.under ? (this.#map.getStyle()?.layers ?? []) : [];
     const before = overlay.under === 'labels' ? basemap.find((layer) => layer.type === 'symbol')?.id : undefined;
     const add = (layer: AddLayerObject) => (before ? this.#map.addLayer(layer, before) : this.#map.addLayer(layer));
+    // Basemap layers the overlay stands in for, such as its own bus stops, are narrowed or hidden.
+    const exclude = overlay.basemapExclude;
+    if (exclude) {
+      const unwanted: FilterSpecification = ['!', ['in', ['get', exclude.property], ['literal', [...exclude.values]]]];
+      for (const layer of this.#map.getStyle()?.layers ?? []) {
+        if (!('source-layer' in layer) || layer['source-layer'] !== exclude.sourceLayer) continue;
+        this.#map.setFilter(
+          layer.id,
+          (layer.filter ? ['all', layer.filter, unwanted] : unwanted) as FilterSpecification,
+        );
+      }
+    }
     for (const layer of overlay.layers) add({ ...layer, source: overlay.id });
   }
 }

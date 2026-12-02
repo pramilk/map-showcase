@@ -1,7 +1,7 @@
 import type { PopupContent } from './PopupContent';
 
 /** Builds the popup as elements, so no text is ever read as HTML. */
-export function popupElement({ title, rows, lead, chips, note }: PopupContent): HTMLElement {
+export function popupElement({ title, rows, lead, chips, list, note }: PopupContent): HTMLElement {
   const root = document.createElement('div');
   const heading = root.appendChild(document.createElement('p'));
   heading.className = 'path-popup-title';
@@ -29,6 +29,22 @@ export function popupElement({ title, rows, lead, chips, note }: PopupContent): 
       pill.style.color = chip.ink;
       pill.textContent = chip.label;
     });
+  }
+  if (list && list.length > 0) {
+    const items = root.appendChild(document.createElement('ul'));
+    items.className = 'path-popup-list';
+    for (const { chip, text, detail } of list) {
+      const item = items.appendChild(document.createElement('li'));
+      const pill = item.appendChild(document.createElement('span'));
+      pill.className = 'path-popup-chip';
+      pill.style.background = chip.color;
+      pill.style.color = chip.ink;
+      pill.textContent = chip.label;
+      const words = item.appendChild(document.createElement('span'));
+      words.appendChild(document.createElement('span')).textContent = text;
+      const small = words.appendChild(document.createElement('small'));
+      small.textContent = detail;
+    }
   }
   if (rows.length > 0) {
     const list = root.appendChild(document.createElement('dl'));

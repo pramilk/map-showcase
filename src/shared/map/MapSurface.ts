@@ -25,6 +25,11 @@ export interface MapOverlay {
   layers: readonly OverlayLayer[];
   /** 'labels' draws the overlay under the basemap's names and symbols, over everything else; by default it is on top. */
   under?: 'labels';
+  /**
+   * Basemap features left out while the overlay is drawn, from every layer of a source layer: what the overlay shows
+   * better itself, such as bus stops. Each layer keeps its own filter too.
+   */
+  basemapExclude?: { sourceLayer: string; property: string; values: readonly string[] };
 }
 
 /** A feature of the base map that is drawn at a point, and the style layer that draws it. */

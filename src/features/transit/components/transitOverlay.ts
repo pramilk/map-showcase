@@ -6,6 +6,7 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
 import { badgeId } from '../../../shared/map/numberBadge';
+import { STOP_SIGN_ID } from '../../../shared/map/stopSign';
 import type { Journey, Stop } from '../domain/journeys';
 import { bandColors, bandEdges } from '../domain/reachBands';
 import type { LineProperties } from '../domain/transitLines';
@@ -99,24 +100,81 @@ export function linesOverlay(lines: FeatureCollection<LineString, LineProperties
   };
 }
 
+/** The route whose timetable is open: the way it goes in the direction shown, and its stops. */
+export function routeOverlay(
+  shown: { path: [number, number][]; stops: readonly { lat: number; lon: number }[] } | null,
+  color: string,
+): MapOverlay {
+  return {
+    id: 'transit-route',
+    data: collection(
+      shown
+        ? [
+            {
+              type: 'Feature',
+              properties: { kind: 'line', color },
+              geometry: { type: 'LineString', coordinates: shown.path },
+            },
+            ...shown.stops.map(
+              (stop): Feature => ({
+                type: 'Feature',
+                properties: { kind: 'stop', color },
+                geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+              }),
+            ),
+          ]
+        : [],
+    ),
+    layers: [
+      {
+        id: 'transit-route-casing',
+        type: 'line',
+        filter: ['==', ['get', 'kind'], 'line'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 10 },
+      },
+      {
+        id: 'transit-route-line',
+        type: 'line',
+        filter: ['==', ['get', 'kind'], 'line'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 6 },
+      },
+      {
+        id: 'transit-route-stop',
+        type: 'circle',
+        filter: ['==', ['get', 'kind'], 'stop'],
+        paint: {
+          'circle-radius': 4,
+          'circle-color': '#ffffff',
+          'circle-stroke-color': ['get', 'color'],
+          'circle-stroke-width': 2.5,
+        },
+      },
+    ],
+  };
+}
+
 /** Every stop, hovered for what leaves it. */
 export const TRANSIT_STOPS_LAYER_ID = 'transit-stops';
 
-/** Every stop as a small ring, from street zoom: too many to show further out, where the lines say enough. */
+/** Every stop as a small sign, from street zoom: too many to show further out, where the lines say enough. */
 export function stopsOverlay(stops: FeatureCollection | null): MapOverlay {
   return {
     id: 'transit-stops',
     data: stops ?? collection([]),
+    // The basemap's own bus and rail icons give way to these, which know what stops there; airports stay.
+    basemapExclude: { sourceLayer: 'poi', property: 'class', values: ['bus', 'rail'] },
     layers: [
       {
         id: TRANSIT_STOPS_LAYER_ID,
-        type: 'circle',
+        type: 'symbol',
         minzoom: 14,
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 2.5, 17, 5.5],
-          'circle-color': '#ffffff',
-          'circle-stroke-color': '#1d2a24',
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 1.2, 17, 2],
+        layout: {
+          'icon-image': STOP_SIGN_ID,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.1],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       },
     ],

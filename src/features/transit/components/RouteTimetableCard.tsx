@@ -15,6 +15,9 @@ interface Props {
   routes: readonly { index: number; name: string; color: string }[];
   route: number;
   onRoute: (route: number) => void;
+  /** Which of the route's directions is shown, here and on the map. */
+  direction: number;
+  onDirection: (direction: number) => void;
   /** Seconds after midnight: departures from this time are shown first. */
   from: number;
   dayLabel: string;
@@ -31,8 +34,17 @@ function headway(trips: readonly number[][], around: number): number | null {
 }
 
 /** One route's timetable, beside the map: which way, how often, and the next departures from each stop. */
-export function RouteTimetableCard({ timetable, routes, route, onRoute, from, dayLabel, onClose }: Props) {
-  const [direction, setDirection] = useState(0);
+export function RouteTimetableCard({
+  timetable,
+  routes,
+  route,
+  onRoute,
+  direction,
+  onDirection: setDirection,
+  from,
+  dayLabel,
+  onClose,
+}: Props) {
   const [page, setPage] = useState(0);
   const shown = timetable?.directions[Math.min(direction, (timetable?.directions.length ?? 1) - 1)];
   const color = timetable?.route.color || RIDE_FALLBACK;

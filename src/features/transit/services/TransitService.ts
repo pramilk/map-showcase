@@ -203,7 +203,8 @@ export class TransitService {
           index: i,
           m: Math.round(result.typical[i]! / 6) / 10,
           lo: Math.round(result.best[i]! / 60),
-          hi: Math.round(result.worst[i]! / 60),
+          // A departure that does not get there at all is not a number of minutes.
+          hi: result.worst[i]! >= 0xffff ? -1 : Math.round(result.worst[i]! / 60),
           via: result.via[i] ?? '',
         },
         geometry: { type: 'Polygon', coordinates: [ready.reach.grid.ring(result.q[i]!, result.r[i]!)] },

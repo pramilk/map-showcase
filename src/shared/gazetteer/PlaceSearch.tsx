@@ -24,6 +24,8 @@ interface Props {
   shown?: string | null;
   /** A box without its label above or its button: for a pair of boxes, with something before each, such as a pin. */
   compact?: { before: ReactNode };
+  /** Called when the box is emptied with its clear button. */
+  onClear?: () => void;
 }
 
 /**
@@ -40,6 +42,7 @@ export function PlaceSearch({
   hint,
   shown,
   compact,
+  onClear,
 }: Props) {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -139,28 +142,55 @@ export function PlaceSearch({
       </label>
       <div className="relative flex items-center gap-2">
         {compact?.before}
-        <input
-          ref={input}
-          id={id}
-          disabled={!ready}
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm"
-          placeholder={placeholder}
-          autoComplete="off"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            setProblem(null);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={leave}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowDown' && showing) {
-              event.preventDefault();
-              move(-1, 1);
-            } else if (event.key === 'Escape') setOpen(false);
-          }}
-        />
+        <span className="relative flex min-w-0 flex-1">
+          <input
+            ref={input}
+            id={id}
+            disabled={!ready}
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel py-0 pr-9 pl-3 text-sm"
+            placeholder={placeholder}
+            autoComplete="off"
+            value={text}
+            onChange={(event) => {
+              setText(event.target.value);
+              setProblem(null);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={leave}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' && showing) {
+                event.preventDefault();
+                move(-1, 1);
+              } else if (event.key === 'Escape') setOpen(false);
+            }}
+          />
+          {text && (
+            <button
+              type="button"
+              aria-label={`Clear ${label}`}
+              title="Clear"
+              onClick={() => {
+                setText('');
+                setSuggestions([]);
+                setProblem(null);
+                onClear?.();
+                input.current?.focus();
+              }}
+              className="absolute top-1/2 right-1.5 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden="true">
+                <path
+                  d="M4 4l8 8M12 4l-8 8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          )}
+        </span>
         <button
           type="submit"
           disabled={!ready || busy}
