@@ -31,13 +31,14 @@ export function colorFor(minutes: number, limit: number): string {
 }
 
 /**
- * The hexagons, each in the colour of its band. They are drawn under the basemap's water, so that the shading stops
- * at the shore instead of spreading over the Sound and the lakes, and under roads and names, which stay readable.
+ * The hexagons, each in the colour of its band, over the roads and under the names. The basemap's water is drawn again
+ * over them, so the shading stops at the shore instead of spreading over the Sound and the lakes.
  */
 export function hexOverlay(hexes: FeatureCollection<Polygon, HexProperties> | null, limit: number): MapOverlay {
   return {
     id: 'transit-hexes',
-    beneath: ['water'],
+    under: 'labels',
+    coveredBy: ['water'],
     data: collection(
       hexes?.features.map((hex) => ({
         ...hex,
@@ -49,8 +50,9 @@ export function hexOverlay(hexes: FeatureCollection<Polygon, HexProperties> | nu
         id: TRANSIT_HEX_LAYER_ID,
         type: 'fill',
         paint: {
-          'fill-color': ['get', 'color'], // Stronger than an overlay on top would be: roads and names are drawn over it.
-          'fill-opacity': 0.8,
+          'fill-color': ['get', 'color'],
+          // The roads underneath show through, faintly, to find your way by.
+          'fill-opacity': 0.72,
         },
       },
       {

@@ -156,7 +156,7 @@ describe('TransitWorkspace', () => {
 });
 
 describe('the transit map layers', () => {
-  it('colours hexagons by band and draws them under the water', () => {
+  it('colours hexagons by band, under the names and the water', () => {
     expect(colorFor(0, 60)).toBe('#0b3d2e');
     expect(colorFor(59.5, 60)).toBe('#c4dc9a');
     const overlay = hexOverlay(
@@ -172,7 +172,7 @@ describe('the transit map layers', () => {
       },
       60,
     );
-    expect(overlay.beneath).toEqual(['water']);
+    expect(overlay).toMatchObject({ under: 'labels', coveredBy: ['water'] });
     expect(overlay.data.features[0]?.properties?.['color']).toBe(colorFor(12, 60));
   });
 

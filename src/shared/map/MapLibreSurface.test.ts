@@ -144,17 +144,19 @@ describe('MapLibreSurface', () => {
     expect(spies.addSource).toHaveBeenCalledTimes(1);
   });
 
-  it('draws an overlay under the first basemap layer it names that the style has', () => {
+  it('draws an overlay under the labels, and the basemap layers it names over it', () => {
     const { engine, spies, fire } = fakeEngine();
-    vi.mocked(engine.getLayer).mockImplementation((id: string) => (id === 'water' ? ({} as never) : undefined));
+    const water = { id: 'water', type: 'fill', source: 'openmaptiles', paint: { 'fill-color': '#aecfe2' } };
+    Object.assign(engine, {
+      getStyle: () => ({ layers: [{ id: 'background', type: 'background' }, water, { id: 'label', type: 'symbol' }] }),
+    });
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
-    surface.setOverlay({ ...overlay, id: 'under', beneath: ['sea', 'water'] });
-    surface.setOverlay({ ...overlay, id: 'over', beneath: ['sea'] });
+    surface.setOverlay({ ...overlay, id: 'shade', under: 'labels', coveredBy: ['water', 'missing'] });
     fire('style.load');
-    expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'under' }, 'water');
-    expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'over' });
+    expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'shade' }, 'label');
+    expect(spies.addLayer).toHaveBeenCalledWith({ ...water, id: 'shade-over-water' }, 'label');
+    expect(spies.addLayer).toHaveBeenCalledTimes(2);
   });
-
   it('restores overlays after a basemap change and ignores the current basemap', () => {
     const { engine, spies, fire } = fakeEngine();
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);

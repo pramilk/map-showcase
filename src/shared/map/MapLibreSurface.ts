@@ -1,4 +1,5 @@
 import type {
+  AddLayerObject,
   GeoJSONSource,
   MapGeoJSONFeature,
   Map as MapLibreMap,
@@ -47,6 +48,7 @@ export type MapEngine = Pick<
   | 'project'
   | 'unproject'
   | 'getLayer'
+  | 'getStyle'
   | 'queryRenderedFeatures'
   | 'addImage'
   | 'hasImage'
@@ -382,10 +384,14 @@ export class MapLibreSurface implements MapSurface {
       return;
     }
     this.#map.addSource(overlay.id, { type: 'geojson', data: overlay.data });
-    const before = overlay.beneath?.find((id) => this.#map.getLayer(id));
-    for (const layer of overlay.layers) {
-      if (before) this.#map.addLayer({ ...layer, source: overlay.id }, before);
-      else this.#map.addLayer({ ...layer, source: overlay.id });
+    const basemap = overlay.under || overlay.coveredBy ? (this.#map.getStyle()?.layers ?? []) : [];
+    const before = overlay.under === 'labels' ? basemap.find((layer) => layer.type === 'symbol')?.id : undefined;
+    const add = (layer: AddLayerObject) => (before ? this.#map.addLayer(layer, before) : this.#map.addLayer(layer));
+    for (const layer of overlay.layers) add({ ...layer, source: overlay.id });
+    // The basemap's own layers drawn again on top, under the same id with the overlay's name, such as its water.
+    for (const id of overlay.coveredBy ?? []) {
+      const layer = basemap.find((candidate) => candidate.id === id);
+      if (layer) add({ ...layer, id: `${overlay.id}-over-${id}` } as AddLayerObject);
     }
   }
 }
