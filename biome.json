@@ -12,6 +12,7 @@
       "!public/geo",
       "!src/shared/world",
       "!src/features/disputed/data",
+      "!src/features/outline/data",
       "!test-results",
       "!playwright-report"
     ]

@@ -1,0 +1,15 @@
+---
+import { OUTLINE_PAGE } from '../content/outline';
+import { OutlineWorkspace } from '../features/outline/components/OutlineWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('guess-the-outline');
+---
+
+<ToolPageLayout demo={demo} page={OUTLINE_PAGE}>
+  <OutlineWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={OUTLINE_PAGE.quickSteps} />
+  </OutlineWorkspace>
+</ToolPageLayout>

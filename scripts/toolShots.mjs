@@ -53,5 +53,13 @@ export const SHOTS = [
       await page.getByLabel('Join them in the order taken').check();
     },
   },
+  {
+    name: 'outline',
+    path: '/guess-the-outline/',
+    act: async (page) => {
+      await page.getByRole('button', { name: /Start a round/ }).click();
+      await page.getByRole('img', { name: 'The outline of a country to be guessed' }).waitFor();
+    },
+  },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];

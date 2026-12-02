@@ -124,4 +124,9 @@ export const MAP_DATA = [
     note: 'Elevation data, combined from several public sources.',
   },
   { name: 'Natural Earth', url: 'https://www.naturalearthdata.com', note: 'Public domain world coastline.' },
+  {
+    name: 'US Census Bureau state boundaries',
+    url: 'https://github.com/topojson/us-atlas',
+    note: 'The outlines of the states in the outline game, from the Census Bureau (a work of the US government) as packaged by us-atlas (ISC).',
+  },
 ] as const;

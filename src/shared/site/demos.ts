@@ -12,6 +12,7 @@ export const SECTIONS = {
   tools: 'Tools',
   places: 'Places',
   world: 'World',
+  games: 'Games',
   live: 'Live data',
 } as const;
 
@@ -115,6 +116,13 @@ export const DEMOS: readonly Demo[] = [
     section: 'world',
     title: 'Eclipse map',
     summary: 'Where eclipses of the sun and moon can be seen.',
+    status: 'live',
+  },
+  {
+    slug: 'guess-the-outline',
+    section: 'games',
+    title: 'Guess the outline',
+    summary: 'Name countries and US states from their shape alone.',
     status: 'live',
   },
   {

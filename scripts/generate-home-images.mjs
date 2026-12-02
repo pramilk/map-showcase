@@ -48,6 +48,8 @@ const CARDS = {
   },
   'antipode-map': { shot: 'antipode', crop: { left: 430, top: 72, width: 460, height: 288 } },
   'day-night-map': { shot: 'day-night' },
+  // The question card: the outline and the names to choose from.
+  'guess-the-outline': { shot: 'outline', crop: { left: 400, top: 56, width: 860, height: 538 } },
   'eclipse-map': { shot: 'eclipse-spain', crop: { left: 350, top: 70, width: 870, height: 544 } },
 };
 const DEFAULT_CROP = { left: 400, top: 70, width: 800, height: 500 };
