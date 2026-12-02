@@ -46,7 +46,7 @@ export function JigsawWorkspace({ children, maker = makePuzzle }: Props) {
     decodeJigsawView,
     encodeJigsawView,
   );
-  const { pieces, basemap, camera } = state;
+  const { pieces, turned, basemap, camera } = state;
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const mapBox = useRef<HTMLDivElement>(null);
@@ -90,6 +90,7 @@ export function JigsawWorkspace({ children, maker = makePuzzle }: Props) {
         mapBox: mapBox.current,
         frame: frame.current,
         pieces,
+        turned,
         onProgress: (done, total) => setProgress({ label: `Cutting the pieces, ${done} of ${total}`, done, total }),
       });
       setPuzzle(made);
@@ -155,11 +156,37 @@ export function JigsawWorkspace({ children, maker = makePuzzle }: Props) {
                       value={placed}
                       aria-label="Pieces in place"
                     />
-                    <p className="text-xs leading-relaxed text-muted">
-                      Drag a piece to move it. Pieces that fit snap together and then move as one; a piece near its
-                      place in the frame locks there. Drag the table to move it; pinch or use the wheel to zoom; twist
-                      two fingers or use ⟲ ⟳ to turn it.
-                    </p>
+                    <div className="rounded-xl bg-tint p-3">
+                      <h2 className="mb-1.5 text-sm font-semibold">How to play</h2>
+                      <ol className="flex list-decimal flex-col gap-1.5 pl-4 text-xs leading-relaxed">
+                        <li>
+                          <strong>Pick up a piece:</strong> point at it (the pointer becomes a hand) and press the mouse
+                          button, or put your finger on it.
+                        </li>
+                        <li>
+                          <strong>Move it:</strong> keep pressing and drag. Let go to put it down. The piece you last
+                          touched glows yellow.
+                        </li>
+                        <li>
+                          <strong>Fit it:</strong> let go of it beside a piece it belongs to, or near its place in the
+                          dashed frame. It snaps in; pieces joined move as one, and pieces in the frame stay there.
+                        </li>
+                        {puzzle.board.turned && (
+                          <li>
+                            <strong>Turn it:</strong> click or tap the piece without dragging, press R, or use ⟲ ⟳. A
+                            piece only fits the right way up.
+                          </li>
+                        )}
+                        <li>
+                          <strong>Move around:</strong> drag an empty part of the table. Zoom with the wheel, two
+                          fingers, or + and −. Fit shows the whole table.
+                        </li>
+                      </ol>
+                      <p className="mt-2 text-xs text-muted">
+                        Keyboard: click a piece, then move it with the arrow keys (Shift for bigger steps)
+                        {puzzle.board.turned ? ' and turn it with R' : ''}.
+                      </p>
+                    </div>
                   </>
                 )}
                 <div className="grid grid-cols-2 gap-2">
@@ -229,6 +256,19 @@ export function JigsawWorkspace({ children, maker = makePuzzle }: Props) {
                       : `${suggested} pieces is a good start.`}
                     {pieces >= 250 && ' This many pieces are small; zoom in to place them.'}
                   </p>
+                  <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-line px-3 text-sm has-checked:border-accent">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-accent"
+                      checked={turned}
+                      disabled={!ready}
+                      onChange={(event) => update({ turned: event.target.checked })}
+                    />
+                    <span>
+                      <span className="font-semibold">Turned pieces</span>
+                      <span className="block text-xs text-muted">Harder: turn each piece the right way up too.</span>
+                    </span>
+                  </label>
                 </fieldset>
 
                 <button

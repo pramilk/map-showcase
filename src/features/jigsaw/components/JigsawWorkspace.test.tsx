@@ -27,11 +27,18 @@ vi.mock('../../../shared/map/MapCanvas', () => ({
 }));
 
 /** A puzzle of four pieces, made with no map and no canvas. */
-const maker: PuzzleMaker = async ({ onProgress }) => {
+const maker: PuzzleMaker = async ({ onProgress, turned }) => {
   const grid = { columns: 2, rows: 2, pieces: 4 };
   onProgress(4, 4);
   return {
-    board: newBoard({ grid, cellWidth: 100, cellHeight: 80, table: { width: 600, height: 400 }, random: seeded(1) }),
+    board: newBoard({
+      grid,
+      cellWidth: 100,
+      cellHeight: 80,
+      table: { width: 600, height: 400 },
+      random: seeded(1),
+      turned,
+    }),
     sprites: Array.from({ length: 4 }, () => ({
       canvas: document.createElement('canvas'),
       margin: 0,
@@ -94,6 +101,26 @@ describe('JigsawWorkspace', () => {
     // And another can be made.
     fireEvent.click(screen.getByRole('button', { name: 'Make another' }));
     expect(screen.getByRole('button', { name: 'Make the puzzle' })).toBeTruthy();
+  });
+
+  it('says how to play, and with turned pieces, how to turn them, and turns a piece back for the help button', async () => {
+    render(<JigsawWorkspace maker={maker}>heading</JigsawWorkspace>);
+    const option = await screen.findByRole('checkbox', { name: /Turned pieces/ });
+    await waitFor(() => expect((option as HTMLInputElement).disabled).toBe(false));
+    fireEvent.click(option);
+    await waitFor(() => expect(window.location.hash).toContain('turn=1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Make the puzzle' }));
+    await screen.findByRole('region', { name: 'Your puzzle' });
+    expect(screen.getByRole('heading', { name: 'How to play' })).toBeTruthy();
+    expect(screen.getByText(/Pick up a piece:/)).toBeTruthy();
+    expect(screen.getByText(/Turn it:/)).toBeTruthy();
+    // Nothing is chosen yet, so there is nothing to turn.
+    expect((screen.getByRole('button', { name: 'Turn the chosen piece right' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    // Placing a piece for you turns it the right way up first.
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Place one for me' }));
+    expect((await screen.findByRole('status')).textContent).toContain('Done!');
   });
 
   it('shows the picture on request, and goes back to choosing', async () => {

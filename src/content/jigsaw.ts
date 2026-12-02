@@ -8,10 +8,12 @@ export const JIGSAW_PAGE: ToolPageText = {
   quickSteps: ['Frame a place on the map', 'Choose the pieces', 'Put it together'],
   steps: [
     'Move and zoom the map until the frame holds the picture you want, or search for a city, or press “Surprise me”.',
-    'Choose how many pieces: 24 for a quick one up to 500 for a long evening.',
-    'Press “Make the puzzle”. The picture is taken, cut into pieces and scattered on a table.',
-    'Drag pieces to move them. Pieces that fit snap together and move as one, and a piece near its place in the frame locks there.',
-    'Peek at the picture if you are stuck, or press “Place one for me”. Drag the table to move it; pinch or use the wheel to zoom.',
+    'Choose how many pieces: 24 for a quick one up to 500 for a long evening. Tick “Turned pieces” for a harder puzzle in which each piece must also be turned the right way up.',
+    'Press “Make the puzzle”. The picture is taken, cut into pieces and laid out round the frame.',
+    'To pick up a piece, point at it (the pointer becomes a hand) and press the mouse button, or put your finger on it. Keep pressing and drag it; let go to put it down. The piece you last touched glows yellow, and the arrow keys move it too.',
+    'Let go of a piece beside one it fits, or near its place in the dashed frame, and it snaps in. Joined pieces move as one, and pieces in the frame stay there.',
+    'With turned pieces, click or tap a piece without dragging to turn it a quarter turn, or press R, or use the ⟲ ⟳ buttons.',
+    'Peek at the picture if you are stuck, or press “Place one for me”. Drag an empty part of the table to move it; pinch, use the wheel or + and − to zoom.',
   ],
   figures: [
     {
@@ -26,7 +28,12 @@ export const JIGSAW_PAGE: ToolPageText = {
     {
       question: 'Does it work on a phone?',
       answer:
-        'Yes: drag with a finger, pinch to zoom, and drag the table to move it. Up to 60 pieces are comfortable on a phone; 500 are small, so zoom in to place them.',
+        'Yes: put a finger on a piece and drag it, tap it to turn it if the pieces are turned, pinch to zoom, and drag the empty table to move it. Up to 60 pieces are comfortable on a phone; 500 are small, so zoom in to place them.',
+    },
+    {
+      question: 'Can I turn the pieces?',
+      answer:
+        'Tick “Turned pieces” before making the puzzle. The pieces are then laid out turned by quarter turns, and a piece only fits, and only locks in the frame, once it is the right way up. Click or tap a piece to turn it, press R, or use the ⟲ ⟳ buttons.',
     },
     {
       question: 'Is the picture sent anywhere?',

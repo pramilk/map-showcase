@@ -1,5 +1,5 @@
 // Drawing the table: the frame the picture goes in, the pieces that are in their place, and the loose ones on top.
-import { type Board, LOCKED } from '../domain/board';
+import { type Board, centreOf, LOCKED, type Piece, quarterTurn } from '../domain/board';
 import type { Sprite } from './sprites';
 
 /** How the table is seen: scaled, and moved so that its point (0, 0) is at (x, y) on the screen, in CSS pixels. */
@@ -16,8 +16,24 @@ export interface DrawOptions {
   peek: CanvasImageSource | null;
   /** The group being carried, which is drawn with a shadow under it. */
   carried: number | null;
-  /** Colours for the frame, from the page's theme. */
-  colors: { frame: string; frameEdge: string };
+  /** The group last touched, which keys and the turn buttons act on; it is drawn with a glow round it. */
+  selected: number | null;
+  /** Colours for the frame and the glow, from the page's theme. */
+  colors: { frame: string; frameEdge: string; selected: string };
+}
+
+/** Draws a piece where it lies, turned about the middle of its cell. */
+function drawPiece(context: CanvasRenderingContext2D, board: Board, piece: Piece, sprite: Sprite): void {
+  if (piece.turns === 0) {
+    context.drawImage(sprite.canvas, piece.x - sprite.margin, piece.y - sprite.margin);
+    return;
+  }
+  const centre = centreOf(board, piece);
+  context.save();
+  context.translate(centre.x, centre.y);
+  context.rotate((piece.turns * Math.PI) / 2);
+  context.drawImage(sprite.canvas, -board.cellWidth / 2 - sprite.margin, -board.cellHeight / 2 - sprite.margin);
+  context.restore();
 }
 
 /** The table point under a point of the screen. */
@@ -43,7 +59,7 @@ export function drawBoard(
   board: Board,
   sprites: readonly Sprite[],
   view: View,
-  { peek, carried, colors }: DrawOptions,
+  { peek, carried, selected, colors }: DrawOptions,
   width: number,
   height: number,
   pixelRatio: number,
@@ -92,27 +108,51 @@ export function drawBoard(
       if (piece.group !== group) continue;
       const sprite = sprites[piece.row * board.columns + piece.column];
       if (!sprite) continue;
-      const x = piece.x - sprite.margin;
-      const y = piece.y - sprite.margin;
-      if (x > right || y > bottom || x + sprite.canvas.width < left || y + sprite.canvas.height < top) continue;
-      context.drawImage(sprite.canvas, x, y);
+      // Half the image's larger side round its middle holds it however it is turned.
+      const centre = centreOf(board, piece);
+      const reach = Math.max(sprite.canvas.width, sprite.canvas.height) / 2;
+      if (centre.x - reach > right || centre.y - reach > bottom || centre.x + reach < left || centre.y + reach < top)
+        continue;
+      drawPiece(context, board, piece, sprite);
     }
+  };
+  /** A group with a shadow or a glow: drawn once with it, then again without, so the glow is only round the edge. */
+  const drawLit = (group: number, light: (context: CanvasRenderingContext2D) => void) => {
+    context.save();
+    light(context);
+    drawGroup(group);
+    context.restore();
+    drawGroup(group);
   };
 
   drawGroup(LOCKED);
   for (const group of board.order) {
-    if (group === carried) {
-      context.save();
-      context.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      context.shadowBlur = 18 * pixelRatio;
-      context.shadowOffsetY = 6 * pixelRatio;
-      drawGroup(group);
-      context.restore();
-    } else drawGroup(group);
+    if (group === carried)
+      drawLit(group, (lit) => {
+        lit.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        lit.shadowBlur = 18 * pixelRatio;
+        lit.shadowOffsetY = 6 * pixelRatio;
+      });
+    else if (group === selected)
+      drawLit(group, (lit) => {
+        lit.shadowColor = colors.selected;
+        lit.shadowBlur = 14 * pixelRatio;
+      });
+    else drawGroup(group);
   }
 }
 
-/** The loose piece, if any, under a point of the table: the one on top where several lie. */
+/** A point of the table in a piece's own image, as if the piece were not turned. */
+export function pointInPiece(board: Board, piece: Piece, margin: number, x: number, y: number) {
+  const centre = centreOf(board, piece);
+  const back = quarterTurn({ x: x - centre.x, y: y - centre.y }, -piece.turns);
+  return { x: back.x + board.cellWidth / 2 + margin, y: back.y + board.cellHeight / 2 + margin };
+}
+
+/**
+ * The loose piece, if any, under a point of the table: the one on top where several lie. A point on a piece's outline
+ * counts first; failing that, a point in its cell does, so that a blank between tabs is not a hole a click falls through.
+ */
 export function pieceAt(
   board: Board,
   sprites: readonly Sprite[],
@@ -121,17 +161,28 @@ export function pieceAt(
   y: number,
 ) {
   const onTop = new Map(board.order.map((group, index) => [group, index]));
-  let found: { index: number; rank: number } | null = null;
+  let onOutline: { piece: Piece; rank: number } | null = null;
+  let inCell: { piece: Piece; rank: number } | null = null;
+  // The outlines are in the images' own pixels; the canvas may be zoomed and turned for drawing, which would move them.
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
   board.pieces.forEach((piece, index) => {
     const rank = onTop.get(piece.group);
     if (rank === undefined) return;
     const sprite = sprites[index];
     if (!sprite) return;
-    const localX = x - piece.x + sprite.margin;
-    const localY = y - piece.y + sprite.margin;
-    if (localX < 0 || localY < 0 || localX > sprite.canvas.width || localY > sprite.canvas.height) return;
-    if (!context.isPointInPath(sprite.path, localX, localY)) return;
-    if (!found || rank > found.rank) found = { index, rank };
+    const local = pointInPiece(board, piece, sprite.margin, x, y);
+    if (local.x < 0 || local.y < 0 || local.x > sprite.canvas.width || local.y > sprite.canvas.height) return;
+    if (context.isPointInPath(sprite.path, local.x, local.y)) {
+      if (!onOutline || rank > onOutline.rank) onOutline = { piece, rank };
+      return;
+    }
+    const cellX = local.x - sprite.margin;
+    const cellY = local.y - sprite.margin;
+    const inside = cellX >= 0 && cellY >= 0 && cellX <= board.cellWidth && cellY <= board.cellHeight;
+    if (inside && (!inCell || rank > inCell.rank)) inCell = { piece, rank };
   });
-  return found === null ? null : (board.pieces[(found as { index: number }).index] ?? null);
+  context.restore();
+  const best = (onOutline ?? inCell) as { piece: Piece } | null;
+  return best?.piece ?? null;
 }

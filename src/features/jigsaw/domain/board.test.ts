@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   type Board,
+  centreOf,
   isSolved,
   LOCKED,
   membersOf,
@@ -9,9 +10,11 @@ import {
   type Piece,
   placedCount,
   placeOf,
+  quarterTurn,
   raise,
   SNAP,
   settle,
+  turnGroup,
 } from './board';
 import { seeded } from './cutting';
 
@@ -42,6 +45,108 @@ describe('newBoard', () => {
       expect(overlaps).toBe(false);
     }
   });
+
+  it('lays the pieces apart where there is room, none on another, all the right way up unless asked', () => {
+    const board = make();
+    for (const [i, a] of board.pieces.entries())
+      for (const b of board.pieces.slice(i + 1))
+        expect(Math.abs(a.x - b.x) >= 100 || Math.abs(a.y - b.y) >= 100).toBe(true);
+    expect(board.pieces.every((piece) => piece.turns === 0)).toBe(true);
+    expect(board.turned).toBe(false);
+  });
+
+  it('keeps the pieces of a real-sized puzzle apart, on a table as large as the page makes it', () => {
+    const big = { columns: 12, rows: 8, pieces: 96 };
+    const board = newBoard({
+      grid: big,
+      cellWidth: 100,
+      cellHeight: 100,
+      table: { width: 1200 * 2.1, height: 800 * 2.1 },
+      random: seeded(7),
+    });
+    let touching = 0;
+    for (const [i, a] of board.pieces.entries())
+      for (const b of board.pieces.slice(i + 1)) if (Math.abs(a.x - b.x) < 100 && Math.abs(a.y - b.y) < 100) touching++;
+    expect(touching).toBe(0);
+  });
+
+  it('scatters pieces turned when asked', () => {
+    const board = newBoard({
+      grid,
+      cellWidth: 100,
+      cellHeight: 80,
+      table: { width: 1200, height: 900 },
+      random: seeded(3),
+      turned: true,
+    });
+    expect(board.turned).toBe(true);
+    expect(new Set(board.pieces.map((piece) => piece.turns)).size).toBeGreaterThan(1);
+  });
+});
+
+describe('turning', () => {
+  it('turns vectors a quarter at a time, clockwise on the screen', () => {
+    expect(quarterTurn({ x: 1, y: 0 }, 1)).toEqual({ x: -0, y: 1 });
+    expect(quarterTurn({ x: 1, y: 0 }, 2)).toEqual({ x: -1, y: -0 });
+    expect(quarterTurn({ x: 1, y: 0 }, -1)).toEqual({ x: 0, y: -1 });
+    expect(quarterTurn({ x: 3, y: 4 }, 4)).toEqual({ x: 3, y: 4 });
+  });
+
+  it('turns a joined group about its middle, keeping it together, and four turns bring it back', () => {
+    const board = make();
+    const left = at(board, 0, 0);
+    const right = at(board, 1, 0);
+    put(left, 100, 100);
+    put(right, 200, 100);
+    settle(board, right.group);
+    expect(left.group).toBe(right.group);
+    turnGroup(board, left.group, 1);
+    expect([left.turns, right.turns]).toEqual([1, 1]);
+    // Side by side, turned clockwise: the right-hand piece is now below the left one.
+    expect(centreOf(board, right).x - centreOf(board, left).x).toBeCloseTo(0, 9);
+    expect(centreOf(board, right).y - centreOf(board, left).y).toBeCloseTo(100, 9);
+    for (let i = 0; i < 3; i++) turnGroup(board, left.group, 1);
+    expect([left.x, left.y, right.x, right.y].map((n) => Math.round(n))).toEqual([100, 100, 200, 100]);
+    expect(left.turns).toBe(0);
+  });
+
+  it('turns about a given point, which stays where it is', () => {
+    const board = make();
+    const piece = at(board, 0, 0);
+    put(piece, 100, 100);
+    const centre = centreOf(board, piece);
+    turnGroup(board, piece.group, -1, centre);
+    expect(centreOf(board, piece)).toEqual(centre);
+    expect(piece.turns).toBe(3);
+  });
+
+  it('does not lock a turned piece in its place, nor join pieces turned differently', () => {
+    const board = make();
+    const piece = at(board, 2, 1);
+    const place = placeOf(board, piece);
+    put(piece, place.x + 5, place.y);
+    piece.turns = 1;
+    expect(settle(board, piece.group).locked).toBe(false);
+
+    const left = at(board, 0, 0);
+    const right = at(board, 1, 0);
+    put(left, 100, 100);
+    put(right, 205, 100);
+    right.turns = 2;
+    expect(settle(board, right.group).joins).toBe(0);
+  });
+
+  it('joins turned pieces where they fit as turned: a half-turned pair has its right piece on the left', () => {
+    const board = make();
+    const left = at(board, 0, 0);
+    const right = at(board, 1, 0);
+    left.turns = 2;
+    right.turns = 2;
+    put(left, 300, 100);
+    put(right, 300 - 100 + 6, 100 + 4);
+    expect(settle(board, right.group).joins).toBe(1);
+    expect([right.x, right.y]).toEqual([200, 100]);
+  });
 });
 
 describe('moving', () => {
@@ -64,7 +169,7 @@ describe('settle', () => {
     const place = placeOf(board, piece);
     put(piece, place.x + 12, place.y - 9);
     const result = settle(board, piece.group);
-    expect(result).toEqual({ joins: 1, locked: true });
+    expect(result).toEqual({ joins: 1, locked: true, group: LOCKED });
     expect([piece.x, piece.y]).toEqual([place.x, place.y]);
     expect(piece.group).toBe(LOCKED);
     expect(board.order).not.toContain(LOCKED);
@@ -75,7 +180,7 @@ describe('settle', () => {
     const board = make();
     const piece = at(board, 0, 0);
     put(piece, 50, 50);
-    expect(settle(board, piece.group)).toEqual({ joins: 0, locked: false });
+    expect(settle(board, piece.group)).toEqual({ joins: 0, locked: false, group: piece.group });
     expect(piece.group).not.toBe(LOCKED);
   });
 

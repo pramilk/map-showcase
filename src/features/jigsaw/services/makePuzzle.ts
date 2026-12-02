@@ -17,6 +17,8 @@ export interface PuzzleRequest {
   mapBox: HTMLElement;
   frame: HTMLElement;
   pieces: number;
+  /** Scatters the pieces turned. */
+  turned: boolean;
   onProgress: (done: number, total: number) => void;
 }
 
@@ -59,10 +61,13 @@ export function cropToFrame(shot: HTMLCanvasElement, mapBox: HTMLElement, frame:
   return out;
 }
 
-/** Table room for the pieces: more than the picture itself, and more the more pieces there are. */
-const tableFactor = (pieces: number) => (pieces > 120 ? 2.3 : 1.8);
+/**
+ * Table room for the pieces, as a multiple of the picture's sides: enough that the pieces can lie apart round the
+ * frame, with room between them for their tabs, and more the more pieces there are.
+ */
+const tableFactor = (pieces: number) => (pieces > 120 ? 2.4 : 2.1);
 
-export const makePuzzle: PuzzleMaker = async ({ surface, mapBox, frame, pieces, onProgress }) => {
+export const makePuzzle: PuzzleMaker = async ({ surface, mapBox, frame, pieces, turned, onProgress }) => {
   const shot = await surface.capture();
   const picture = cropToFrame(shot, mapBox, frame);
   const grid = gridFor(pieces, picture.width / picture.height);
@@ -80,6 +85,7 @@ export const makePuzzle: PuzzleMaker = async ({ surface, mapBox, frame, pieces, 
     cellHeight,
     table: { width: picture.width * factor, height: picture.height * factor },
     random: seeded(seed + 1),
+    turned,
   });
   return { board, sprites, picture };
 };

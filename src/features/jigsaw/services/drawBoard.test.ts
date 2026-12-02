@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { pinned, tableAt, type View } from './drawBoard';
+import { newBoard } from '../domain/board';
+import { seeded } from '../domain/cutting';
+import { pinned, pointInPiece, tableAt, type View } from './drawBoard';
+
+describe('finding a point on a piece', () => {
+  const board = newBoard({
+    grid: { columns: 2, rows: 1, pieces: 2 },
+    cellWidth: 100,
+    cellHeight: 60,
+    table: { width: 600, height: 400 },
+    random: seeded(1),
+  });
+  const piece = board.pieces[0] ?? { column: 0, row: 0, x: 0, y: 0, group: 1, turns: 0 };
+
+  it('puts a point of the table in the piece image, past its margin', () => {
+    piece.x = 50;
+    piece.y = 40;
+    piece.turns = 0;
+    expect(pointInPiece(board, piece, 10, 60, 45)).toEqual({ x: 20, y: 15 });
+  });
+
+  it('turns the point back for a turned piece: a quarter turn puts its top-left corner at the top right', () => {
+    piece.x = 50;
+    piece.y = 40;
+    piece.turns = 1;
+    // The cell's middle is (100, 70). Turned clockwise, its top-left corner (50, 40) is drawn at (130, 20).
+    const corner = pointInPiece(board, piece, 0, 130, 20);
+    expect(corner.x).toBeCloseTo(0, 9);
+    expect(corner.y).toBeCloseTo(0, 9);
+  });
+});
 
 describe('the turned table', () => {
   const view: View = { scale: 2, x: 100, y: 50, angle: Math.PI / 6 };
