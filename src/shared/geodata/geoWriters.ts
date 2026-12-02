@@ -238,7 +238,7 @@ export function writeGpx(collection: FeatureCollection): GeoWriteResult {
     }
   }
   const text = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="DevMicroTools GeoJSON Viewer" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="MapShowcase map file viewer" xmlns="http://www.topografix.com/GPX/1/1">
 ${[...waypoints, ...tracks].join('\n')}
 </gpx>`;
   const notes: string[] = [];

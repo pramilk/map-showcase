@@ -151,7 +151,7 @@ const RECTANGLE_STATES_WKT = `POLYGON ((-109.05 37, -102.05 37, -102.05 41, -109
 POLYGON ((-111.05 41, -104.05 41, -104.05 45, -111.05 45, -111.05 41))`;
 
 const LOOP_RUN_GPX = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="DevMicroTools sample" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="MapShowcase sample" xmlns="http://www.topografix.com/GPX/1/1">
   <wpt lat="40.7853" lon="-73.9584"><ele>33</ele><name>Start / finish</name></wpt>
   <trk>
     <name>Reservoir loop (sample run)</name>
