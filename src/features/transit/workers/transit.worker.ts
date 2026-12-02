@@ -2,6 +2,7 @@
 // follow the streets of the site's routing graph, read a tile at a time as for the other routing tools.
 import { PMTiles } from 'pmtiles';
 import { PmtilesTileProvider } from '../../../shared/routing/PmtilesTileProvider';
+import { RoutePlanner } from '../../../shared/routing/RoutePlanner';
 import { ARCHIVE_PATH, ROUTING_ARCHIVE } from '../../../shared/routing/routingData';
 import { timetableLoader } from '../services/loadTimetable';
 import { streetWalk } from '../services/streetWalk';
@@ -15,8 +16,11 @@ const scope = self as unknown as {
 
 const { origin } = self.location;
 const tiles = new PmtilesTileProvider(new PMTiles(new URL(`${ARCHIVE_PATH}${ROUTING_ARCHIVE}`, origin).href));
-const service = new TransitService(timetableLoader(origin), (place, reach, maxSeconds) =>
-  streetWalk(place, tiles, reach.grid, reach.network.stops, maxSeconds),
+const planner = new RoutePlanner(tiles);
+const service = new TransitService(
+  timetableLoader(origin),
+  (place, reach, maxSeconds) => streetWalk(place, tiles, reach.grid, reach.network.stops, maxSeconds),
+  async (from, to) => (await planner.leg(from, to, 'walk')).line.map(({ lat, lon }): [number, number] => [lon, lat]),
 );
 
 scope.onmessage = ({ data }) => {

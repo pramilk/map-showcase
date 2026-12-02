@@ -31,14 +31,13 @@ export function colorFor(minutes: number, limit: number): string {
 }
 
 /**
- * The hexagons, each in the colour of its band, over the roads and under the names. The basemap's water is drawn again
- * over them, so the shading stops at the shore instead of spreading over the Sound and the lakes.
+ * The hexagons, each in the colour of its band, over the roads and under the names. Only hexagons someone can walk to
+ * are there, so the shading keeps to the land, and bridges and ferry routes stay in sight.
  */
 export function hexOverlay(hexes: FeatureCollection<Polygon, HexProperties> | null, limit: number): MapOverlay {
   return {
     id: 'transit-hexes',
     under: 'labels',
-    coveredBy: ['water'],
     data: collection(
       hexes?.features.map((hex) => ({
         ...hex,
@@ -160,7 +159,7 @@ export function tripOverlay(from: LatLon | null, to: LatLon | null, journey: Jou
         properties: { kind: 'walk' },
         geometry: {
           type: 'LineString',
-          coordinates: [
+          coordinates: leg.path ?? [
             [start.lon, start.lat],
             [end.lon, end.lat],
           ],

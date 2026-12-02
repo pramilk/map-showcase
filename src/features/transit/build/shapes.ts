@@ -41,8 +41,10 @@ export function simplify(xs: readonly number[], ys: readonly number[], tolerance
 }
 
 /**
- * For each stop, in order, the index of the shape point nearest it, never going back along the shape: a line that
- * passes the same place twice, such as a loop, is cut where the vehicle actually is at that stop.
+ * For each stop, in order, the segment of the shape nearest it (segment i runs from point i to point i + 1), never
+ * going back along the shape: a line that passes the same place twice, such as a loop, is cut where the vehicle actually
+ * is at that stop. A ride is then the stop, the points between, and the next stop, so it reaches both stops even where
+ * the shape has few points.
  */
 export function stopCuts(
   shapeX: readonly number[],
@@ -51,14 +53,22 @@ export function stopCuts(
   stopY: readonly number[],
 ): number[] {
   const cuts: number[] = [];
+  const last = Math.max(0, shapeX.length - 2);
   let from = 0;
   for (let s = 0; s < stopX.length; s++) {
     const x = stopX[s] as number;
     const y = stopY[s] as number;
     let best = from;
     let bestDistance = Number.POSITIVE_INFINITY;
-    for (let i = from; i < shapeX.length; i++) {
-      const distance = Math.hypot((shapeX[i] as number) - x, (shapeY[i] as number) - y);
+    for (let i = from; i <= last; i++) {
+      const distance = toSegment(
+        x,
+        y,
+        shapeX[i] as number,
+        shapeY[i] as number,
+        shapeX[i + 1] ?? (shapeX[i] as number),
+        shapeY[i + 1] ?? (shapeY[i] as number),
+      );
       if (distance < bestDistance) {
         bestDistance = distance;
         best = i;
@@ -70,4 +80,13 @@ export function stopCuts(
     from = best;
   }
   return cuts;
+}
+
+/** Distance from a point to the segment from (ax, ay) to (bx, by). */
+function toSegment(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length));
+  return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }

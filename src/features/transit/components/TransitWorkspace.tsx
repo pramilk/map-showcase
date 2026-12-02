@@ -2,11 +2,13 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
+import { useAddressNames } from '../../../shared/geocode/useAddressNames';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
+import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { formatDate } from '../domain/formatTime';
 import type { DayKind } from '../domain/transitDay';
@@ -25,11 +27,20 @@ import {
 } from '../domain/transitViewState';
 import { useTransitSearch } from '../hooks/useTransitSearch';
 import { browserTransitSearch, type TransitSearch } from '../services/TransitClient';
-import type { LinesAnswer, PlanAnswer, ReachAnswer, TimetableInfo, TransitJob } from '../services/transitMessages';
+import type {
+  LinesAnswer,
+  PlanAnswer,
+  ReachAnswer,
+  TimetableAnswer,
+  TimetableInfo,
+  TransitJob,
+} from '../services/transitMessages';
 import { JourneyList } from './JourneyList';
 import { ReachLegend } from './ReachLegend';
+import { RouteTimetableCard } from './RouteTimetableCard';
 import { Segmented } from './Segmented';
 import { VEHICLE_NAMES } from './TransitIcons';
+import { TripEnds } from './TripEnds';
 import {
   hexOverlay,
   linesOverlay,
@@ -50,6 +61,20 @@ const REGION_VIEW = { lon: REGION.centre[0], lat: REGION.centre[1], zoom: 10.5, 
 
 const DAY_LABELS: Record<DayKind, string> = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
 const LABEL = 'text-xs font-semibold tracking-[0.08em] text-muted uppercase';
+
+/** "Route 40" for a numbered route, else its own name, such as "1 Line". */
+const routeTitle = (name: string) => (/^\d/.test(name) ? `Route ${name}` : name);
+
+/** The routes of these line features, each once, in the order given. */
+function routesAt(lines: LinesAnswer['lines'] | undefined, indexes: readonly number[]) {
+  const seen = new Set<number>();
+  return indexes.flatMap((index) => {
+    const line = lines?.features[index]?.properties;
+    if (!line || seen.has(line.routeIndex)) return [];
+    seen.add(line.routeIndex);
+    return [line];
+  });
+}
 
 interface Props {
   /** The static heading and introduction, rendered by the page. */
@@ -91,10 +116,37 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const reach = useTransitSearch<ReachAnswer>(reachJob, search);
   const lines = useTransitSearch<LinesAnswer>(linesJob, search);
   const plan = useTransitSearch<PlanAnswer>(planJob, search);
+
+  // A clicked line: the routes that run there, and the one whose timetable is open.
+  const [lineChoice, setLineChoice] = useState<{
+    routes: { index: number; name: string; color: string }[];
+    route: number;
+  } | null>(null);
+  const timetableJob: TransitJob | null = lineChoice
+    ? { type: 'timetable', region: REGION.id, kind: day, route: lineChoice.route }
+    : null;
+  const timetable = useTransitSearch<TimetableAnswer>(timetableJob, search);
   const current = mode === 'reach' ? reach : plan;
   const info: TimetableInfo | null = reach.answer?.info ?? plan.answer?.info ?? lines.answer?.info ?? null;
 
   const journeys = plan.answer?.journeys ?? [];
+  // The next answer is brought into view: for an example, a place typed in, or a shared link with no view of its own.
+  // A click or a drag leaves the map where the visitor put it.
+  const frameNext = useRef(false);
+
+  // What the A and B boxes say: the name chosen in the box, or else the address found at a pin on the map.
+  const [typed, setTyped] = useState<ReadonlyMap<string, string>>(new Map());
+  const addresses = useAddressNames(
+    ready && mode === 'trip' ? [from, to].filter((point): point is LatLon => point !== null) : [],
+  );
+  const nameOf = (point: LatLon | null) =>
+    point ? (typed.get(formatPoint(point)) ?? addresses.get(formatPoint(point)) ?? null) : null;
+  const choose = (end: 'from' | 'to', { name, lat, lon }: LatLon & { name: string }) => {
+    const point = { lat, lon };
+    setTyped((now) => new Map(now).set(formatPoint(point), name));
+    frameNext.current = true;
+    update(end === 'from' ? { from: point } : { to: point });
+  };
   // A new set of options opens on the first.
   const [choice, setChoice] = useState<{ answer: PlanAnswer | null; index: number }>({ answer: null, index: 0 });
   const chosen = choice.answer === plan.answer ? choice.index : 0;
@@ -162,44 +214,70 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   useEffect(() => {
     if (!surface) return;
     let onLine = false;
-    const stopLines = surface.onPointerOver(TRANSIT_LINE_LAYER_ID, (point, index) => {
-      const line = index === undefined ? undefined : lineFeatures.current?.features[index];
-      onLine = Boolean(point && line);
-      if (!point || !line) {
+    // Every route that runs where the pointer is, as several often share a street.
+    const stopLines = surface.onPointerOver(TRANSIT_LINE_LAYER_ID, (point, _index, all = []) => {
+      const here = routesAt(lineFeatures.current, all);
+      onLine = Boolean(point && here.length > 0);
+      if (!point || here.length === 0) {
         surface.setPopup(null);
         return;
       }
-      const { route, description, vehicle } = line.properties;
       surface.setPopup({
         point,
-        title: /^\d/.test(route) ? `Route ${route}` : route,
-        rows: [[VEHICLE_NAMES[vehicle], description || '']],
+        title: here.length === 1 ? routeTitle(here[0]?.route ?? '') : `${here.length} routes here`,
+        rows: [
+          ...here
+            .slice(0, 6)
+            .map(({ route, description, vehicle }): [string, string] => [
+              routeTitle(route),
+              description || VEHICLE_NAMES[vehicle],
+            ]),
+          ...(here.length > 6 ? [['', `and ${here.length - 6} more`] as [string, string]] : []),
+          ['Timetable', 'Click the line'],
+        ],
       });
     });
-    const stop = surface.onPointerOver(TRANSIT_HEX_LAYER_ID, (point, index) => {
-      if (onLine) return;
-      const hex = index === undefined ? undefined : hexes.current?.features[index];
-      if (!point || !hex) {
-        surface.setPopup(null);
-        return;
-      }
-      const { m, lo, hi } = hex.properties;
-      surface.setPopup({
-        point,
-        title: `${Math.round(m)} min by transit and on foot`,
-        rows: exact ? [] : [['Range', lo === hi ? `${lo} min` : `${lo}–${hi} min, by departure`]],
+    const stopClick = surface.onFeatureClick([TRANSIT_LINE_LAYER_ID], (_index, all) => {
+      const here = routesAt(lineFeatures.current, all);
+      const [first] = here;
+      if (!first) return;
+      setLineChoice({
+        routes: here.map(({ routeIndex, route, color }) => ({ index: routeIndex, name: route, color })),
+        route: first.routeIndex,
       });
     });
+    const stop = surface.onPointerOver(
+      TRANSIT_HEX_LAYER_ID,
+      (point, index) => {
+        if (onLine) return;
+        const hex = index === undefined ? undefined : hexes.current?.features[index];
+        if (!point || !hex) {
+          surface.setPopup(null);
+          return;
+        }
+        const { m, lo, hi, via } = hex.properties;
+        surface.setPopup({
+          point,
+          title: `${Math.round(m)} min by transit and on foot`,
+          rows: [
+            ['By', via || 'On foot'],
+            ...(exact
+              ? []
+              : [['Range', lo === hi ? `${lo} min` : `${lo}–${hi} min, by departure`] as [string, string]]),
+          ],
+        });
+        // A click on a hexagon is a click on the map: it moves the start there.
+      },
+      { passClicks: true },
+    );
     return () => {
       stop();
       stopLines();
+      stopClick();
       surface.setPopup(null);
     };
   }, [surface, exact]);
 
-  // The next answer is brought into view: for an example, or a shared link with no view of its own. A click or a drag
-  // leaves the map where the visitor put it.
-  const frameNext = useRef(false);
   useEffect(() => {
     if (!ready) return;
     const shared = decodeTransitView(window.location.hash);
@@ -272,12 +350,25 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               </div>
             </div>
 
+            {mode === 'trip' && (
+              <TripEnds
+                from={from}
+                to={to}
+                fromName={nameOf(from)}
+                toName={nameOf(to)}
+                onFrom={(place) => choose('from', place)}
+                onTo={(place) => choose('to', place)}
+                onSwap={() => update({ from: to, to: from })}
+                hint={() => ({ view: surface?.bounds() })}
+              />
+            )}
+
             {!from && (
               <div className="flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm">
                 <p className="text-muted">
                   {mode === 'trip'
-                    ? 'Click the map where you start, then where you are going.'
-                    : 'Click the map where you start from.'}
+                    ? 'Type the two places, or click the map where you start, then where you are going.'
+                    : 'Click the map where you start from. Click again, or drag the pin, to move it.'}
                 </p>
                 <button
                   type="button"
@@ -327,7 +418,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} />
                 )
               ) : (
-                <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">Now click where you are going.</p>
+                <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
+                  Now type where you are going, or click it on the map.
+                </p>
               ))
             )}
 
@@ -344,7 +437,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               </svg>
               <span className="flex flex-col">
                 <span className="font-semibold">Transit lines</span>
-                <span className="text-xs text-muted">Every route of the day, in its own colour</span>
+                <span className="text-xs text-muted">Every route of the day. Click one for its timetable</span>
               </span>
               <input
                 type="checkbox"
@@ -411,15 +504,32 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       }
       map={
         ready && (
-          <MapCanvas
-            basemap={basemap}
-            onBasemapChange={(next) => update({ basemap: next })}
-            scaleUnit={DISTANCE_UNITS[unit].scale}
-            camera={camera ?? (from ? undefined : REGION_VIEW)}
-            panelBeside
-            label="Map"
-            onSurface={setSurface}
-          />
+          <div className="relative h-full">
+            <MapCanvas
+              basemap={basemap}
+              onBasemapChange={(next) => update({ basemap: next })}
+              scaleUnit={DISTANCE_UNITS[unit].scale}
+              camera={camera ?? (from ? undefined : REGION_VIEW)}
+              panelBeside
+              label="Map"
+              onSurface={setSurface}
+            />
+            {lineChoice && (
+              // In the top right corner of the map, left of its buttons; across the bottom of the map on a phone.
+              <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex max-h-[70%] md:inset-x-auto md:top-4 md:right-16 md:bottom-auto md:max-h-[calc(100%-2rem)] md:w-[21rem]">
+                <RouteTimetableCard
+                  key={lineChoice.route}
+                  timetable={timetable.answer && !timetable.loading ? timetable.answer.timetable : undefined}
+                  routes={lineChoice.routes}
+                  route={lineChoice.route}
+                  onRoute={(route) => setLineChoice((now) => (now ? { ...now, route } : now))}
+                  from={at * 60}
+                  dayLabel={DAY_LABELS[day]}
+                  onClose={() => setLineChoice(null)}
+                />
+              </div>
+            )}
+          </div>
         )
       }
     />

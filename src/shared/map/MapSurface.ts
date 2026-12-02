@@ -25,11 +25,6 @@ export interface MapOverlay {
   layers: readonly OverlayLayer[];
   /** 'labels' draws the overlay under the basemap's names and symbols, over everything else; by default it is on top. */
   under?: 'labels';
-  /**
-   * Basemap layers drawn again over the overlay, where the style has them: its water, say, so that shading on land
-   * stops at the shore.
-   */
-  coveredBy?: readonly string[];
 }
 
 /** A feature of the base map that is drawn at a point, and the style layer that draws it. */
@@ -64,16 +59,25 @@ export interface MapSurface {
   setCamera(camera: MapCamera): void;
   /**
    * Reports where the pointer is while it is over a layer, or after a tap on it, and null when it leaves.
-   * A feature with an integer `index` property is reported by it. Returns an unsubscribe function.
+   * A feature with an integer `index` property is reported by it, the topmost first, with all of them under the
+   * pointer in `all`. A click on the layer is not a click on the map, unless `passClicks`. Returns an unsubscribe
+   * function.
    */
-  onPointerOver(layerId: string, listener: (point: LatLon | null, index?: number) => void): () => void;
+  onPointerOver(
+    layerId: string,
+    listener: (point: LatLon | null, index?: number, all?: number[]) => void,
+    options?: { passClicks?: boolean },
+  ): () => void;
   /**
    * Reports where a mouse pointer rests on the map, with the map's zoom, and null when it leaves, a button is held, or
    * it is over a layer that `onPointerOver` describes. Returns an unsubscribe function.
    */
   onPointerMove(listener: (point: LatLon | null, zoom: number) => void): () => void;
-  /** Reports the `index` property of the topmost clicked feature of these layers. Returns an unsubscribe function. */
-  onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
+  /**
+   * Reports the `index` property of the topmost clicked feature of these layers, and of every one there in `all`.
+   * Returns an unsubscribe function.
+   */
+  onFeatureClick(layerIds: readonly string[], listener: (index: number, all: number[]) => void): () => void;
   /** Shows a popup at a place; null removes it. */
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
   /**

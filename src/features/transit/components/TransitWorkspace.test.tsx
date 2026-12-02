@@ -130,12 +130,23 @@ describe('TransitWorkspace', () => {
     const none = vi.fn<TransitSearch['run']>(async () => ({ type: 'plan', info, journeys: [] }));
     const { unmount } = render(<TransitWorkspace search={{ run: none }}>heading</TransitWorkspace>);
     await settle();
-    expect(screen.getByText('Now click where you are going.')).toBeTruthy();
+    expect(screen.getByText('Now type where you are going, or click it on the map.')).toBeTruthy();
     unmount();
     window.history.replaceState(null, '', '#mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350');
     render(<TransitWorkspace search={{ run: none }}>heading</TransitWorkspace>);
     await settle();
     expect(screen.getByRole('status').textContent).toContain('No way by transit within three hours');
+  });
+
+  it('takes A and B from the boxes, and swaps them', async () => {
+    window.history.replaceState(null, '', '#mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350');
+    render(<TransitWorkspace search={{ run }}>heading</TransitWorkspace>);
+    await settle();
+    expect(screen.getByLabelText('From (A)')).toBeTruthy();
+    expect(screen.getByLabelText('To (B)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Swap A and B' }));
+    await settle();
+    expect(window.location.hash).toBe('#mode=trip&from=47.65530,-122.30350&to=47.60970,-122.34220');
   });
 
   it('says why a search failed', async () => {
@@ -156,7 +167,7 @@ describe('TransitWorkspace', () => {
 });
 
 describe('the transit map layers', () => {
-  it('colours hexagons by band, under the names and the water', () => {
+  it('colours hexagons by band, under the names', () => {
     expect(colorFor(0, 60)).toBe('#0b3d2e');
     expect(colorFor(59.5, 60)).toBe('#c4dc9a');
     const overlay = hexOverlay(
@@ -165,14 +176,14 @@ describe('the transit map layers', () => {
         features: [
           {
             type: 'Feature',
-            properties: { index: 0, m: 12, lo: 10, hi: 15 },
+            properties: { index: 0, m: 12, lo: 10, hi: 15, via: '40' },
             geometry: { type: 'Polygon', coordinates: [[]] },
           },
         ],
       },
       60,
     );
-    expect(overlay).toMatchObject({ under: 'labels', coveredBy: ['water'] });
+    expect(overlay.under).toBe('labels');
     expect(overlay.data.features[0]?.properties?.['color']).toBe(colorFor(12, 60));
   });
 

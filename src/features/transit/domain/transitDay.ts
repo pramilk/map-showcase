@@ -72,7 +72,7 @@ export interface TransitDay {
   shapeLat: Int32Array;
   /** Each pattern's shape, or -1 where the feed gives none. */
   patternShape: Int32Array;
-  /** For each stop of each pattern, alongside patternStops: the point of the pattern's shape it is at. */
+  /** For each stop of each pattern, alongside patternStops: the segment of the pattern's shape it is beside. */
   patternCut: Uint32Array;
 }
 

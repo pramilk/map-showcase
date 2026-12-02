@@ -1,6 +1,6 @@
-import { type FocusEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FocusEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { Geocoder } from '../geocode/Geocoder';
-import type { AddressSuggestion } from '../geocode/geocodeApi';
+import type { AddressSuggestion, SuggestHint } from '../geocode/geocodeApi';
 import type { Suggester } from '../geocode/Suggester';
 import { siteGeocoder, siteSuggester } from '../geocode/siteServices';
 import { isAddressLike } from '../places/matchSavedPlaces';
@@ -14,13 +14,33 @@ interface Props {
   onPlace: (place: Place) => void;
   suggester?: Suggester;
   geocoder?: Geocoder;
+  label?: string;
+  placeholder?: string;
+  /** Street addresses too, not only towns and cities. */
+  addresses?: boolean;
+  /** Where the map is looking, so that nearby places are suggested first. */
+  hint?: () => SuggestHint;
+  /** What the box says when the place was set some other way, such as by a click on the map. */
+  shown?: string | null;
+  /** A box without its label above or its button: for a pair of boxes, with something before each, such as a pin. */
+  compact?: { before: ReactNode };
 }
 
 /**
  * A box for a city, found as it is typed, or for coordinates. Towns and cities are suggested by Bing Maps, through this
  * site, as the typing pauses; a position typed in, or a city of the short built-in list, needs no one's help.
  */
-export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = siteGeocoder }: Props) {
+export function PlaceSearch({
+  onPlace,
+  suggester = siteSuggester,
+  geocoder = siteGeocoder,
+  label = 'City or latitude, longitude',
+  placeholder = 'Madrid',
+  addresses = false,
+  hint,
+  shown,
+  compact,
+}: Props) {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<readonly AddressSuggestion[]>([]);
@@ -30,8 +50,15 @@ export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = sit
   // Until the script runs, sending the form would only reload the page, so it waits.
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // A place set elsewhere is named in the box, unless the box is being typed in.
+  useEffect(() => {
+    if (shown !== undefined && document.activeElement !== input.current) setText(shown ?? '');
+  }, [shown]);
 
-  // Ask for cities once typing pauses, and drop an answer that is overtaken by more typing.
+  // Ask for places once typing pauses, and drop an answer that is overtaken by more typing. The hint is read when
+  // asking, not a reason to ask again.
+  const hintRef = useRef(hint);
+  hintRef.current = hint;
   useEffect(() => {
     const typed = text.trim();
     if (!ready || typed.length < MIN_TYPED || !isAddressLike(typed)) {
@@ -41,7 +68,7 @@ export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = sit
     const cancel = new AbortController();
     const timer = setTimeout(() => {
       suggester
-        .suggest(typed, cancel.signal, { places: true })
+        .suggest(typed, cancel.signal, { ...hintRef.current?.(), places: !addresses })
         .then((list) => cancel.signal.aborted || setSuggestions(list))
         .catch(() => undefined);
     }, SUGGEST_DELAY_MS);
@@ -49,7 +76,7 @@ export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = sit
       clearTimeout(timer);
       cancel.abort();
     };
-  }, [text, ready, suggester]);
+  }, [text, ready, suggester, addresses]);
 
   /** Finds a place by its name, through the Worker, and hands it on. */
   const find = async (name: string) => {
@@ -104,16 +131,20 @@ export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = sit
         } else if (text.trim()) void find(suggestions[0]?.text ?? text.trim());
       }}
     >
-      <label htmlFor={id} className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
-        City or latitude, longitude
+      <label
+        htmlFor={id}
+        className={compact ? 'sr-only' : 'text-xs font-semibold tracking-[0.08em] text-muted uppercase'}
+      >
+        {label}
       </label>
-      <div className="relative flex gap-2">
+      <div className="relative flex items-center gap-2">
+        {compact?.before}
         <input
           ref={input}
           id={id}
           disabled={!ready}
           className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-panel px-3 text-sm"
-          placeholder="Madrid"
+          placeholder={placeholder}
           autoComplete="off"
           value={text}
           onChange={(event) => {
@@ -133,7 +164,7 @@ export function PlaceSearch({ onPlace, suggester = siteSuggester, geocoder = sit
         <button
           type="submit"
           disabled={!ready || busy}
-          className="min-h-11 cursor-pointer rounded-xl bg-accent px-4 font-semibold text-on-accent disabled:cursor-default disabled:opacity-60"
+          className={`min-h-11 cursor-pointer rounded-xl bg-accent px-4 font-semibold text-on-accent disabled:cursor-default disabled:opacity-60 ${compact ? 'sr-only' : ''}`}
         >
           {busy ? 'Finding…' : 'Go'}
         </button>

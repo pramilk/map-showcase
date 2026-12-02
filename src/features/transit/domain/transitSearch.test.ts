@@ -4,6 +4,7 @@ import { sampleFeed } from '../testing/sampleFeed';
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
 import { JourneyPlanner, type RideLeg } from './journeys';
+import { routeTimetable } from './routeTimetable';
 import { TransitNetwork } from './TransitNetwork';
 import { TransitReach } from './TransitReach';
 import { LocalPlane, MAX_END_WALK_SECONDS, PointGrid, walkSeconds } from './walking';
@@ -159,6 +160,19 @@ describe('reach', () => {
     expect(minutesAt(result, 'Delta')).toBeNull();
   });
 
+  it('says which routes reach each hexagon', () => {
+    const result = reach.reach(
+      { leave: at('07:58'), windowMinutes: 0, maxMinutes: 20 },
+      reach.straightAccess(place('Alpha')),
+    );
+    const home = reach.grid.at(network.stopX[stop('Echo')]!, network.stopY[stop('Echo')]!);
+    const i = Array.from(result.q).findIndex((q, n) => q === home.q && result.r[n] === home.r);
+    expect(result.via[i]).toBe('1 → 2');
+    const alpha = reach.grid.at(network.stopX[stop('Alpha')]!, network.stopY[stop('Alpha')]!);
+    const j = Array.from(result.q).findIndex((q, n) => q === alpha.q && result.r[n] === alpha.r);
+    expect(result.via[j]).toBe('');
+  });
+
   it('takes the median over a window, which is slower than a lucky start', () => {
     const lucky = reach.reach(
       { leave: at('08:00'), windowMinutes: 0, maxMinutes: 30 },
@@ -185,5 +199,26 @@ describe('reach', () => {
         controller.signal,
       ),
     ).toThrow();
+  });
+});
+
+describe('route timetables', () => {
+  it('lists each direction with its stops and every trip from each, in order', () => {
+    const route = network.day.routes.findIndex((each) => each.name === '1');
+    const timetable = routeTimetable(network.day, route);
+    expect(timetable?.route).toMatchObject({
+      name: '1',
+      description: 'Alpha – Charlie',
+      vehicle: 'bus',
+      agency: 'Sample Transit',
+    });
+    const [direction] = timetable?.directions ?? [];
+    expect(direction?.headsign).toBe('Charlie');
+    expect(direction?.stops.map((each) => each.name)).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(direction?.trips.map((trip) => trip.map(clock))).toEqual([
+      ['08:00', '08:05', '08:10'],
+      ['08:20', '08:26', '08:30'],
+    ]);
+    expect(routeTimetable(network.day, 99)).toBeNull();
   });
 });

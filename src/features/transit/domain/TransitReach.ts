@@ -7,7 +7,7 @@
 // The "typical" time is the median over several departures across a window, as transport planners measure access,
 // because the time from one minute can be lucky or unlucky: leave at 8:01 and the bus may have just gone.
 
-import { ConnectionScan, UNREACHED } from './ConnectionScan';
+import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
 import type { TransitNetwork } from './TransitNetwork';
 import type { Walked } from './walkData';
@@ -40,6 +40,8 @@ export interface ReachedHexes {
   typical: Uint16Array;
   best: Uint16Array;
   worst: Uint16Array;
+  /** The routes ridden at the typical time, such as "1 Line → 40"; empty on foot. */
+  via: string[];
   samples: number;
 }
 
@@ -120,12 +122,19 @@ export class TransitReach {
     }
 
     const times = new Uint16Array(samples * hexes);
+    /** For each sample and hexagon, the routes ridden to get there, as an index into `chains`; 0 on foot. */
+    const ways = new Uint32Array(samples * hexes);
+    const chains = [''];
+    const chainIndex = new Map<string, number>([['', 0]]);
+    const chainOf = new Int32Array(stops);
     const best = new Uint32Array(hexes);
+    const bestStop = new Int32Array(hexes);
     for (let k = 0; k < samples; k++) {
       signal?.throwIfAborted();
       const start = leave + k * SAMPLE_STEP_SECONDS;
       scan.scan(access.stops, start, start + limit);
       best.fill(UNREACHED);
+      chainOf.fill(-1);
       // Each stop reached passes its time on to the hexagons around it.
       for (let s = 0; s < stops; s++) {
         const at = arrival[s]!;
@@ -133,33 +142,40 @@ export class TransitReach {
         for (let i = linkStart[s]!; i < linkStart[s + 1]!; i++) {
           const time = at + linkTime[i]!;
           const h = linkHex[i]!;
-          if (time < best[h]!) best[h] = time;
+          if (time < best[h]!) {
+            best[h] = time;
+            bestStop[h] = s;
+          }
         }
       }
       const row = k * hexes;
       for (let h = 0; h < hexes; h++) {
         const ride = best[h] === UNREACHED ? 0xffff : Math.min(0xffff, best[h]! - start);
-        times[row + h] = Math.min(ride, walkedTo[h]!);
+        const walked = walkedTo[h]!;
+        times[row + h] = Math.min(ride, walked);
+        ways[row + h] = ride < walked ? this.#chain(bestStop[h]!, chainOf, chains, chainIndex) : 0;
       }
     }
 
-    // The median of each hexagon's samples, with its quickest and slowest.
+    // The median of each hexagon's samples, with its quickest and slowest, and the way the median sample went.
     const q: number[] = [];
     const r: number[] = [];
     const typical: number[] = [];
     const quickest: number[] = [];
     const slowest: number[] = [];
-    const column = new Uint16Array(samples);
+    const via: string[] = [];
+    const order = Array.from({ length: samples }, (_, k) => k);
     for (let h = 0; h < hexes; h++) {
-      for (let k = 0; k < samples; k++) column[k] = times[k * hexes + h]!;
-      column.sort();
-      const middle = column[Math.floor((samples - 1) / 2)]!;
-      if (middle > limit) continue;
+      order.sort((a, b) => times[a * hexes + h]! - times[b * hexes + h]!);
+      const middle = order[Math.floor((samples - 1) / 2)]!;
+      const time = times[middle * hexes + h]!;
+      if (time > limit) continue;
       q.push(this.#hexQ[h]!);
       r.push(this.#hexR[h]!);
-      typical.push(middle);
-      quickest.push(column[0]!);
-      slowest.push(column[samples - 1]!);
+      typical.push(time);
+      quickest.push(times[order[0]! * hexes + h]!);
+      slowest.push(times[order[samples - 1]! * hexes + h]!);
+      via.push(chains[ways[middle * hexes + h]!] ?? '');
     }
     for (const [key, seconds] of walkOnly) {
       const hex = hexOfKey(key);
@@ -168,6 +184,7 @@ export class TransitReach {
       typical.push(seconds);
       quickest.push(seconds);
       slowest.push(seconds);
+      via.push('');
     }
     return {
       q: Int32Array.from(q),
@@ -175,8 +192,37 @@ export class TransitReach {
       typical: Uint16Array.from(typical),
       best: Uint16Array.from(quickest),
       worst: Uint16Array.from(slowest),
+      via,
       samples,
     };
+  }
+
+  /**
+   * The routes ridden to reach a stop in the last scan, such as "1 Line → 40", as an index into `chains`: worked out
+   * once per stop and scan, by following the way back to the start.
+   */
+  #chain(stop: number, chainOf: Int32Array, chains: string[], chainIndex: Map<string, number>): number {
+    const known = chainOf[stop]!;
+    if (known >= 0) return known;
+    const scan = this.#scan;
+    const { network } = this;
+    let found = 0;
+    const via = scan.via[stop];
+    if (via === Via.Walk) found = this.#chain(scan.walkedFrom[stop]!, chainOf, chains, chainIndex);
+    else if (via === Via.Ride) {
+      const board = scan.boardedAt[stop]!;
+      const before = this.#chain(network.from[board]!, chainOf, chains, chainIndex);
+      const { day } = network;
+      const name = day.routes[day.tripRoute[network.tripOf(network.run[board]!)]!]?.name ?? '';
+      const text = before ? `${chains[before]} → ${name}` : name;
+      found = chainIndex.get(text) ?? chains.length;
+      if (found === chains.length) {
+        chains.push(text);
+        chainIndex.set(text, found);
+      }
+    }
+    chainOf[stop] = found;
+    return found;
   }
 }
 

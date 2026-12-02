@@ -7,7 +7,8 @@ import type { WalkData } from './walkData';
 
 export { BinaryFileError as TransitFormatError } from './binaryFile';
 
-export const TRANSIT_FORMAT_VERSION = 2;
+/** 3: a pattern's cuts are segments of its shape, not its points. */
+export const TRANSIT_FORMAT_VERSION = 3;
 export const WALK_FORMAT_VERSION = 1;
 
 const DAY_LAYOUT = {

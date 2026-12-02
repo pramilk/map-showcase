@@ -1,0 +1,92 @@
+// A route's timetable for the day: for each way it runs, its stops in order and every trip's departure from each.
+//
+// A route often has variants, such as trips that turn back early. Each direction shows its most common stop list, and
+// the trips that run all of it; that is what a printed timetable shows too.
+
+import type { Stop } from './journeys';
+import type { TransitDay, VehicleKind } from './transitDay';
+
+export interface RouteInfo {
+  name: string;
+  description: string;
+  vehicle: VehicleKind;
+  color: string;
+  textColor: string;
+  agency: string;
+}
+
+export interface Direction {
+  /** Where it goes, as on the front of the vehicle. */
+  headsign: string;
+  stops: Stop[];
+  /** One row per trip, in the order they leave: the departure from each stop, in seconds after midnight. */
+  trips: number[][];
+  /** Trips of other stop lists in this direction, left out of the table. */
+  variants: number;
+}
+
+export interface RouteTimetable {
+  route: RouteInfo;
+  directions: Direction[];
+}
+
+export function routeTimetable(day: TransitDay, route: number): RouteTimetable | null {
+  const info = day.routes[route];
+  if (!info) return null;
+  // Trips by headsign, then by pattern.
+  const byHeadsign = new Map<number, Map<number, number[]>>();
+  for (let trip = 0; trip < day.tripRoute.length; trip++) {
+    if (day.tripRoute[trip] !== route) continue;
+    const headsign = day.tripHeadsign[trip] as number;
+    const pattern = day.tripPattern[trip] as number;
+    let patterns = byHeadsign.get(headsign);
+    if (!patterns) {
+      patterns = new Map();
+      byHeadsign.set(headsign, patterns);
+    }
+    patterns.set(pattern, [...(patterns.get(pattern) ?? []), trip]);
+  }
+
+  const directions: Direction[] = [];
+  for (const [headsign, patterns] of byHeadsign) {
+    const ranked = [...patterns].sort((a, b) => b[1].length - a[1].length);
+    const [main, trips] = ranked[0] as [number, number[]];
+    const first = day.patternStart[main] as number;
+    const last = day.patternStart[main + 1] as number;
+    const stops: Stop[] = [];
+    for (let i = first; i < last; i++) {
+      const stop = day.patternStops[i] as number;
+      stops.push({
+        name: day.stopNames[stop] ?? '',
+        lat: (day.stopLat[stop] as number) / 1e6,
+        lon: (day.stopLon[stop] as number) / 1e6,
+      });
+    }
+    const rows = trips
+      .map((trip) => {
+        const start = day.tripStart[trip] as number;
+        const offset = 2 * (day.timeStart[trip] as number);
+        return stops.map((_, i) => start + (day.times[offset + 2 * i + 1] as number));
+      })
+      .sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0));
+    directions.push({
+      headsign: day.headsigns[headsign] ?? '',
+      stops,
+      trips: rows,
+      variants: ranked.slice(1).reduce((total, [, other]) => total + other.length, 0),
+    });
+  }
+  // The busier direction first; then by name, so the order holds from day to day.
+  directions.sort((a, b) => b.trips.length - a.trips.length || a.headsign.localeCompare(b.headsign));
+  return {
+    route: {
+      name: info.name,
+      description: info.description,
+      vehicle: info.kind,
+      color: info.color,
+      textColor: info.textColor,
+      agency: day.agencies[info.agency]?.name ?? '',
+    },
+    directions,
+  };
+}

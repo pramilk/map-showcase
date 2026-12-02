@@ -66,7 +66,7 @@ describe('MapLibreSurface', () => {
     const calls = spies.on.mock.calls as unknown as [string, string, (event?: unknown) => void][];
     const move = calls.find(([type]) => type === 'mousemove')?.[2];
     move?.({ lngLat: { lat: 1, lng: 2 }, features: [{ properties: { index: 4 } }] });
-    expect(listener).toHaveBeenCalledWith({ lat: 1, lon: 2 }, 4);
+    expect(listener).toHaveBeenCalledWith({ lat: 1, lon: 2 }, 4, [4]);
   });
 
   it('reports the resting pointer anywhere, except over a described layer or while dragging', () => {
@@ -125,7 +125,7 @@ describe('MapLibreSurface', () => {
     fire('click', { point: {} });
     spies.queryRenderedFeatures.mockReturnValue([{ properties: { index: 3 } }]);
     fire('click', { point: {} });
-    expect(listener.mock.calls).toEqual([[3]]);
+    expect(listener.mock.calls).toEqual([[3, [3]]]);
     stop();
     expect(spies.off).toHaveBeenCalled();
   });
@@ -144,18 +144,17 @@ describe('MapLibreSurface', () => {
     expect(spies.addSource).toHaveBeenCalledTimes(1);
   });
 
-  it('draws an overlay under the labels, and the basemap layers it names over it', () => {
+  it('draws an overlay under the labels', () => {
     const { engine, spies, fire } = fakeEngine();
     const water = { id: 'water', type: 'fill', source: 'openmaptiles', paint: { 'fill-color': '#aecfe2' } };
     Object.assign(engine, {
       getStyle: () => ({ layers: [{ id: 'background', type: 'background' }, water, { id: 'label', type: 'symbol' }] }),
     });
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
-    surface.setOverlay({ ...overlay, id: 'shade', under: 'labels', coveredBy: ['water', 'missing'] });
+    surface.setOverlay({ ...overlay, id: 'shade', under: 'labels' });
     fire('style.load');
     expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'shade' }, 'label');
-    expect(spies.addLayer).toHaveBeenCalledWith({ ...water, id: 'shade-over-water' }, 'label');
-    expect(spies.addLayer).toHaveBeenCalledTimes(2);
+    expect(spies.addLayer).toHaveBeenCalledTimes(1);
   });
   it('restores overlays after a basemap change and ignores the current basemap', () => {
     const { engine, spies, fire } = fakeEngine();

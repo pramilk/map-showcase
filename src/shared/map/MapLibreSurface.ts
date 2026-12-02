@@ -74,6 +74,8 @@ export class MapLibreSurface implements MapSurface {
   readonly #draggable = new Set<string>();
   /** Layers a tap describes, so it must not also add a point. */
   readonly #hoverable = new Set<string>();
+  /** Hovered layers whose features a click goes through, to the map under them. */
+  readonly #passClicks = new Set<string>();
   #basemap: BasemapId;
   #styleReady = false;
   #popupTimer: ReturnType<typeof setTimeout> | undefined;
@@ -175,22 +177,28 @@ export class MapLibreSurface implements MapSurface {
     if (off) this.fitTo(points);
   }
 
-  onPointerOver(layerId: string, listener: (point: LatLon | null, index?: number) => void): () => void {
+  onPointerOver(
+    layerId: string,
+    listener: (point: LatLon | null, index?: number, all?: number[]) => void,
+    options: { passClicks?: boolean } = {},
+  ): () => void {
     // Nothing is described while a button is held: that is dragging the map or a point.
     const over = ({ lngLat, originalEvent, features }: MapMouseEvent & { features?: MapGeoJSONFeature[] }) => {
       if (originalEvent?.buttons) return listener(null);
       const point = { lat: lngLat.lat, lon: wrapLongitude(lngLat.lng) };
-      const index: unknown = features?.[0]?.properties['index'];
-      if (typeof index === 'number') listener(point, index);
+      const all = indexesOf(features ?? []);
+      if (all.length > 0) listener(point, all[0], all);
       else listener(point);
     };
     const out = () => listener(null);
     this.#hoverable.add(layerId);
+    if (options.passClicks) this.#passClicks.add(layerId);
     this.#map.on('mousemove', layerId, over);
     this.#map.on('click', layerId, over);
     this.#map.on('mouseleave', layerId, out);
     return () => {
       this.#hoverable.delete(layerId);
+      this.#passClicks.delete(layerId);
       this.#map.off('mousemove', layerId, over);
       this.#map.off('click', layerId, over);
       this.#map.off('mouseleave', layerId, out);
@@ -214,12 +222,12 @@ export class MapLibreSurface implements MapSurface {
     };
   }
 
-  onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void {
+  onFeatureClick(layerIds: readonly string[], listener: (index: number, all: number[]) => void): () => void {
     const handle = ({ point }: MapMouseEvent) => {
       const layers = layerIds.filter((id) => this.#map.getLayer(id));
       if (layers.length === 0) return;
-      const index: unknown = this.#map.queryRenderedFeatures(point, { layers })[0]?.properties['index'];
-      if (typeof index === 'number') listener(index);
+      const all = indexesOf(this.#map.queryRenderedFeatures(point, { layers }));
+      if (all[0] !== undefined) listener(all[0], all);
     };
     this.#map.on('click', handle);
     return () => this.#map.off('click', handle);
@@ -318,7 +326,9 @@ export class MapLibreSurface implements MapSurface {
 
   onClick(listener: (point: LatLon) => void): () => void {
     const handle = (event: MapMouseEvent) => {
-      const layers = [...this.#draggable, ...this.#hoverable].filter((id) => this.#map.getLayer(id));
+      const layers = [...this.#draggable, ...this.#hoverable].filter(
+        (id) => !this.#passClicks.has(id) && this.#map.getLayer(id),
+      );
       // Pressing a draggable feature is the start of a drag, not a click on the map.
       if (layers.length > 0 && this.#map.queryRenderedFeatures(event.point, { layers }).length > 0) return;
       listener({ lat: event.lngLat.lat, lon: wrapLongitude(event.lngLat.lng) });
@@ -384,14 +394,19 @@ export class MapLibreSurface implements MapSurface {
       return;
     }
     this.#map.addSource(overlay.id, { type: 'geojson', data: overlay.data });
-    const basemap = overlay.under || overlay.coveredBy ? (this.#map.getStyle()?.layers ?? []) : [];
+    const basemap = overlay.under ? (this.#map.getStyle()?.layers ?? []) : [];
     const before = overlay.under === 'labels' ? basemap.find((layer) => layer.type === 'symbol')?.id : undefined;
     const add = (layer: AddLayerObject) => (before ? this.#map.addLayer(layer, before) : this.#map.addLayer(layer));
     for (const layer of overlay.layers) add({ ...layer, source: overlay.id });
-    // The basemap's own layers drawn again on top, under the same id with the overlay's name, such as its water.
-    for (const id of overlay.coveredBy ?? []) {
-      const layer = basemap.find((candidate) => candidate.id === id);
-      if (layer) add({ ...layer, id: `${overlay.id}-over-${id}` } as AddLayerObject);
-    }
   }
+}
+
+/** The `index` of each feature, topmost first, each once. */
+function indexesOf(features: readonly { properties: Record<string, unknown> | null }[]): number[] {
+  const found: number[] = [];
+  for (const feature of features) {
+    const index = feature.properties?.['index'];
+    if (typeof index === 'number' && !found.includes(index)) found.push(index);
+  }
+  return found;
 }

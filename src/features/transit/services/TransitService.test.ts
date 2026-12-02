@@ -47,8 +47,16 @@ describe('the transit worker', () => {
     expect(answer.hexes.features[0]?.geometry.coordinates[0]).toHaveLength(7);
   });
 
-  it('plans journeys', async () => {
-    const service = new TransitService(async () => timetable);
+  it('plans journeys, with each walk along the streets', async () => {
+    const service = new TransitService(
+      async () => timetable,
+      null,
+      async (a, b) => [
+        [a.lon, a.lat],
+        [b.lon, a.lat],
+        [b.lon, b.lat],
+      ],
+    );
     const replies = await ask(service, {
       type: 'plan',
       region: 'sample',
@@ -61,6 +69,8 @@ describe('the transit worker', () => {
     });
     const answer = (replies.at(-1) as { result: PlanAnswer }).result;
     expect(answer.journeys[0]?.legs.filter((leg) => leg.kind === 'ride')).toHaveLength(2);
+    const walks = answer.journeys.flatMap((journey) => journey.legs.filter((leg) => leg.kind === 'walk'));
+    expect(walks.every((leg) => leg.kind === 'walk' && leg.path?.length === 3)).toBe(true);
   });
 
   it('says plainly when there is no timetable, and tries a failed download again', async () => {

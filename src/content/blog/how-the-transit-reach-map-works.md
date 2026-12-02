@@ -69,7 +69,7 @@ So the walks follow the streets and paths of the site's routing graph, the one t
 - **Around every stop, once.** When the timetables are built, a walking search runs from each of the 6,472 stops for 15 minutes. It records every hexagon it passes and how long it took, and every other stop within six minutes, for changing. That takes a little over a minute for the whole region and gives a 0.67 MB file that every day shares.
 - **From your pin, live.** The browser runs the same walking search from where you put the pin, reading the street tiles around it, and does the same from B.
 
-A hexagon that no street reaches is simply not on the map. The map's own water is also drawn over the hexagons, so the colour stops cleanly at the shore.
+A hexagon that no street reaches is simply not on the map, so the colour keeps to the land. The hexagons are drawn over the roads but under the names, so places can still be read through them.
 
 ## Hexagons
 

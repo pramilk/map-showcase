@@ -7,7 +7,8 @@
 import type { Feature, Polygon } from 'geojson';
 import type { Place } from '../domain/ConnectionScan';
 import { hexKey } from '../domain/hexGrid';
-import { JourneyPlanner, type TripEnds } from '../domain/journeys';
+import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
+import { routeTimetable } from '../domain/routeTimetable';
 import { TransitNetwork } from '../domain/TransitNetwork';
 import { type Access, TransitReach } from '../domain/TransitReach';
 import type { DayKind, TransitDay } from '../domain/transitDay';
@@ -48,6 +49,9 @@ export type TimetableLoader = (region: string, kind: DayKind) => Promise<Timetab
 /** Walks along the streets from a place, for up to `maxSeconds`; null where there is no street nearby. */
 export type Walker = (place: Place, reach: TransitReach, maxSeconds: number) => Promise<StreetWalk | null>;
 
+/** The way along the streets between two places on foot, as [lon, lat]; null where there is none. */
+export type WalkPath = (from: Place, to: Place) => Promise<[number, number][] | null>;
+
 interface Prepared {
   info: TimetableInfo;
   /** Every line of the day, made the first time it is asked for. */
@@ -63,13 +67,16 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
 export class TransitService {
   readonly #load: TimetableLoader;
   readonly #walker: Walker | null;
+  readonly #walkPath: WalkPath | null;
+  readonly #paths = new Map<string, Promise<[number, number][] | null>>();
   readonly #prepared = new Map<string, Promise<Prepared>>();
   readonly #walks = new Map<string, Promise<StreetWalk | null>>();
   readonly #cancelled = new Set<number>();
 
-  constructor(load: TimetableLoader, walker: Walker | null = null) {
+  constructor(load: TimetableLoader, walker: Walker | null = null, walkPath: WalkPath | null = null) {
     this.#load = load;
     this.#walker = walker;
+    this.#walkPath = walkPath;
   }
 
   async handle(message: TransitMessage, reply: (message: TransitReply) => void): Promise<void> {
@@ -96,7 +103,13 @@ export class TransitService {
           ? await this.#reach(ready, job)
           : job.type === 'plan'
             ? await this.#plan(ready, job)
-            : { type: 'lines' as const, info: ready.info, lines: ready.lines() };
+            : job.type === 'lines'
+              ? { type: 'lines' as const, info: ready.info, lines: ready.lines() }
+              : {
+                  type: 'timetable' as const,
+                  info: ready.info,
+                  timetable: routeTimetable(ready.network.day, job.route),
+                };
       if (this.#cancelled.has(id)) return;
       reply({ id, type: 'done', result: answer });
     } catch (error) {
@@ -164,6 +177,7 @@ export class TransitService {
           m: Math.round(result.typical[i]! / 6) / 10,
           lo: Math.round(result.best[i]! / 60),
           hi: Math.round(result.worst[i]! / 60),
+          via: result.via[i] ?? '',
         },
         geometry: { type: 'Polygon', coordinates: [ready.reach.grid.ring(result.q[i]!, result.r[i]!)] },
       });
@@ -175,6 +189,28 @@ export class TransitService {
       samples: result.samples,
       nearStop: access.stops.index.length > 0,
     };
+  }
+
+  /** Fills in the way along the streets of every walk, so the map draws where to walk, not a straight line. */
+  async #walkPaths(journeys: Journey[], from: Place, to: Place): Promise<void> {
+    const find = this.#walkPath;
+    if (!find) return;
+    const legs = journeys.flatMap((journey) => journey.legs.filter((leg): leg is WalkLeg => leg.kind === 'walk'));
+    await Promise.all(
+      legs.map(async (leg) => {
+        const a = leg.from ?? from;
+        const b = leg.to ?? to;
+        const key = `${a.lat},${a.lon}>${b.lat},${b.lon}`;
+        let path = this.#paths.get(key);
+        if (!path) {
+          path = find(a, b).catch(() => null);
+          this.#paths.set(key, path);
+          if (this.#paths.size > 200) this.#paths.delete(this.#paths.keys().next().value as string);
+        }
+        const found = await path;
+        if (found) leg.path = found;
+      }),
+    );
   }
 
   async #plan(ready: Prepared, job: PlanJob): Promise<PlanAnswer> {
@@ -190,10 +226,12 @@ export class TransitService {
       egress: end.access.stops,
       walkAll: onFoot <= LONGEST_WALK_SECONDS ? onFoot : null,
     };
+    const journeys = ready.planner.plan(ends, job.leave, job.count);
+    await this.#walkPaths(journeys, job.from, job.to);
     return {
       type: 'plan',
       info: { ...ready.info, streets: start.streets && end.streets },
-      journeys: ready.planner.plan(ends, job.leave, job.count),
+      journeys,
     };
   }
 }

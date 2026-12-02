@@ -6,6 +6,8 @@ import type { TransitDay, VehicleKind } from './transitDay';
 
 export interface LineProperties {
   index: number;
+  /** The route's number in the day's timetable, to ask for its times. */
+  routeIndex: number;
   route: string;
   description: string;
   color: string;
@@ -40,6 +42,7 @@ export function transitLines(day: TransitDay, fallbackColor: string): FeatureCol
       type: 'Feature',
       properties: {
         index,
+        routeIndex: route,
         route: info?.name ?? '',
         description: info?.description ?? '',
         color: legible(info?.color || fallbackColor),

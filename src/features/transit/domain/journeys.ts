@@ -14,6 +14,8 @@ export interface Stop {
 
 export interface WalkLeg {
   kind: 'walk';
+  /** The way along the streets, as [lon, lat], once worked out; else a straight line is drawn. */
+  path?: [number, number][];
   /** Null for the start or end of the journey, which are not stops. */
   from: Stop | null;
   to: Stop | null;
@@ -168,12 +170,16 @@ export class JourneyPlanner {
     const shape = day.patternShape[pattern]!;
     const path: [number, number][] = [];
     if (shape >= 0) {
-      // Along the path the vehicle takes, from the point at the stop where you get on to the one where you get off.
+      // Along the path the vehicle takes: from the stop where you get on, through the shape's points between, to the
+      // stop where you get off.
       const base = day.shapeStart[shape]!;
-      const end = Math.max(day.patternCut[first + onFrom]!, day.patternCut[first + onTo]!);
-      for (let i = day.patternCut[first + onFrom]!; i <= end; i++) {
+      const boardStop = day.patternStops[first + onFrom]!;
+      const alightStop = day.patternStops[first + onTo]!;
+      path.push([network.stopLon(boardStop), network.stopLat(boardStop)]);
+      for (let i = day.patternCut[first + onFrom]! + 1; i <= day.patternCut[first + onTo]!; i++) {
         path.push([day.shapeLon[base + i]! / 1e6, day.shapeLat[base + i]! / 1e6]);
       }
+      path.push([network.stopLon(alightStop), network.stopLat(alightStop)]);
     }
     if (path.length < 2) {
       path.length = 0;

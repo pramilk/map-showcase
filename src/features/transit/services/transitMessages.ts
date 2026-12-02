@@ -2,6 +2,7 @@ import type { FeatureCollection, LineString, Polygon } from 'geojson';
 import type { CancelMessage, WorkerReply } from '../../../shared/workers/workerMessages';
 import type { Place } from '../domain/ConnectionScan';
 import type { Journey } from '../domain/journeys';
+import type { RouteTimetable } from '../domain/routeTimetable';
 import type { DayKind, TransitAgency } from '../domain/transitDay';
 import type { LineProperties } from '../domain/transitLines';
 
@@ -45,7 +46,15 @@ export interface LinesJob {
   kind: DayKind;
 }
 
-export type TransitJob = ReachJob | PlanJob | LinesJob;
+/** One route's timetable for the day. */
+export interface TimetableJob {
+  type: 'timetable';
+  region: string;
+  kind: DayKind;
+  route: number;
+}
+
+export type TransitJob = ReachJob | PlanJob | LinesJob | TimetableJob;
 
 /** Each hexagon's minutes: typical (`m`), quickest (`lo`) and slowest (`hi`) of the departures sampled. */
 export interface HexProperties {
@@ -53,6 +62,8 @@ export interface HexProperties {
   m: number;
   lo: number;
   hi: number;
+  /** The routes taken to get there at the typical time, such as "1 Line, then 40"; empty on foot. */
+  via: string;
 }
 
 export interface ReachAnswer {
@@ -76,7 +87,13 @@ export interface LinesAnswer {
   lines: FeatureCollection<LineString, LineProperties>;
 }
 
-export type TransitAnswer = ReachAnswer | PlanAnswer | LinesAnswer;
+export interface TimetableAnswer {
+  type: 'timetable';
+  info: TimetableInfo;
+  timetable: RouteTimetable | null;
+}
+
+export type TransitAnswer = ReachAnswer | PlanAnswer | LinesAnswer | TimetableAnswer;
 
 /** Sent while the timetable downloads, before the first answer from it. */
 export interface TransitProgress {
