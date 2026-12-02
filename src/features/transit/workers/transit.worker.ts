@@ -1,0 +1,24 @@
+// The Web Worker that loads transit timetables and searches them, so the page never waits on it. Walks at either end
+// follow the streets of the site's routing graph, read a tile at a time as for the other routing tools.
+import { PMTiles } from 'pmtiles';
+import { PmtilesTileProvider } from '../../../shared/routing/PmtilesTileProvider';
+import { ARCHIVE_PATH, ROUTING_ARCHIVE } from '../../../shared/routing/routingData';
+import { timetableLoader } from '../services/loadTimetable';
+import { streetWalk } from '../services/streetWalk';
+import { TransitService } from '../services/TransitService';
+import type { TransitMessage, TransitReply } from '../services/transitMessages';
+
+const scope = self as unknown as {
+  postMessage(message: TransitReply): void;
+  onmessage: ((event: MessageEvent<TransitMessage>) => void) | null;
+};
+
+const { origin } = self.location;
+const tiles = new PmtilesTileProvider(new PMTiles(new URL(`${ARCHIVE_PATH}${ROUTING_ARCHIVE}`, origin).href));
+const service = new TransitService(timetableLoader(origin), (place, reach, maxSeconds) =>
+  streetWalk(place, tiles, reach.grid, reach.network.stops, maxSeconds),
+);
+
+scope.onmessage = ({ data }) => {
+  void service.handle(data, (reply) => scope.postMessage(reply));
+};

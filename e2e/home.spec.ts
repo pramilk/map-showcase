@@ -53,6 +53,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
   for (const tool of [
     'delivery-route-optimizer',
     'travel-time-areas',
+    'transit-reach-map',
     'distance-bearing-calculator',
     'elevation-profile',
     'geojson-viewer',

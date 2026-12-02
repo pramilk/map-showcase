@@ -144,6 +144,17 @@ describe('MapLibreSurface', () => {
     expect(spies.addSource).toHaveBeenCalledTimes(1);
   });
 
+  it('draws an overlay under the first basemap layer it names that the style has', () => {
+    const { engine, spies, fire } = fakeEngine();
+    vi.mocked(engine.getLayer).mockImplementation((id: string) => (id === 'water' ? ({} as never) : undefined));
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    surface.setOverlay({ ...overlay, id: 'under', beneath: ['sea', 'water'] });
+    surface.setOverlay({ ...overlay, id: 'over', beneath: ['sea'] });
+    fire('style.load');
+    expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'under' }, 'water');
+    expect(spies.addLayer).toHaveBeenCalledWith({ id: 'o-line', type: 'line', source: 'over' });
+  });
+
   it('restores overlays after a basemap change and ignores the current basemap', () => {
     const { engine, spies, fire } = fakeEngine();
     const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);

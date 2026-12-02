@@ -9,3 +9,6 @@ playwright-report/
 # Local working documents, not published
 CLAUDE.md
 docs/
+
+# Downloaded transit feeds and built transit data (scripts/build-transit.mjs)
+.transit/

@@ -14,7 +14,8 @@
       "!src/features/disputed/data",
       "!src/features/outline/data",
       "!test-results",
-      "!playwright-report"
+      "!playwright-report",
+      "!.transit"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120, "lineEnding": "lf" },
@@ -29,6 +30,8 @@
         "src/shared/optimize/**",
         "src/features/delivery/domain/**",
         "src/features/reach/domain/**",
+        "src/features/transit/domain/**",
+        "src/features/transit/services/**",
         "src/features/delivery/services/DeliveryPlanner*"
       ],
       "linter": {

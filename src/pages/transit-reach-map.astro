@@ -1,0 +1,15 @@
+---
+import { TRANSIT_REACH_PAGE } from '../content/transitReach';
+import { TransitWorkspace } from '../features/transit/components/TransitWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('transit-reach-map');
+---
+
+<ToolPageLayout demo={demo} page={TRANSIT_REACH_PAGE}>
+  <TransitWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={TRANSIT_REACH_PAGE.quickSteps} />
+  </TransitWorkspace>
+</ToolPageLayout>

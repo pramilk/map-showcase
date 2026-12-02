@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import { gtfsToDay } from '../build/gtfsToDay';
+import { sampleFeed } from '../testing/sampleFeed';
+import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
+import { HexGrid, hexKey, hexOfKey } from './hexGrid';
+import { JourneyPlanner, type RideLeg } from './journeys';
+import { TransitNetwork } from './TransitNetwork';
+import { TransitReach } from './TransitReach';
+import { LocalPlane, MAX_END_WALK_SECONDS, PointGrid, walkSeconds } from './walking';
+
+const network = new TransitNetwork(gtfsToDay([sampleFeed()], { region: 'sample', date: '20261209' }));
+const stop = (name: string) => network.day.stopNames.indexOf(name);
+const place = (name: string) => ({ lat: network.stopLat(stop(name)), lon: network.stopLon(stop(name)) });
+const at = (clock: string) => {
+  const [h = 0, m = 0] = clock.split(':').map(Number);
+  return h * 3600 + m * 60;
+};
+/** Straight-line walks at each end, as when no street network is to hand. */
+const access = (name: string) => network.straightWalk(place(name), MAX_END_WALK_SECONDS);
+const ends = (from: string, to: string) => {
+  const a = place(from);
+  const b = place(to);
+  const metres = Math.hypot(
+    network.plane.x(a.lon) - network.plane.x(b.lon),
+    network.plane.y(a.lat) - network.plane.y(b.lat),
+  );
+  return { access: access(from), egress: access(to), walkAll: walkSeconds(metres) };
+};
+const clock = (seconds: number) =>
+  `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}`;
+
+describe('the network', () => {
+  it('lists every hop in the order it leaves, with late trips also run the morning before', () => {
+    expect([...network.departure].map(clock)).toEqual([
+      '01:00',
+      '08:00',
+      '08:03',
+      '08:05',
+      '08:08',
+      '08:20',
+      '08:26',
+      '25:00',
+    ]);
+    expect(network.firstAfter(at('08:04'))).toBe(3);
+  });
+
+  it('links stops close enough to change on foot, not those a kilometre apart', () => {
+    const b = stop('Bravo');
+    const walks = [...network.walkTo.subarray(network.walkStart[b], network.walkStart[b + 1])];
+    expect(walks).toEqual([]);
+  });
+
+  it('finds points near a place in a grid of cells', () => {
+    const grid = new PointGrid(Float64Array.from([0, 100, 1000]), Float64Array.from([0, 0, 0]), 50);
+    const found: number[] = [];
+    grid.near(10, 0, 150, (index) => found.push(index));
+    expect(found.sort()).toEqual([0, 1]);
+  });
+});
+
+describe('scanning connections', () => {
+  const scan = new ConnectionScan(network);
+
+  it('rides on, changes with two minutes to spare, and leaves unreached what it cannot get to in time', () => {
+    scan.scan(access('Alpha'), at('07:58'), at('09:00'));
+    expect(clock(scan.arrival[stop('Charlie')]!)).toBe('08:10');
+    expect(clock(scan.arrival[stop('Echo')]!)).toBe('08:12');
+    expect(scan.via[stop('Echo')]).toBe(Via.Ride);
+    expect(scan.arrival[stop('Delta')]).toBe(UNREACHED);
+  });
+
+  it('misses a change with less than two minutes', () => {
+    // Leaving after the 8:00, the 8:20 reaches Bravo at 8:25, after the cross bus has gone.
+    scan.scan(access('Alpha'), at('08:01'), at('09:00'));
+    expect(clock(scan.arrival[stop('Bravo')]!)).toBe('08:25');
+    expect(scan.arrival[stop('Echo')]).toBe(UNREACHED);
+  });
+});
+
+describe('journeys', () => {
+  const planner = new JourneyPlanner(network);
+
+  it('plans a change between two buses, leaving home just in time', () => {
+    const [journey] = planner.plan(ends('Alpha', 'Echo'), at('07:50'), 1);
+    const rides = journey?.legs.filter((leg): leg is RideLeg => leg.kind === 'ride') ?? [];
+    expect(
+      rides.map((ride) => [ride.route, ride.from.name, ride.to.name, clock(ride.depart), clock(ride.arrive)]),
+    ).toEqual([
+      ['1', 'Alpha', 'Bravo', '08:00', '08:05'],
+      ['2', 'Bravo', 'Echo', '08:08', '08:12'],
+    ]);
+    expect(clock(journey?.depart ?? 0)).toBe('08:00');
+    expect(rides[1]?.headsign).toBe('Echo');
+    expect(rides[0]?.path).toEqual([
+      [0, 0],
+      [0.01, 0],
+    ]);
+  });
+
+  it('offers later departures as further options', () => {
+    const journeys = planner.plan(ends('Alpha', 'Charlie'), at('07:50'), 3);
+    expect(journeys.map((journey) => clock(journey.depart))).toEqual(['08:00', '08:20']);
+  });
+
+  it('finds a late ferry after midnight', () => {
+    const [journey] = planner.plan(ends('Charlie', 'Pier'), at('00:55'), 1);
+    expect(journey?.legs.map((leg) => leg.kind)).toEqual(['ride']);
+    expect(clock(journey?.arrive ?? 0)).toBe('01:05');
+  });
+
+  it('walks when no ride is quicker', () => {
+    const [journey] = planner.plan(ends('Alpha', 'Bravo'), at('12:00'), 3);
+    expect(journey?.legs).toEqual([
+      { kind: 'walk', from: null, to: null, depart: at('12:00'), arrive: at('12:00') + walkSeconds(1113.2) },
+    ]);
+  });
+});
+
+describe('the hexagon grid', () => {
+  const grid = new HexGrid(new LocalPlane(0), 230);
+
+  it('puts a point in the hexagon whose centre is nearest', () => {
+    expect(grid.at(0, 0)).toEqual({ q: 0, r: 0 });
+    expect(grid.at(grid.centreX(3, -2), grid.centreY(-2))).toEqual({ q: 3, r: -2 });
+    expect(grid.at(grid.spacing * 0.49, 0)).toEqual({ q: 0, r: 0 });
+    expect(grid.at(grid.spacing * 0.51, 0)).toEqual({ q: 1, r: 0 });
+  });
+
+  it('gives six corners, closed', () => {
+    const ring = grid.ring(0, 0);
+    expect(ring).toHaveLength(7);
+    expect(ring[0]).toEqual(ring[6]);
+  });
+
+  it('packs a hexagon into one number and back', () => {
+    expect(hexOfKey(hexKey(-12, 345))).toEqual({ q: -12, r: 345 });
+  });
+});
+
+describe('reach', () => {
+  const reach = new TransitReach(network);
+  const minutesAt = (result: ReturnType<TransitReach['reach']>, name: string) => {
+    const home = reach.grid.at(network.stopX[stop(name)]!, network.stopY[stop(name)]!);
+    for (let i = 0; i < result.q.length; i++) {
+      if (result.q[i] === home.q && result.r[i] === home.r) return Math.round(result.typical[i]! / 60);
+    }
+    return null;
+  };
+
+  it('times each hexagon by the quickest way there, within the limit', () => {
+    const result = reach.reach(
+      { leave: at('08:00'), windowMinutes: 0, maxMinutes: 15 },
+      reach.straightAccess(place('Alpha')),
+    );
+    expect(result.samples).toBe(1);
+    expect(minutesAt(result, 'Alpha')).toBe(0);
+    expect(minutesAt(result, 'Echo')).toBeGreaterThanOrEqual(12);
+    expect(minutesAt(result, 'Echo')).toBeLessThanOrEqual(14);
+    expect(minutesAt(result, 'Delta')).toBeNull();
+  });
+
+  it('takes the median over a window, which is slower than a lucky start', () => {
+    const lucky = reach.reach(
+      { leave: at('08:00'), windowMinutes: 0, maxMinutes: 30 },
+      reach.straightAccess(place('Alpha')),
+    );
+    const typical = reach.reach(
+      { leave: at('08:00'), windowMinutes: 30, maxMinutes: 30 },
+      reach.straightAccess(place('Alpha')),
+    );
+    expect(typical.samples).toBe(15);
+    expect(minutesAt(typical, 'Charlie')).toBeGreaterThan(minutesAt(lucky, 'Charlie') ?? 0);
+    expect(
+      typical.best.every((best, i) => best <= typical.typical[i]! && typical.typical[i]! <= typical.worst[i]!),
+    ).toBe(true);
+  });
+
+  it('stops when told to', () => {
+    const controller = new AbortController();
+    controller.abort();
+    expect(() =>
+      reach.reach(
+        { leave: 0, windowMinutes: 30, maxMinutes: 30 },
+        reach.straightAccess(place('Alpha')),
+        controller.signal,
+      ),
+    ).toThrow();
+  });
+});

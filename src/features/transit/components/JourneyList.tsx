@@ -1,0 +1,165 @@
+import { Fragment } from 'react';
+import { formatClock, formatDuration } from '../domain/formatTime';
+import type { Journey, Leg, RideLeg } from '../domain/journeys';
+import { VEHICLE_NAMES, VehicleIcon, WalkIcon } from './TransitIcons';
+import { RIDE_FALLBACK } from './transitOverlay';
+
+/** Black or white, whichever reads better on a colour. */
+function inkOn(color: string): string {
+  const value = Number.parseInt(color.slice(1), 16);
+  const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#111111' : '#ffffff';
+}
+
+/** A line's name in its own colours, as on the vehicle and the stop sign. */
+export function RouteBadge({ leg }: { leg: RideLeg }) {
+  const background = leg.color || RIDE_FALLBACK;
+  return (
+    <span
+      className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-xs leading-none font-bold whitespace-nowrap"
+      style={{ background, color: leg.textColor || inkOn(background) }}
+    >
+      <VehicleIcon kind={leg.vehicle} className="size-3.5" />
+      {leg.route}
+    </span>
+  );
+}
+
+const walkMinutes = (leg: Leg) => Math.max(1, Math.round((leg.arrive - leg.depart) / 60));
+const rides = (journey: Journey) => journey.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
+
+/** The legs as a row: walk minutes, then each line, with chevrons between. */
+function LegChips({ journey }: { journey: Journey }) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-1">
+      {journey.legs.map((leg, i) => (
+        <Fragment key={`${leg.kind}-${leg.depart}-${leg.arrive}`}>
+          {i > 0 && (
+            <svg viewBox="0 0 8 12" className="h-2.5 w-1.5 shrink-0 text-muted" aria-hidden="true">
+              <path d="m2 2 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          )}
+          {leg.kind === 'ride' ? (
+            <RouteBadge leg={leg} />
+          ) : (
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted tabular-nums">
+              <WalkIcon className="size-3.5" />
+              {walkMinutes(leg)}
+            </span>
+          )}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** Step by step: where to walk, which line to board towards where, and where to get off. */
+function Steps({ journey }: { journey: Journey }) {
+  return (
+    <ol className="mt-3 flex flex-col border-t border-line pt-3">
+      {journey.legs.map((leg) => {
+        const color = leg.kind === 'ride' ? leg.color || RIDE_FALLBACK : 'var(--color-muted)';
+        return (
+          <li key={`${leg.kind}-${leg.depart}-${leg.arrive}`} className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2">
+            <span className="pt-0.5 text-xs font-semibold text-muted tabular-nums">{formatClock(leg.depart)}</span>
+            <span className="flex flex-col items-center" aria-hidden="true">
+              <span className="mt-1 size-2.5 shrink-0 rounded-full border-2 bg-panel" style={{ borderColor: color }} />
+              <span
+                className={`my-0.5 w-0.5 grow ${leg.kind === 'walk' ? 'border-l-2 border-dotted' : ''}`}
+                style={leg.kind === 'walk' ? { borderColor: color } : { background: color }}
+              />
+            </span>
+            <div className="min-w-0 pb-3 text-sm">
+              {leg.kind === 'ride' ? (
+                <>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <RouteBadge leg={leg} />
+                    <span className="font-semibold">{leg.from.name}</span>
+                  </p>
+                  <p className="mt-1 text-muted">
+                    {VEHICLE_NAMES[leg.vehicle]} towards {leg.headsign || leg.description || leg.to.name}
+                  </p>
+                  <p className="text-muted">
+                    {leg.stops} {leg.stops === 1 ? 'stop' : 'stops'} · {formatDuration(leg.arrive - leg.depart)} · get
+                    off at <span className="font-medium text-ink">{leg.to.name}</span>, {formatClock(leg.arrive)}
+                  </p>
+                </>
+              ) : (
+                <p className="flex items-center gap-1.5 pt-px text-muted">
+                  <WalkIcon />
+                  Walk {formatDuration(leg.arrive - leg.depart)}
+                  {leg.to ? ` to ${leg.to.name}` : ' to B'}
+                </p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+      <li className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2">
+        <span className="text-xs font-semibold tabular-nums">{formatClock(journey.arrive)}</span>
+        <span className="flex justify-center" aria-hidden="true">
+          <span className="mt-0.5 size-2.5 rounded-full bg-ink" />
+        </span>
+        <span className="text-sm font-semibold">Arrive</span>
+      </li>
+    </ol>
+  );
+}
+
+interface Props {
+  journeys: readonly Journey[];
+  chosen: number;
+  onChoose: (index: number) => void;
+}
+
+/** The options, soonest first; the chosen one opens to its steps and is drawn on the map. */
+export function JourneyList({ journeys, chosen, onChoose }: Props) {
+  return (
+    <ul className="flex flex-col gap-2" aria-label="Ways to go">
+      {journeys.map((journey, index) => {
+        const selected = index === chosen;
+        const lines = rides(journey);
+        const changes = Math.max(0, lines.length - 1);
+        return (
+          <li
+            key={`${journey.depart}-${journey.arrive}-${rides(journey)
+              .map((leg) => leg.route)
+              .join()}`}
+          >
+            <div
+              className={`rounded-2xl border p-3.5 transition-shadow ${selected ? 'border-transparent bg-tint ring-2 ring-accent' : 'border-line hover:shadow-md'}`}
+            >
+              <button
+                type="button"
+                aria-pressed={selected}
+                aria-label={`Leave ${formatClock(journey.depart)}, arrive ${formatClock(journey.arrive)}, ${formatDuration(journey.arrive - journey.depart)}, ${lines.length === 0 ? 'walking' : `${changes} ${changes === 1 ? 'change' : 'changes'}`}`}
+                className="flex w-full cursor-pointer flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                onClick={() => onChoose(index)}
+              >
+                <span className="flex w-full items-baseline justify-between gap-3">
+                  <span className="font-display text-lg font-bold tracking-tight tabular-nums">
+                    {formatClock(journey.depart)} – {formatClock(journey.arrive)}
+                  </span>
+                  <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                    {formatDuration(journey.arrive - journey.depart)}
+                  </span>
+                </span>
+                <span className="flex w-full items-center justify-between gap-3">
+                  <LegChips journey={journey} />
+                  <span className="shrink-0 text-xs text-muted">
+                    {lines.length === 0
+                      ? 'Walk'
+                      : changes === 0
+                        ? 'Direct'
+                        : `${changes} ${changes === 1 ? 'change' : 'changes'}`}
+                  </span>
+                </span>
+              </button>
+              {selected && <Steps journey={journey} />}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

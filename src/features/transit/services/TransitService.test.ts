@@ -1,0 +1,122 @@
+// @vitest-environment node
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it, vi } from 'vitest';
+import { gtfsToDay } from '../build/gtfsToDay';
+import { encodeTransitDay } from '../domain/transitFormat';
+import { sampleFeed } from '../testing/sampleFeed';
+import { timetableLoader } from './loadTimetable';
+import { TransitDataError, TransitService } from './TransitService';
+import type { PlanAnswer, ReachAnswer, TransitJob, TransitReply } from './transitMessages';
+
+const day = gtfsToDay([sampleFeed()], { region: 'sample', date: '20261209' });
+const timetable = { day, walk: null };
+const alpha = { lat: 0, lon: 0 };
+const echo = { lat: -0.01, lon: 0.01 };
+const reachJob: TransitJob = {
+  type: 'reach',
+  region: 'sample',
+  kind: 'weekday',
+  origin: alpha,
+  leave: 8 * 3600,
+  windowMinutes: 0,
+  maxMinutes: 15,
+};
+
+async function ask(service: TransitService, job: TransitJob, id = 1) {
+  const replies: TransitReply[] = [];
+  await service.handle({ id, job }, (reply) => replies.push(reply));
+  return replies;
+}
+
+describe('the transit worker', () => {
+  it('loads a timetable once, saying so, and answers from it after', async () => {
+    const load = vi.fn(async () => timetable);
+    const service = new TransitService(load);
+    const first = await ask(service, reachJob);
+    expect(first.map((reply) => reply.type)).toEqual(['progress', 'done']);
+    const second = await ask(service, { ...reachJob, maxMinutes: 30 }, 2);
+    expect(second.map((reply) => reply.type)).toEqual(['done']);
+    expect(load).toHaveBeenCalledTimes(1);
+
+    const answer = (first[1] as { result: ReachAnswer }).result;
+    expect(answer.info).toMatchObject({ region: 'sample', kind: 'weekday', date: '2026-12-09' });
+    expect(answer.nearStop).toBe(true);
+    expect(answer.hexes.features.length).toBeGreaterThan(0);
+    const minutes = answer.hexes.features.map((hex) => hex.properties.m);
+    expect(Math.max(...minutes)).toBeLessThanOrEqual(15);
+    expect(answer.hexes.features[0]?.geometry.coordinates[0]).toHaveLength(7);
+  });
+
+  it('plans journeys', async () => {
+    const service = new TransitService(async () => timetable);
+    const replies = await ask(service, {
+      type: 'plan',
+      region: 'sample',
+      kind: 'weekday',
+      from: alpha,
+      to: echo,
+      // Earlier, walking all the way would be quicker.
+      leave: 7 * 3600 + 55 * 60,
+      count: 3,
+    });
+    const answer = (replies.at(-1) as { result: PlanAnswer }).result;
+    expect(answer.journeys[0]?.legs.filter((leg) => leg.kind === 'ride')).toHaveLength(2);
+  });
+
+  it('says plainly when there is no timetable, and tries a failed download again', async () => {
+    const load = vi
+      .fn<() => Promise<typeof timetable>>()
+      .mockRejectedValueOnce(new TransitDataError('There is no timetable for this area yet.'))
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue(timetable);
+    const service = new TransitService(load);
+    expect((await ask(service, reachJob)).at(-1)).toMatchObject({
+      type: 'failed',
+      message: 'There is no timetable for this area yet.',
+    });
+    expect((await ask(service, reachJob)).at(-1)).toMatchObject({ type: 'failed', message: /Check your connection/ });
+    expect((await ask(service, reachJob)).at(-1)).toMatchObject({ type: 'done' });
+  });
+
+  it('drops a search cancelled before it starts', async () => {
+    const service = new TransitService(async () => timetable);
+    const replies: TransitReply[] = [];
+    const running = service.handle({ id: 7, job: reachJob }, (reply) => replies.push(reply));
+    await service.handle({ id: 7, type: 'cancel' }, () => {});
+    await running;
+    expect(replies.map((reply) => reply.type)).toEqual(['progress']);
+  });
+});
+
+describe('downloading a timetable', () => {
+  const zipped = gzipSync(encodeTransitDay(day));
+  const manifest = {
+    region: 'sample',
+    builtOn: '2026-12-02',
+    validFrom: day.validFrom,
+    validUntil: day.validUntil,
+    days: [{ kind: 'weekday', date: day.date, file: 'sample-weekday-x.bin.gz', bytes: zipped.length }],
+  };
+  const fetcher = vi.fn(async (url: string) => {
+    if (url.endsWith('/data/transit/sample.json')) return new Response(JSON.stringify(manifest));
+    if (url.endsWith('/data/transit/sample-weekday-x.bin.gz')) return new Response(zipped);
+    return new Response('Not found', { status: 404 });
+  });
+
+  it('reads the manifest, then the gzipped day it names', async () => {
+    const load = timetableLoader('https://site.test', fetcher);
+    const loaded = await load('sample', 'weekday');
+    expect(loaded.day.stopNames).toEqual(day.stopNames);
+    expect([...loaded.day.times]).toEqual([...day.times]);
+    expect(loaded.walk).toBeNull();
+    await load('sample', 'weekday');
+    // The manifest is kept for a while.
+    expect(fetcher.mock.calls.filter(([url]) => url.endsWith('.json'))).toHaveLength(1);
+  });
+
+  it('says when a region or a day has no timetable', async () => {
+    const load = timetableLoader('https://site.test', fetcher);
+    await expect(load('elsewhere', 'weekday')).rejects.toThrow('There is no timetable for this area yet.');
+    await expect(load('sample', 'sunday')).rejects.toThrow('There is no Sunday service in this area.');
+  });
+});

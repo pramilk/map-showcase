@@ -382,6 +382,10 @@ export class MapLibreSurface implements MapSurface {
       return;
     }
     this.#map.addSource(overlay.id, { type: 'geojson', data: overlay.data });
-    for (const layer of overlay.layers) this.#map.addLayer({ ...layer, source: overlay.id });
+    const before = overlay.beneath?.find((id) => this.#map.getLayer(id));
+    for (const layer of overlay.layers) {
+      if (before) this.#map.addLayer({ ...layer, source: overlay.id }, before);
+      else this.#map.addLayer({ ...layer, source: overlay.id });
+    }
   }
 }

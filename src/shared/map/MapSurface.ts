@@ -23,6 +23,11 @@ export interface MapOverlay {
   id: string;
   data: FeatureCollection;
   layers: readonly OverlayLayer[];
+  /**
+   * Basemap layers to draw under, the first the style has: such as its water, so that shading on land stops at the
+   * shore. Without it, or when the style has none of them, the overlay goes on top.
+   */
+  beneath?: readonly string[];
 }
 
 /** A feature of the base map that is drawn at a point, and the style layer that draws it. */

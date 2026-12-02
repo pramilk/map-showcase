@@ -24,8 +24,8 @@ export const badgeId = (label: string | number) => `${PREFIX}${label}`;
 
 /** Ends a label whose pin also carries a flag. */
 export const PRIORITY_MARK = '*';
-/** Pins say a number, "S" for a start, or "!" for a place that cannot be served; any may be flagged. */
-const LABEL = /^(\d{1,3}|S|!)\*?$/;
+/** Pins say a number, "S" for a start, "A" and "B" for the ends of a trip, or "!" for a place that cannot be served; any may be flagged. */
+const LABEL = /^(\d{1,3}|S|A|B|!)\*?$/;
 
 /** What the pin named by this image id says, or null for any other id. */
 export function badgeLabel(id: string): string | null {
@@ -109,7 +109,7 @@ export function drawBadge(badge: string | number): ImageData | null {
   context.fillStyle = 'rgba(15, 35, 25, 0.28)';
   context.fill();
 
-  const start = label === 'S';
+  const start = label === 'S' || label === 'A';
   const rim = flagged ? PRIORITY_RIM : start ? START_RIM : RIM;
   // The head, drawn into a tail that comes to a point: round, or square for a priority.
   context.beginPath();
@@ -131,7 +131,7 @@ export function drawBadge(badge: string | number): ImageData | null {
   context.arc(CENTER_X, HEAD_Y, 18, 0, 2 * Math.PI);
   context.fillStyle = '#ffffff';
   context.fill();
-  if (start) drawHouse(context);
+  if (label === 'S') drawHouse(context);
   else {
     context.fillStyle = rim;
     context.font = `700 ${label.length > 1 ? 21 : 25}px "Space Grotesk Variable", system-ui, sans-serif`;

@@ -35,6 +35,13 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'transit-reach-map',
+    section: 'routing',
+    title: 'Transit reach map',
+    summary: 'How far buses and trains get you in Seattle, and the ways from A to B.',
+    status: 'live',
+  },
+  {
     slug: 'distance-bearing-calculator',
     section: 'tools',
     title: 'Distance and bearing calculator',

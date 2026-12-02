@@ -1,0 +1,207 @@
+// What the transit page draws: the hexagons of the reach map, the chosen journey, and the pins. Each is its own
+// overlay whose layers never change, so switching between them only swaps their data.
+
+import type { Feature, FeatureCollection, LineString, Polygon } from 'geojson';
+import type { ExpressionSpecification } from 'maplibre-gl';
+import type { LatLon } from '../../../shared/geo/LatLon';
+import type { MapOverlay } from '../../../shared/map/MapSurface';
+import { badgeId } from '../../../shared/map/numberBadge';
+import type { Journey } from '../domain/journeys';
+import { bandColors, bandEdges } from '../domain/reachBands';
+import type { LineProperties } from '../domain/transitLines';
+import type { HexProperties } from '../services/transitMessages';
+
+/** The layer whose pins are dragged; a pin's `index` is 0 for the start (A) and 1 for B. */
+export const TRANSIT_PIN_LAYER_ID = 'transit-handle';
+/** The hexagons, hovered for their times. */
+export const TRANSIT_HEX_LAYER_ID = 'transit-hex';
+
+/** The colour of a ride on a line that has none of its own. */
+export const RIDE_FALLBACK = '#14513f';
+const WALK = '#52625b';
+
+const collection = (features: Feature[]): FeatureCollection => ({ type: 'FeatureCollection', features });
+
+/** The colour of the band a time falls in. */
+export function colorFor(minutes: number, limit: number): string {
+  const edges = bandEdges(limit);
+  const colors = bandColors(edges.length);
+  const band = edges.findIndex((edge) => minutes < edge);
+  return colors[band < 0 ? colors.length - 1 : band] ?? colors[0] ?? '';
+}
+
+/**
+ * The hexagons, each in the colour of its band. They are drawn under the basemap's water, so that the shading stops
+ * at the shore instead of spreading over the Sound and the lakes, and under roads and names, which stay readable.
+ */
+export function hexOverlay(hexes: FeatureCollection<Polygon, HexProperties> | null, limit: number): MapOverlay {
+  return {
+    id: 'transit-hexes',
+    beneath: ['water'],
+    data: collection(
+      hexes?.features.map((hex) => ({
+        ...hex,
+        properties: { ...hex.properties, color: colorFor(hex.properties.m, limit) },
+      })) ?? [],
+    ),
+    layers: [
+      {
+        id: TRANSIT_HEX_LAYER_ID,
+        type: 'fill',
+        paint: {
+          'fill-color': ['get', 'color'], // Stronger than an overlay on top would be: roads and names are drawn over it.
+          'fill-opacity': 0.8,
+        },
+      },
+      {
+        // A hairline between hexagons, only when close enough to tell them apart.
+        id: 'transit-hex-edge',
+        type: 'line',
+        minzoom: 12,
+        paint: { 'line-color': '#ffffff', 'line-opacity': 0.35, 'line-width': 0.6 },
+      },
+    ],
+  };
+}
+
+/** The transit lines, hovered for their names. */
+export const TRANSIT_LINE_LAYER_ID = 'transit-line';
+
+/** Every line in its own colour, rail and ferries wider, with a fine dark edge so pale colours show on a pale map. */
+export function linesOverlay(lines: FeatureCollection<LineString, LineProperties> | null): MapOverlay {
+  const width = (bus: number, major: number): ExpressionSpecification => [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    10,
+    ['case', ['get', 'major'], major * 0.6, bus * 0.5],
+    15,
+    ['case', ['get', 'major'], major * 1.6, bus * 1.6],
+  ];
+  return {
+    id: 'transit-lines',
+    data: collection(lines?.features ?? []),
+    layers: [
+      {
+        id: 'transit-line-edge',
+        type: 'line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#1d2a24', 'line-opacity': 0.45, 'line-width': width(3.2, 5.6) },
+      },
+      {
+        id: TRANSIT_LINE_LAYER_ID,
+        type: 'line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': width(2, 4) },
+      },
+    ],
+  };
+}
+
+/** The start of the reach map ("S"), or the two ends of a trip ("A" and "B"). */
+export function pinOverlay(pins: readonly { point: LatLon; label: 'S' | 'A' | 'B' }[]): MapOverlay {
+  return {
+    id: 'transit-pins',
+    data: collection(
+      pins.map(({ point, label }) => ({
+        type: 'Feature',
+        properties: { index: label === 'B' ? 1 : 0, badge: badgeId(label) },
+        geometry: { type: 'Point', coordinates: [point.lon, point.lat] },
+      })),
+    ),
+    layers: [
+      {
+        id: 'transit-pin',
+        type: 'symbol',
+        layout: {
+          'icon-image': ['get', 'badge'],
+          'icon-anchor': 'bottom',
+          'icon-offset': [0, 2],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+      },
+      {
+        id: TRANSIT_PIN_LAYER_ID,
+        type: 'circle',
+        paint: { 'circle-radius': 22, 'circle-opacity': 0, 'circle-translate': [0, -18] },
+      },
+    ],
+  };
+}
+
+/** The chosen journey: each ride in its line's colour, walks dotted, and the stops where you get on and off. */
+export function tripOverlay(from: LatLon | null, to: LatLon | null, journey: Journey | null): MapOverlay {
+  const lines: Feature[] = [];
+  const stops: Feature[] = [];
+  for (const leg of journey?.legs ?? []) {
+    if (leg.kind === 'ride') {
+      const color = leg.color || RIDE_FALLBACK;
+      lines.push({
+        type: 'Feature',
+        properties: { kind: 'ride', color },
+        geometry: { type: 'LineString', coordinates: leg.path },
+      });
+      for (const stop of [leg.from, leg.to]) {
+        stops.push({
+          type: 'Feature',
+          properties: { kind: 'stop', color },
+          geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
+        });
+      }
+    } else {
+      const start = leg.from ?? from;
+      const end = leg.to ?? to;
+      if (!start || !end) continue;
+      lines.push({
+        type: 'Feature',
+        properties: { kind: 'walk' },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [start.lon, start.lat],
+            [end.lon, end.lat],
+          ],
+        },
+      });
+    }
+  }
+  return {
+    id: 'transit-trip',
+    data: collection([...lines, ...stops]),
+    layers: [
+      {
+        id: 'transit-walk',
+        type: 'line',
+        filter: ['==', ['get', 'kind'], 'walk'],
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': WALK, 'line-width': 3, 'line-dasharray': [0.1, 2] },
+      },
+      {
+        id: 'transit-ride-casing',
+        type: 'line',
+        filter: ['==', ['get', 'kind'], 'ride'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 9 },
+      },
+      {
+        id: 'transit-ride',
+        type: 'line',
+        filter: ['==', ['get', 'kind'], 'ride'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': ['get', 'color'], 'line-width': 5 },
+      },
+      {
+        id: 'transit-stop',
+        type: 'circle',
+        filter: ['==', ['get', 'kind'], 'stop'],
+        paint: {
+          'circle-radius': 5,
+          'circle-color': '#ffffff',
+          'circle-stroke-color': ['get', 'color'],
+          'circle-stroke-width': 3,
+        },
+      },
+    ],
+  };
+}

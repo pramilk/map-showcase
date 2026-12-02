@@ -8,6 +8,9 @@ describe('number pins', () => {
   it('names pins and reads the names back', () => {
     expect(badgeLabel(badgeId(12))).toBe('12');
     expect(badgeLabel(badgeId('S'))).toBe('S');
+    expect(badgeLabel(badgeId('A'))).toBe('A');
+    expect(badgeLabel(badgeId('B'))).toBe('B');
+    expect(badgeLabel(badgeId('C'))).toBeNull();
     expect(badgeLabel('airport')).toBeNull();
     expect(badgeLabel('badge-x')).toBeNull();
   });

@@ -21,6 +21,8 @@ const CARD = { width: 640, height: 400 };
 const CARDS = {
   'delivery-route-optimizer': { shot: 'delivery-plan', crop: { left: 368, top: 78, width: 896, height: 560 } },
   'travel-time-areas': { shot: 'travel-time' },
+  // The panel beside the map: the hexagons of how far transit gets you in an hour from Pike Place Market.
+  'transit-reach-map': { shot: 'transit', crop: { left: 8, top: 62, width: 1008, height: 630 } },
   // The panel beside the map: the total and the time, with the route they are for.
   'distance-bearing-calculator': { shot: 'distance', crop: { left: 8, top: 62, width: 1008, height: 630 } },
   // The panel beside the terrain map: the climb and the height along the path, with the path over the hills.
