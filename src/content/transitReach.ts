@@ -54,7 +54,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     {
       question: 'Is my location sent anywhere?',
       answer:
-        'The places themselves are not sent. The timetable is downloaded whole and searched in your browser. The walks from your pins use pieces of street data this site serves, which shows roughly which area you are looking at, as for the other routing tools. The places are kept after the # in the address, which is not sent to our server.',
+        'The timetable is downloaded whole and searched in your browser. The walks from your pins use pieces of street data this site serves, which shows roughly which area you are looking at. In A to B, what you type in the boxes, and the position of each pin, go through this site to Microsoft Bing Maps to find the address; see the privacy page. The places are kept after the # in the address, which is not sent to our server.',
     },
   ],
 };
