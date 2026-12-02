@@ -94,7 +94,9 @@ describe('TransitWorkspace', () => {
       windowMinutes: 30,
       maxMinutes: 60,
     });
-    expect(screen.getByText(/Monday,? 4 January 2027, a typical weekday/)).toBeTruthy();
+    expect(screen.getByText(/Monday,? 4 January 2027, a typical weekday/).textContent).toContain(
+      'Walks follow the streets',
+    );
 
     fireEvent.click(screen.getByRole('radio', { name: 'Sun' }));
     fireEvent.click(screen.getByRole('radio', { name: '30' }));

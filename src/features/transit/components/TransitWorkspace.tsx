@@ -371,7 +371,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 <p>
                   Scheduled times for {formatDate(info.date)}, a typical{' '}
                   {info.kind === 'weekday' ? 'weekday' : DAY_LABELS[info.kind]}. Timetables run from{' '}
-                  {formatDate(info.validFrom, false)} to {formatDate(info.validUntil, false)}. No live delays.
+                  {formatDate(info.validFrom, false)} to {formatDate(info.validUntil, false)}. No live delays.{' '}
+                  {info.streets
+                    ? 'Walks follow the streets and paths, at 5 km/h.'
+                    : 'Walks are estimated as straight lines, made longer.'}
                 </p>
               ) : (
                 <p>Scheduled times from King County Metro and Sound Transit. No live delays.</p>

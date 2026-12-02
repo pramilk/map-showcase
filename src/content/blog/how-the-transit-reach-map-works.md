@@ -8,6 +8,8 @@ group: routing
 
 The [transit reach map](/transit-reach-map/) colours the Seattle area by how long it takes to get somewhere by bus, light rail, streetcar and water taxi, walking at both ends. Drag the pin and the map follows. It also lists the ways from A to B. There is no routing server: the timetable and the search are in your browser.
 
+![Hexagons over Seattle, Mercer Island and Bellevue shaded from dark green near Pike Place Market to pale green an hour away, stopping at the shores of Lake Washington](/howto/transit.webp)
+
 ## The timetables
 
 Transit agencies publish their timetables as [GTFS](https://gtfs.org/), a zip of CSV files: stops, routes, trips, the time each trip calls at each stop, and the calendar of the days each trip runs. The map uses two feeds, from the agencies themselves:
@@ -90,6 +92,8 @@ That is fast enough to redraw on every step of a drag. The search runs in a Web 
 The same scan finds the earliest arrival at B. The way back is read from what each stop recorded: the vehicle it was reached on and where you boarded, or the stop you walked from. The next option leaves a minute after the first one does, and so on.
 
 The earliest arrival alone makes odd choices: it will ride a bus two blocks to catch the same train a minute sooner. So in this search each boarding counts as five minutes longer, and an extra vehicle has to save more than that to be chosen. An option that leaves earlier but arrives no sooner than the next is dropped.
+
+![A trip from Pike Place Market to the University of Washington: a short walk to Westlake, the 1 Line drawn along its track, and the steps listed beside the map](/howto/transit-trip.webp)
 
 ## What it does not know
 

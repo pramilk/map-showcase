@@ -15,7 +15,19 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     'Switch to A to B, click your start and your destination, and pick one of the ways to go to see its steps and draw it on the map.',
     'Copy the page address to share the same places, day and time.',
   ],
-  figures: [],
+  figures: [
+    {
+      name: 'transit',
+      alt: 'Hexagons over Seattle, Mercer Island and Bellevue shaded from dark green near Pike Place Market to pale green an hour away, stopping at the shores of Lake Washington, beside the panel with the day, time, limit and colour key',
+      caption:
+        'An hour by transit from Pike Place Market on a weekday morning: darker is sooner. Link reaches Bellevue; the lake does not get coloured.',
+    },
+    {
+      name: 'transit-trip',
+      alt: 'A trip from Pike Place Market to the University of Washington: a short walk to Westlake, the 1 Line drawn along its track to the university, and the steps listed beside the map',
+      caption: 'From A to B: walk to Westlake, take the 1 Line two stops, and walk on. Each option opens to its steps.',
+    },
+  ],
   method:
     'Your browser downloads one day of the King County Metro and Sound Transit timetables and the walks along the streets around every stop, about a megabyte, and keeps them. It walks from your pin along the streets, scans every departure of the day in time order (the Connection Scan Algorithm), which finds the earliest arrival at every stop in a few milliseconds, and adds the walk from each stop to the hexagons around it.',
   faq: [

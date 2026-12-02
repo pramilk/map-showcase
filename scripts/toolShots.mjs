@@ -93,8 +93,6 @@ export const SHOTS = [
   },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
   { name: 'transit', path: '/transit-reach-map/#from=47.60970,-122.34220&map=11.30/47.6150/-122.2400' },
-  {
-    name: 'transit-trip',
-    path: '/transit-reach-map/#mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350&map=12.60/47.6320/-122.2900',
-  },
+  // Without a view of its own, the page frames the journey.
+  { name: 'transit-trip', path: '/transit-reach-map/#mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350' },
 ];

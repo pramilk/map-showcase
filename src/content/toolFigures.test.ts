@@ -16,6 +16,7 @@ import { OUTLINE_PAGE } from './outline';
 import { PHOTOS_PAGE } from './photos';
 import { PROJECTIONS_PAGE } from './projections';
 import { STYLE_DESIGNER_PAGE } from './styleDesigner';
+import { TRANSIT_REACH_PAGE } from './transitReach';
 import { TRAVEL_TIME_PAGE } from './travelTime';
 
 describe('tool page pictures', () => {
@@ -25,6 +26,7 @@ describe('tool page pictures', () => {
       DISTANCE_PAGE,
       ELEVATION_PAGE,
       TRAVEL_TIME_PAGE,
+      TRANSIT_REACH_PAGE,
       GEO_VIEWER_PAGE,
       ANTIPODE_PAGE,
       DAY_NIGHT_PAGE,
