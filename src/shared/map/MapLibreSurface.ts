@@ -5,6 +5,7 @@ import type {
   MapMouseEvent,
   Popup,
   ScaleControl,
+  StyleSpecification,
 } from 'maplibre-gl';
 import { wrapLongitude } from '../geo/angles';
 import type { LatLon } from '../geo/LatLon';
@@ -13,7 +14,7 @@ import { BODY_PIXEL_RATIO, drawBody } from './bodyIcons';
 import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
-import type { MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
+import type { MapFeatureHit, MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
 import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
 import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
@@ -54,6 +55,8 @@ const FIT_PADDING_PX = 60;
 /** The pointer must rest this long before a popup opens, so passing over a line does not get in the way. */
 export const POPUP_DELAY_MS = 200;
 const FIT_MAX_ZOOM = 12;
+/** A click is a little blurred: a line a few pixels away is what was meant. */
+const FEATURE_REACH_PX = 4;
 
 export class MapLibreSurface implements MapSurface {
   readonly controlSlot: HTMLElement;
@@ -90,6 +93,36 @@ export class MapLibreSurface implements MapSurface {
     this.#basemap = id;
     this.#styleReady = false;
     this.#map.setStyle(BASEMAPS[id].style(), { diff: false, validate: false });
+  }
+
+  setStyleSpec(style: StyleSpecification, { diff = true }: { diff?: boolean } = {}): void {
+    if (!diff) this.#styleReady = false;
+    this.#map.setStyle(style, { diff, validate: false });
+    // A style that is only changed in place does not announce itself again, and has dropped any overlay's layers.
+    if (diff && this.#styleReady) for (const overlay of this.#overlays.values()) this.#draw(overlay);
+  }
+
+  featuresAt(point: LatLon): MapFeatureHit[] {
+    const { x, y } = this.#map.project([point.lon, point.lat]);
+    const found = this.#map.queryRenderedFeatures([
+      [x - FEATURE_REACH_PX, y - FEATURE_REACH_PX],
+      [x + FEATURE_REACH_PX, y + FEATURE_REACH_PX],
+    ]);
+    const seen = new Set<string>();
+    const hits: MapFeatureHit[] = [];
+    for (const feature of found) {
+      const layerId = feature.layer.id;
+      if (seen.has(layerId)) continue;
+      seen.add(layerId);
+      const properties = feature.properties ?? {};
+      const name = properties['name:latin'] ?? properties['name_en'] ?? properties['name'];
+      hits.push({
+        layerId,
+        sourceLayer: feature.sourceLayer ?? '',
+        name: typeof name === 'string' && name !== '' ? name : null,
+      });
+    }
+    return hits;
   }
 
   setScaleUnit(unit: ScaleUnit): void {

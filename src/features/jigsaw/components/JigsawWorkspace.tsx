@@ -157,7 +157,8 @@ export function JigsawWorkspace({ children, maker = makePuzzle }: Props) {
                     />
                     <p className="text-xs leading-relaxed text-muted">
                       Drag a piece to move it. Pieces that fit snap together and then move as one; a piece near its
-                      place in the frame locks there. Drag the table to move it, and pinch or use the wheel to zoom.
+                      place in the frame locks there. Drag the table to move it; pinch or use the wheel to zoom; twist
+                      two fingers or use ⟲ ⟳ to turn it.
                     </p>
                   </>
                 )}

@@ -6,7 +6,8 @@ import type { MapOptions } from './MapOptions';
 import type { MapSurface } from './MapSurface';
 
 interface Props extends MapOptions {
-  onBasemapChange: (basemap: BasemapId) => void;
+  /** Without it the map has no basemap picker, for a tool that sets the map's style itself. */
+  onBasemapChange?: ((basemap: BasemapId) => void) | undefined;
   label: string;
   /** Called with the surface once the map exists, and with null when it is removed. */
   onSurface: (surface: MapSurface | null) => void;
@@ -55,7 +56,9 @@ export function MapCanvas({ label, onBasemapChange, onSurface, ...options }: Pro
   return (
     <section aria-label={label} className="relative h-full w-full">
       <div ref={container} className="h-full w-full" />
-      {controlSlot && createPortal(<BasemapPicker value={basemap} onChange={onBasemapChange} />, controlSlot)}
+      {controlSlot &&
+        onBasemapChange &&
+        createPortal(<BasemapPicker value={basemap} onChange={onBasemapChange} />, controlSlot)}
       {problem && (
         <p
           role="alert"

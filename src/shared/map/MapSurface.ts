@@ -3,6 +3,7 @@ import type {
   CircleLayerSpecification,
   FillLayerSpecification,
   LineLayerSpecification,
+  StyleSpecification,
   SymbolLayerSpecification,
 } from 'maplibre-gl';
 import type { LatLon } from '../geo/LatLon';
@@ -24,6 +25,15 @@ export interface MapOverlay {
   layers: readonly OverlayLayer[];
 }
 
+/** A feature of the base map that is drawn at a point, and the style layer that draws it. */
+export interface MapFeatureHit {
+  layerId: string;
+  /** The kind of data it is from (water, building, place...), as the map's tiles name it. */
+  sourceLayer: string;
+  /** Its name, where it has one. */
+  name: string | null;
+}
+
 export type ScaleUnit = 'imperial' | 'metric';
 
 /** What features need from a map. Overlays survive basemap changes. */
@@ -32,6 +42,13 @@ export interface MapSurface {
   readonly controlSlot: HTMLElement;
   setBasemap(id: BasemapId): void;
   setScaleUnit(unit: ScaleUnit): void;
+  /**
+   * Shows a style written by the caller, in place of a named basemap. With `diff` (the default) only what has changed
+   * is updated, so the view does not blink; without it the style is loaded afresh.
+   */
+  setStyleSpec(style: StyleSpecification, options?: { diff?: boolean }): void;
+  /** The map's features drawn at a point, the top one first, one for each style layer that draws something there. */
+  featuresAt(point: LatLon): MapFeatureHit[];
   setOverlay(overlay: MapOverlay): void;
   fitTo(points: readonly LatLon[], maxZoom?: number): void;
   /** Moves the view to include every point, if any is off the map or behind the panel. */

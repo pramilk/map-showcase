@@ -20,6 +20,7 @@ import {
   sortByTaken,
   summarise,
 } from '../domain/photoMap';
+import { directoryPicker, filesIn } from '../services/folderFiles';
 import { PHOTO_LAYER_ID, photoOverlay } from './photoOverlay';
 import { Thumbnail } from './Thumbnail';
 
@@ -47,19 +48,23 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
   /** The folder question is asked in the page's own window first: the browser's own says "upload", which this is not. */
   const [asking, setAsking] = useState(false);
   /** True from the folder being chosen until the browser has listed what is in it, which can take a while. */
-  const [listing, setListing] = useState(false);
+  /** How many files the folder has shown so far, while it is being listed. */
+  const [listing, setListing] = useState<number | null>(null);
+  const listingRun = useRef<AbortController | null>(null);
+  /** Set when listing is cancelled, so that a folder the browser still delivers is not read. */
+  const ignoreFolder = useRef(false);
   const folder = useRef<HTMLInputElement>(null);
 
   // A folder window that is dismissed says so, which is the only way to know that nothing is coming.
   useEffect(() => {
     const input = folder.current;
-    const stop = () => setListing(false);
+    const stop = () => setListing(null);
     input?.addEventListener('cancel', stop);
     return () => input?.removeEventListener('cancel', stop);
   }, []);
 
   const read = async (chosen: readonly File[]) => {
-    setListing(false);
+    setListing(null);
     if (chosen.length === 0) return;
     const mine = ++run.current;
     const started = Date.now();
@@ -106,6 +111,18 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
         .filter(Boolean)
         .join(', ') || null,
     );
+  };
+
+  /** Stops reading photos; those read so far are not kept. */
+  const stopReading = () => {
+    run.current++;
+    setProgress(null);
+  };
+  const cancelListing = () => {
+    listingRun.current?.abort();
+    listingRun.current = null;
+    ignoreFolder.current = true;
+    setListing(null);
   };
 
   const located = useMemo(() => sortByTaken(photos.filter(isLocated)), [photos]);
@@ -180,9 +197,17 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
             seconds={progress.seconds}
             done={progress.done}
             total={progress.total}
+            onCancel={stopReading}
           />
-        ) : listing ? (
-          <MapProgress label="Your browser is listing the files in the folder. A large folder can take a minute." />
+        ) : listing !== null ? (
+          <MapProgress
+            label={
+              listing > 0
+                ? `Looking through the folder: ${listing.toLocaleString()} files found`
+                : 'Looking through the folder. A large folder can take a minute.'
+            }
+            onCancel={cancelListing}
+          />
         ) : null
       }
       panel={
@@ -201,13 +226,28 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
               onCancel={() => setAsking(false)}
               onConfirm={() => {
                 setAsking(false);
-                setListing(true);
-                folder.current?.click();
+                const pick = directoryPicker();
+                ignoreFolder.current = false;
+                if (!pick) {
+                  setListing(0);
+                  folder.current?.click();
+                  return;
+                }
+                // The browser's own folder window asks to "view" the files; it says nothing of uploading.
+                pick({ mode: 'read' })
+                  .then((chosen) => {
+                    const run = new AbortController();
+                    listingRun.current = run;
+                    setListing(0);
+                    return filesIn(chosen, setListing, run.signal);
+                  })
+                  .then((found) => void read(found))
+                  .catch(() => setListing(null));
               }}
             >
               <p>
-                Your browser is about to say it will “upload” the files in the folder you choose. That is only its
-                wording for letting this page open them.
+                Your browser will ask to let this page see the files in the folder you choose. Some browsers word that
+                as “upload”, which is only their word for letting this page open them.
               </p>
               <p className="font-medium text-ink">
                 Nothing is sent over the internet, to this site or anyone else. The photos are read inside this browser
@@ -242,7 +282,8 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {
-                  choose(event.target.files);
+                  if (!ignoreFolder.current) choose(event.target.files);
+                  ignoreFolder.current = false;
                   event.target.value = '';
                 }}
               />

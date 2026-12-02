@@ -246,4 +246,34 @@ describe('MapLibreSurface', () => {
     surface.destroy();
     expect(spies.remove).toHaveBeenCalled();
   });
+
+  it('says which style layers draw something at a point, once each, and by name', () => {
+    const { engine, spies } = fakeEngine();
+    spies.project.mockReturnValue({ x: 100, y: 50 });
+    spies.queryRenderedFeatures.mockReturnValue([
+      { layer: { id: 'poi_r1' }, sourceLayer: 'poi', properties: { name: 'Cafe', 'name:latin': 'Cafe L' } },
+      { layer: { id: 'water' }, sourceLayer: 'water', properties: {} },
+      { layer: { id: 'water' }, sourceLayer: 'water', properties: {} },
+    ]);
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    expect(surface.featuresAt({ lat: 1, lon: 2 })).toEqual([
+      { layerId: 'poi_r1', sourceLayer: 'poi', name: 'Cafe L' },
+      { layerId: 'water', sourceLayer: 'water', name: null },
+    ]);
+    expect(spies.project).toHaveBeenCalledWith([2, 1]);
+    expect(spies.queryRenderedFeatures).toHaveBeenCalledWith([
+      [96, 46],
+      [104, 54],
+    ]);
+  });
+
+  it('gives the map a style of its own, changed in place unless asked to start afresh', () => {
+    const { engine, spies } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const style = { version: 8, sources: {}, layers: [] } as never;
+    surface.setStyleSpec(style);
+    expect(spies.setStyle).toHaveBeenLastCalledWith(style, { diff: true, validate: false });
+    surface.setStyleSpec(style, { diff: false });
+    expect(spies.setStyle).toHaveBeenLastCalledWith(style, { diff: false, validate: false });
+  });
 });

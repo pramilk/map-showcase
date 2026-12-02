@@ -7,6 +7,8 @@ export interface View {
   scale: number;
   x: number;
   y: number;
+  /** How far the table is turned, in radians. */
+  angle: number;
 }
 
 export interface DrawOptions {
@@ -19,10 +21,21 @@ export interface DrawOptions {
 }
 
 /** The table point under a point of the screen. */
-export const tableAt = (view: View, screenX: number, screenY: number) => ({
-  x: (screenX - view.x) / view.scale,
-  y: (screenY - view.y) / view.scale,
-});
+export const tableAt = (view: View, screenX: number, screenY: number) => {
+  const [dx, dy] = [screenX - view.x, screenY - view.y];
+  const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
+  return { x: (dx * cos + dy * sin) / view.scale, y: (-dx * sin + dy * cos) / view.scale };
+};
+
+/** The view that puts a point of the table at a point of the screen, at the scale and angle of `view`. */
+export function pinned(view: View, table: { x: number; y: number }, screenX: number, screenY: number): View {
+  const [cos, sin] = [Math.cos(view.angle), Math.sin(view.angle)];
+  return {
+    ...view,
+    x: screenX - view.scale * (table.x * cos - table.y * sin),
+    y: screenY - view.scale * (table.x * sin + table.y * cos),
+  };
+}
 
 /** Draws everything, into a canvas of `width` by `height` CSS pixels at `pixelRatio` pixels each. */
 export function drawBoard(
@@ -37,11 +50,12 @@ export function drawBoard(
 ): void {
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width * pixelRatio, height * pixelRatio);
+  const k = pixelRatio * view.scale;
   context.setTransform(
-    pixelRatio * view.scale,
-    0,
-    0,
-    pixelRatio * view.scale,
+    k * Math.cos(view.angle),
+    k * Math.sin(view.angle),
+    -k * Math.sin(view.angle),
+    k * Math.cos(view.angle),
     pixelRatio * view.x,
     pixelRatio * view.y,
   );
@@ -63,10 +77,16 @@ export function drawBoard(
   context.setLineDash([]);
 
   // What can be seen of the table, so that pieces off the screen are not drawn.
-  const left = -view.x / view.scale;
-  const top = -view.y / view.scale;
-  const right = (width - view.x) / view.scale;
-  const bottom = (height - view.y) / view.scale;
+  const corners = [
+    tableAt(view, 0, 0),
+    tableAt(view, width, 0),
+    tableAt(view, 0, height),
+    tableAt(view, width, height),
+  ];
+  const left = Math.min(...corners.map((corner) => corner.x));
+  const right = Math.max(...corners.map((corner) => corner.x));
+  const top = Math.min(...corners.map((corner) => corner.y));
+  const bottom = Math.max(...corners.map((corner) => corner.y));
   const drawGroup = (group: number) => {
     for (const piece of board.pieces) {
       if (piece.group !== group) continue;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Board, isSolved, LOCKED, moveGroup, placedCount, placeOf, raise, settle } from '../domain/board';
-import { drawBoard, pieceAt, tableAt, type View } from '../services/drawBoard';
+import { drawBoard, pieceAt, pinned, tableAt, type View } from '../services/drawBoard';
 import type { Sprite } from '../services/sprites';
 
 interface Props {
@@ -22,7 +22,7 @@ const BUTTON =
 type Gesture =
   | { kind: 'piece'; group: number; x: number; y: number }
   | { kind: 'pan'; x: number; y: number }
-  | { kind: 'pinch'; distance: number; scale: number; midX: number; midY: number; origin: View };
+  | { kind: 'pinch'; distance: number; turn: number; midX: number; midY: number; origin: View };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -30,7 +30,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const view = useRef<View>({ scale: 1, x: 0, y: 0 });
+  const view = useRef<View>({ scale: 1, x: 0, y: 0, angle: 0 });
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const frame = useRef(0);
@@ -75,7 +75,12 @@ export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props
   const fitView = useCallback(() => {
     if (size.width === 0) return;
     const scale = Math.min(size.width / tableWidth, size.height / tableHeight) * 0.97;
-    view.current = { scale, x: (size.width - tableWidth * scale) / 2, y: (size.height - tableHeight * scale) / 2 };
+    view.current = {
+      scale,
+      angle: 0,
+      x: (size.width - tableWidth * scale) / 2,
+      y: (size.height - tableHeight * scale) / 2,
+    };
     redraw();
   }, [size, tableWidth, tableHeight, redraw]);
 
@@ -109,11 +114,21 @@ export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props
     (factor: number, x: number, y: number) => {
       const now = view.current;
       const scale = clamp(now.scale * factor, MIN_SCALE, MAX_SCALE);
-      const point = tableAt(now, x, y);
-      view.current = { scale, x: x - point.x * scale, y: y - point.y * scale };
+      view.current = pinned({ ...now, scale }, tableAt(now, x, y), x, y);
       redraw();
     },
     [redraw],
+  );
+
+  /** Turns the table about the middle of what is shown. */
+  const turn = useCallback(
+    (radians: number) => {
+      const now = view.current;
+      const [x, y] = [size.width / 2, size.height / 2];
+      view.current = pinned({ ...now, angle: now.angle + radians }, tableAt(now, x, y), x, y);
+      redraw();
+    },
+    [size, redraw],
   );
 
   // The wheel zooms about the pointer; it is listened for by hand, as the page would otherwise scroll with it.
@@ -156,7 +171,7 @@ export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props
       gesture.current = {
         kind: 'pinch',
         distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-        scale: view.current.scale,
+        turn: Math.atan2(b.y - a.y, b.x - a.x),
         midX: (a.x + b.x) / 2,
         midY: (a.y + b.y) / 2,
         origin: { ...view.current },
@@ -183,12 +198,19 @@ export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props
     if (now.kind === 'pinch') {
       if (pointers.current.size < 2) return;
       const [a, b] = [...pointers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
-      const scale = clamp((now.scale * Math.hypot(a.x - b.x, a.y - b.y)) / now.distance, MIN_SCALE, MAX_SCALE);
+      const scale = clamp((now.origin.scale * Math.hypot(a.x - b.x, a.y - b.y)) / now.distance, MIN_SCALE, MAX_SCALE);
+      const angle = now.origin.angle + Math.atan2(b.y - a.y, b.x - a.x) - now.turn;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const anchor = tableAt(now.origin, now.midX, now.midY);
-      view.current = { scale, x: mid.x - anchor.x * scale, y: mid.y - anchor.y * scale };
+      view.current = pinned({ ...now.origin, scale, angle }, tableAt(now.origin, now.midX, now.midY), mid.x, mid.y);
     } else if (now.kind === 'piece') {
-      moveGroup(board, now.group, (point.x - now.x) / view.current.scale, (point.y - now.y) / view.current.scale);
+      const [dx, dy] = [point.x - now.x, point.y - now.y];
+      const [cos, sin] = [Math.cos(view.current.angle), Math.sin(view.current.angle)];
+      moveGroup(
+        board,
+        now.group,
+        (dx * cos + dy * sin) / view.current.scale,
+        (-dx * sin + dy * cos) / view.current.scale,
+      );
       now.x = point.x;
       now.y = point.y;
     } else {
@@ -248,6 +270,12 @@ export function PuzzleBoard({ board, sprites, picture, peek, onProgress }: Props
           onClick={() => zoomAt(1.25, size.width / 2, size.height / 2)}
         >
           +
+        </button>
+        <button type="button" className={BUTTON} aria-label="Turn the table left" onClick={() => turn(-Math.PI / 12)}>
+          ⟲
+        </button>
+        <button type="button" className={BUTTON} aria-label="Turn the table right" onClick={() => turn(Math.PI / 12)}>
+          ⟳
         </button>
         <button type="button" className={BUTTON} onClick={fitView}>
           Fit
