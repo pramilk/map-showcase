@@ -29,9 +29,10 @@ export const SHOTS = [
   },
   {
     name: 'distance',
-    path: '/distance-bearing-calculator/#p=47.60970,-122.34220;47.62050,-122.34930;47.62560,-122.33670&mode=walk',
+    path: '/distance-bearing-calculator/#p=47.60970,-122.34220;47.62050,-122.34930;47.62560,-122.33670',
   },
-  { name: 'elevation', path: '/elevation-profile/#p=47.62050,-122.34930;47.63730,-122.35710;47.64640,-122.34370' },
+  // The Rattlesnake Ledge trail, from the lake to the ledge: a public hike whose climb shows on the terrain map.
+  { name: 'elevation', path: '/elevation-profile/#p=47.43350,-121.76860;47.43540,-121.78380' },
   { name: 'geojson', path: '/geojson-viewer/#ex=flight' },
   { name: 'antipode', path: '/antipode-map/#from=40.42,-3.70' },
   { name: 'day-night', path: '/day-night-map/#from=51.50000,-0.12000&d=2026-06-21&m=1230' },

@@ -18,19 +18,25 @@ export const DEFAULT_VIEW_STATE: ViewState = {
   mode: 'line',
 };
 
-/** Reads the URL fragment. Anything missing or invalid falls back to the default. */
+/**
+ * Reads the URL fragment. Anything missing or invalid falls back to the default. The way of travelling the visitor
+ * chose last time, `remembered`, is used only when the address has no points: a link with points without a way of
+ * travelling means the default, which is why it was left out, and must show what its sender saw.
+ */
 export function decodeViewState(
   fragment: string,
   defaultMode: TravelChoice = 'line',
   defaultBasemap: BasemapId = DEFAULT_BASEMAP,
+  remembered: TravelChoice | null = null,
 ): ViewState {
   const params = new URLSearchParams(fragment.replace(/^#/, ''));
   const points = (params.get('p') ?? '').split(';').flatMap((pair) => parseLatLon(pair) ?? []);
   const mode = params.get('mode');
+  const unstated = points.length === 0 && remembered ? remembered : defaultMode;
   return {
     route: new GeoPath(points),
     ...decodeMapView(params, defaultBasemap),
-    mode: isTravelChoice(mode) ? mode : defaultMode,
+    mode: isTravelChoice(mode) ? mode : unstated,
   };
 }
 

@@ -10,7 +10,7 @@ export const ELEVATION_PAGE: ToolPageText = {
     'Rest the pointer anywhere on the map to see the height there. The terrain map shades hills and tints the land by height.',
     'Click the map, or type a latitude and longitude, to add a point.',
     'Add more points to draw a path. The chart shows the height along it.',
-    'The path follows walking routes by default. Switch to Bike or Drive, or Straight to ignore roads.',
+    'The path follows walking routes by default. Switch to Bike or Drive, or Straight to ignore roads; your choice is remembered for next time.',
     'Point at the route or the chart to see the height, distance and climb up to that place.',
     'Drag a point to move it. Choose kilometres under Settings, at the top of the page, for heights in metres.',
     'Copy the page address to share the path.',
@@ -18,8 +18,9 @@ export const ELEVATION_PAGE: ToolPageText = {
   figures: [
     {
       name: 'elevation',
-      alt: 'A walking path over Queen Anne hill in Seattle beside a chart of its height, with climb, descent and highest point',
-      caption: 'A walk over a hill: the chart shows the height along the path, with the climb and descent.',
+      alt: 'The Rattlesnake Ledge trail near North Bend, Washington, on the shaded terrain map, beside a chart of its height rising from the lake to the ledge, with climb, descent and highest point',
+      caption:
+        'A hike up to Rattlesnake Ledge on the terrain map: the chart shows the height along the trail, with the climb.',
     },
   ],
   method:

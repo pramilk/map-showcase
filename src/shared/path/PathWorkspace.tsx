@@ -24,6 +24,7 @@ import { pathOverlay } from './pathOverlay';
 import { SearchProblem, SearchProgress } from './SearchProgress';
 import { TravelPicker } from './TravelPicker';
 import type { TravelChoice } from './travelChoice';
+import { saveTravelChoice } from './travelPreference';
 import { useDrawnPath } from './useDrawnPath';
 import { useViewState } from './useViewState';
 import type { ViewState } from './viewState';
@@ -60,6 +61,8 @@ interface Props {
   defaultMode?: TravelChoice;
   /** The map style unless the address says otherwise. */
   defaultBasemap?: BasemapId;
+  /** A name under which the way of travelling chosen is remembered in this browser, for the next visit. */
+  rememberAs?: string;
   router?: Router;
   /** Finds the address of each point. */
   reverser?: Pick<Reverser, 'addressAt'>;
@@ -71,10 +74,11 @@ export function PathWorkspace({
   useTool,
   defaultMode = 'line',
   defaultBasemap = DEFAULT_BASEMAP,
+  rememberAs,
   router = browserRouter,
   reverser,
 }: Props) {
-  const { state, setState, ready } = useViewState(defaultMode, defaultBasemap);
+  const { state, setState, ready } = useViewState(defaultMode, defaultBasemap, rememberAs);
   const { route, basemap, camera, mode } = state;
   // Only once the page is ready, so that a link opened with points does not ask before its view is shown.
   const names = useAddressNames(ready ? route.points : [], reverser);
@@ -171,7 +175,14 @@ export function PathWorkspace({
           <div data-started={route.points.length > 0}>{children}</div>
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             <div className="flex flex-wrap gap-2">
-              <TravelPicker value={mode} path={route} onChange={(next) => update(() => ({ mode: next }))} />
+              <TravelPicker
+                value={mode}
+                path={route}
+                onChange={(next) => {
+                  if (rememberAs) saveTravelChoice(rememberAs, next);
+                  update(() => ({ mode: next }));
+                }}
+              />
             </div>
             <SearchProblem problem={drawn.problem} />
             {summary}

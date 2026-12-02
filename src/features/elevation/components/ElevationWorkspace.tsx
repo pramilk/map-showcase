@@ -54,7 +54,13 @@ interface Props {
 
 export function ElevationWorkspace({ children, source, router }: Props) {
   const workspace = (
-    <PathWorkspace useTool={useElevationTool} defaultMode="walk" defaultBasemap="terrain" {...(router && { router })}>
+    <PathWorkspace
+      useTool={useElevationTool}
+      defaultMode="walk"
+      defaultBasemap="terrain"
+      rememberAs="elevation"
+      {...(router && { router })}
+    >
       {children}
     </PathWorkspace>
   );

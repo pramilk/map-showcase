@@ -11,15 +11,15 @@ export const DISTANCE_PAGE: ToolPageText = {
     'To find where a bearing leads, open “Go a distance on a bearing”: it adds the point that far from your last one.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
     'Drag a point on the map to move it, and point at a line to see how far along it you are.',
-    'Switch from Straight to Walk, Bike or Drive to measure along roads, for points close enough together.',
+    'Distances follow roads by car (Drive) at first. Switch to Walk or Bike, or Straight for the distance over the Earth; your choice is remembered for next time.',
     'Miles or kilometres can be chosen under Settings, at the top of the page.',
     'Copy the page address to share the same points and map view with someone else.',
   ],
   figures: [
     {
       name: 'distance',
-      alt: 'A walking path through three numbered points in Seattle, with the total distance and each leg listed',
-      caption: 'Three points measured along walking routes, with the total and each leg.',
+      alt: 'A driving route through three numbered points in Seattle, with the total distance and each leg listed',
+      caption: 'Three points measured along the roads by car, with the total and each leg.',
     },
   ],
   method:
@@ -28,7 +28,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     {
       question: 'Is this the driving distance?',
       answer:
-        'Only if you choose Drive. Straight, the default, is the path over the Earth’s surface, and roads are almost always longer.',
+        'Yes, with Drive, which is where the page starts, for points close enough together. Straight is the path over the Earth’s surface, and roads are almost always longer. The page remembers which you chose last.',
     },
     {
       question: 'Why does a long line look curved?',

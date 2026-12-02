@@ -14,5 +14,9 @@ const useDistanceTool = ({ path, legs, unit, addPoint }: PathView): ToolView => 
 });
 
 export function DistanceWorkspace({ children }: { children: ReactNode }) {
-  return <PathWorkspace useTool={useDistanceTool}>{children}</PathWorkspace>;
+  return (
+    <PathWorkspace useTool={useDistanceTool} defaultMode="drive" rememberAs="distance">
+      {children}
+    </PathWorkspace>
+  );
 }

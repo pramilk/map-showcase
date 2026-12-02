@@ -21,10 +21,10 @@ const CARD = { width: 640, height: 400 };
 const CARDS = {
   'delivery-route-optimizer': { shot: 'delivery-plan', crop: { left: 368, top: 78, width: 896, height: 560 } },
   'travel-time-areas': { shot: 'travel-time' },
-  // The panel, not the map: the total, the time and the first legs are what the tool is for.
-  'distance-bearing-calculator': { shot: 'distance', crop: { left: 8, top: 280, width: 440, height: 275 } },
-  // The panel: the climb, the descent and the height along the path.
-  'elevation-profile': { shot: 'elevation', crop: { left: 8, top: 258, width: 440, height: 275 } },
+  // The panel beside the map: the total and the time, with the route they are for.
+  'distance-bearing-calculator': { shot: 'distance', crop: { left: 8, top: 66, width: 880, height: 550 } },
+  // The panel beside the terrain map: the climb and the height along the path, with the path over the hills.
+  'elevation-profile': { shot: 'elevation', crop: { left: 8, top: 66, width: 880, height: 550 } },
   // Wide enough for the whole line and the whole area.
   'geojson-viewer': {
     shot: 'geojson',

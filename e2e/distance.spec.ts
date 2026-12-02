@@ -98,11 +98,26 @@ test('the address recreates points, map style and camera', async ({ page, contex
   await expect(copy).toHaveURL(page.url());
 });
 
-test('joins points straight by default and turns road modes off for long distances', async ({ page }) => {
+test('joins points by car by default and turns the slower road modes off for long distances', async ({ page }) => {
   await open(page, 'p=0,0;0,1&base=none');
-  await expect(page.getByRole('radio', { name: 'Straight' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Drive' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Walk' })).toBeDisabled();
-  await expect(page.getByRole('radio', { name: 'Drive' })).toBeEnabled();
+  await expect(page.getByRole('radio', { name: 'Straight' })).toBeEnabled();
+});
+
+test('remembers the way of travelling chosen last, for the next fresh page but not for a shared link', async ({
+  page,
+}) => {
+  await open(page, 'base=none');
+  await expect(page.getByRole('radio', { name: 'Drive' })).toBeChecked();
+  // The radios are drawn as buttons over hidden inputs, so the visible label is what is clicked.
+  await page.getByText('Straight', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Straight' })).toBeChecked();
+  await open(page, 'base=none');
+  await expect(page.getByRole('radio', { name: 'Straight' })).toBeChecked();
+  // A link with points and no way of travelling was shared in the default one, and shows it.
+  await open(page, 'p=47.6097,-122.3422;47.6205,-122.3493&base=none');
+  await expect(page.getByRole('radio', { name: 'Drive' })).toBeChecked();
 });
 
 test('shows a scale bar that follows the units', async ({ page }) => {

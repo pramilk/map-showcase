@@ -106,13 +106,14 @@ export const terrainStyle = (): StyleSpecification => ({
       type: 'line',
       source: 'openmaptiles',
       'source-layer': 'transportation',
-      minzoom: 11,
+      minzoom: 12,
       filter: roadClass('minor', 'service', 'tertiary'),
       layout: { 'line-cap': 'round', 'line-join': 'round' },
+      // Faint and thin until close in: in a city the streets would otherwise hide the shape of the land.
       paint: {
         'line-color': '#ffffff',
-        'line-opacity': 0.85,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 16, 4],
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.35, 15, 0.8],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 14, 1, 16, 3.5],
       },
     },
     {
@@ -124,8 +125,22 @@ export const terrainStyle = (): StyleSpecification => ({
       filter: roadClass('motorway', 'trunk', 'primary', 'secondary'),
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
-        'line-color': '#f3c784',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 5, 0.5, 10, 1.5, 16, 7],
+        'line-color': '#eeb866',
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.6, 12, 0.75, 15, 0.95],
+        // Main roads first; the lesser ones of the four only from close in.
+        'line-width': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          5,
+          ['match', ['get', 'class'], ['motorway', 'trunk'], 0.6, 0],
+          10,
+          ['match', ['get', 'class'], ['motorway', 'trunk'], 1.5, 0.6],
+          14,
+          ['match', ['get', 'class'], ['motorway', 'trunk'], 3, 1.6],
+          16,
+          ['match', ['get', 'class'], ['motorway', 'trunk'], 7, 5],
+        ],
       },
     },
     {

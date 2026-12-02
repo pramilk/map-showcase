@@ -7,6 +7,17 @@ describe('view state', () => {
     expect(encodeViewState(decodeViewState(`#${fragment}`))).toBe(fragment);
   });
 
+  it('starts a fresh page with the remembered way of travelling, but a link keeps its own', () => {
+    expect(decodeViewState('', 'drive', 'bright', 'walk').mode).toBe('walk');
+    expect(decodeViewState('#map=9.50/46.50000/-122.50000', 'drive', 'bright', 'bike').mode).toBe('bike');
+    // Points with no way of travelling were shared in the default one.
+    expect(decodeViewState('#p=47.60620,-122.33210', 'drive', 'bright', 'walk').mode).toBe('drive');
+    expect(decodeViewState('#p=47.60620,-122.33210&mode=line', 'drive', 'bright', 'walk').mode).toBe('line');
+    expect(decodeViewState('', 'drive', 'bright', null).mode).toBe('drive');
+    // A remembered choice that differs from the default is written in the address, so a link shows it.
+    expect(encodeViewState(decodeViewState('', 'drive', 'bright', 'walk'), 'drive')).toBe('mode=walk');
+  });
+
   it('keeps a travel mode only when it differs from the tool’s default', () => {
     expect(decodeViewState('', 'walk').mode).toBe('walk');
     expect(encodeViewState(decodeViewState('#mode=bike', 'walk'), 'walk')).toBe('mode=bike');
