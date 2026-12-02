@@ -47,6 +47,11 @@ function fakeEngine() {
     hasImage: vi.fn(() => false),
     setMissingStyleImageResolver: vi.fn(),
     setLayoutProperty: vi.fn(),
+    getPixelRatio: vi.fn(() => 1),
+    setPixelRatio: vi.fn(),
+    loaded: vi.fn(() => true),
+    once: vi.fn((type: string, listener: (event?: unknown) => void) => listeners.set(type, listener)),
+    triggerRepaint: vi.fn(),
   };
   const fire = (type: string, event?: unknown) => listeners.get(type)?.(event);
   return { engine: spies as unknown as MapEngine, spies, sources, fire };
@@ -84,6 +89,23 @@ describe('MapLibreSurface', () => {
     expect(listener).toHaveBeenLastCalledWith(null, 10);
     stop();
     expect(spies.off).toHaveBeenCalledWith('mouseout', expect.any(Function));
+  });
+
+  it('draws the map finer for a picture, waits for it to be drawn again, and puts it back', async () => {
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    const picture = surface.capture({ pixelRatio: 3 });
+    expect(spies.setPixelRatio).toHaveBeenLastCalledWith(3);
+    // Not taken at once, though the map is loaded: the tiles are drawn again first.
+    expect(spies.triggerRepaint).not.toHaveBeenCalled();
+    fire('idle');
+    fire('render');
+    await expect(picture).resolves.toBeInstanceOf(HTMLCanvasElement);
+    expect(spies.setPixelRatio).toHaveBeenLastCalledWith(1);
+    getContext.mockRestore();
   });
 
   it('writes summit heights in the distance unit, on load and when it changes', () => {

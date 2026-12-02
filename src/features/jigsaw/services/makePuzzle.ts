@@ -24,8 +24,20 @@ export interface PuzzleRequest {
 
 export type PuzzleMaker = (request: PuzzleRequest) => Promise<Puzzle>;
 
-/** The widest a picture is made: more would make pieces that are only a bigger blur. */
-const MAX_WIDTH = 1800;
+/**
+ * The width the picture is made at: sharp when a piece is zoomed in on, and no more, as every pixel is kept in memory
+ * several times over in the pieces' own images. Phones have less memory to spare.
+ */
+const PICTURE_WIDTH = { desktop: 2800, phone: 2000 };
+const MAX_WIDTH = PICTURE_WIDTH.desktop;
+/** Drawing the map finer than this gains nothing a piece can show. */
+const MAX_PIXEL_RATIO = 3;
+
+/** The pixel ratio to draw the map at, so that the frame comes out about as wide as the picture should be. */
+export function captureRatio(frameWidth: number, screenRatio: number, phone: boolean): number {
+  const wanted = (phone ? PICTURE_WIDTH.phone : PICTURE_WIDTH.desktop) / Math.max(1, frameWidth);
+  return Math.min(MAX_PIXEL_RATIO, Math.max(screenRatio, wanted));
+}
 const CREDIT = '© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles';
 
 /** What is inside the frame of a picture of the whole map, at up to MAX_WIDTH, with the credit the map's data needs. */
@@ -48,6 +60,8 @@ export function cropToFrame(shot: HTMLCanvasElement, mapBox: HTMLElement, frame:
   out.height = height;
   const context = out.getContext('2d');
   if (!context) throw new Error('The picture could not be made.');
+  // Made smaller, where it is, with the best filter the browser has, so that fine lines and names do not shimmer.
+  context.imageSmoothingQuality = 'high';
   context.drawImage(shot, sx, sy, sw, sh, 0, 0, width, height);
   // The map's data must be credited wherever its picture goes, and a puzzle is a picture.
   const size = Math.max(11, Math.round(width * 0.011));
@@ -68,7 +82,9 @@ export function cropToFrame(shot: HTMLCanvasElement, mapBox: HTMLElement, frame:
 const tableFactor = (pieces: number) => (pieces > 120 ? 2.4 : 2.1);
 
 export const makePuzzle: PuzzleMaker = async ({ surface, mapBox, frame, pieces, turned, onProgress }) => {
-  const shot = await surface.capture();
+  const phone = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  const pixelRatio = captureRatio(frame.getBoundingClientRect().width, window.devicePixelRatio || 1, phone);
+  const shot = await surface.capture({ pixelRatio });
   const picture = cropToFrame(shot, mapBox, frame);
   const grid = gridFor(pieces, picture.width / picture.height);
   const seed = Math.floor(Math.random() * 2 ** 31);

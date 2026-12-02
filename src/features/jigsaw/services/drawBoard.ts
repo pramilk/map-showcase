@@ -66,6 +66,9 @@ export function drawBoard(
 ): void {
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, width * pixelRatio, height * pixelRatio);
+  // The pieces are finer than the screen when the whole table is shown; the best filter keeps them crisp, not grainy.
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
   const k = pixelRatio * view.scale;
   context.setTransform(
     k * Math.cos(view.angle),

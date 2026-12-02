@@ -53,15 +53,17 @@ export function cutSprite({ picture, edges, cellWidth, cellHeight }: Cut, column
   );
   context.restore();
 
-  // A pale edge just inside and a dark one on the cut, so that a piece looks like a piece of card.
+  // A pale edge just inside and a dark one on the cut, so that a piece looks like a piece of card. Their widths follow
+  // the size of the piece, so that a finer picture does not make the cuts fade away.
+  const edge = Math.max(1.2, Math.min(cellWidth, cellHeight) * 0.0065);
   context.save();
   context.clip(path);
-  context.translate(1, 1);
-  context.lineWidth = 1.6;
+  context.translate(edge * 0.8, edge * 0.8);
+  context.lineWidth = edge * 1.4;
   context.strokeStyle = 'rgba(255, 255, 255, 0.4)';
   context.stroke(path);
   context.restore();
-  context.lineWidth = 1.2;
+  context.lineWidth = edge;
   context.strokeStyle = 'rgba(15, 25, 20, 0.6)';
   context.stroke(path);
   return { canvas, margin, path };

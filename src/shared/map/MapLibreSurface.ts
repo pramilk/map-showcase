@@ -51,6 +51,8 @@ export type MapEngine = Pick<
   | 'hasImage'
   | 'setMissingStyleImageResolver'
   | 'setLayoutProperty'
+  | 'getPixelRatio'
+  | 'setPixelRatio'
 >;
 
 const FIT_PADDING_PX = 60;
@@ -245,7 +247,21 @@ export class MapLibreSurface implements MapSurface {
     this.#map.jumpTo({ center: [lon, lat], zoom, bearing, pitch });
   }
 
-  capture(): Promise<HTMLCanvasElement> {
+  async capture({ pixelRatio }: { pixelRatio?: number } = {}): Promise<HTMLCanvasElement> {
+    const map = this.#map;
+    const before = map.getPixelRatio();
+    if (!pixelRatio || pixelRatio === before) return this.#take();
+    // Drawn again, finer, for the picture: the tiles are vector shapes, so lines and names come out sharp, not
+    // enlarged. The map is put back as it was afterwards.
+    map.setPixelRatio(pixelRatio);
+    try {
+      return await this.#take(true);
+    } finally {
+      map.setPixelRatio(before);
+    }
+  }
+
+  #take(redrawn = false): Promise<HTMLCanvasElement> {
     const map = this.#map;
     return new Promise((resolve, reject) => {
       const take = () => {
@@ -266,7 +282,8 @@ export class MapLibreSurface implements MapSurface {
         });
         map.triggerRepaint();
       };
-      if (map.loaded()) take();
+      // After a change of pixel ratio the tiles are drawn again; the picture waits for them all.
+      if (map.loaded() && !redrawn) take();
       else map.once('idle', take);
     });
   }
