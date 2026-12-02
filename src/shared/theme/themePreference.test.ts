@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyTheme, readTheme, saveTheme } from './themePreference';
+import { applyTheme, nextTheme, readTheme, saveTheme } from './themePreference';
 
 const blocked = () => {
   throw new Error('blocked');
@@ -10,6 +10,12 @@ describe('theme preference', () => {
     expect(readTheme(() => ({ getItem: () => 'dark' }))).toBe('dark');
     expect(readTheme(() => ({ getItem: () => 'purple' }))).toBe('system');
     expect(readTheme(blocked)).toBe('system');
+  });
+
+  it('cycles system, light, dark and back', () => {
+    expect(nextTheme('system')).toBe('light');
+    expect(nextTheme('light')).toBe('dark');
+    expect(nextTheme('dark')).toBe('system');
   });
 
   it('marks the page, and unmarks it for system', () => {

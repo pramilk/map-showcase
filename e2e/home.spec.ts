@@ -20,13 +20,17 @@ test('switches theme and remembers it', async ({ page }) => {
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   const light = await background();
 
-  await page.getByTitle('Dark theme').click();
+  const button = page.getByRole('button', { name: /^Theme:/ });
+  await expect(button).toHaveAccessibleName('Theme: system. Change to light');
+  await button.click();
+  await expect(page.locator('html')).toHaveAttribute('data-scheme', 'light');
+  await button.click();
   expect(await background()).not.toBe(light);
   await page.goto('/about/');
   await expect(page.locator('html')).toHaveAttribute('data-scheme', 'dark');
-  await expect(page.getByRole('radio', { name: 'dark theme' })).toBeChecked();
+  await expect(button).toHaveAccessibleName('Theme: dark. Change to system');
 
-  await page.getByTitle('System theme').click();
+  await button.click();
   await expect(page.locator('html')).not.toHaveAttribute('data-scheme', /./);
 });
 

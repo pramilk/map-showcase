@@ -9,33 +9,54 @@ const ICONS: Record<Theme, string> = {
 };
 ---
 
-<fieldset class="flex rounded-lg bg-tint p-0.5" data-theme-switch>
-  <legend class="sr-only">Color theme</legend>
+<button
+  type="button"
+  data-theme-switch
+  data-current="system"
+  aria-label="Theme: system. Change to light"
+  title="Theme: system. Change to light"
+  class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+>
   {
     THEMES.map((theme) => (
-      <label
-        title={`${theme[0]?.toUpperCase()}${theme.slice(1)} theme`}
-        class="flex size-9 cursor-pointer items-center justify-center rounded-md text-muted has-checked:bg-panel has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent"
+      <svg
+        data-icon={theme}
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        class:list={['size-4', { hidden: theme !== 'system' }]}
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       >
-        <input type="radio" name="color-theme" value={theme} class="sr-only" aria-label={`${theme} theme`} checked={theme === 'system'} />
-        <svg viewBox="0 0 16 16" aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d={ICONS[theme]} />
-        </svg>
-      </label>
+        <path d={ICONS[theme]} />
+      </svg>
     ))
   }
-</fieldset>
+</button>
 
 <script>
-  import { applyTheme, isTheme, readTheme, saveTheme } from '../theme/themePreference';
+  import { applyTheme, isTheme, nextTheme, readTheme, saveTheme, type Theme } from '../theme/themePreference';
 
-  const current = readTheme(() => localStorage);
-  for (const input of document.querySelectorAll<HTMLInputElement>('[data-theme-switch] input')) {
-    input.checked = input.value === current;
-    input.addEventListener('change', () => {
-      if (!isTheme(input.value)) return;
-      applyTheme(document.documentElement, input.value);
-      saveTheme(() => localStorage, input.value);
+  function show(button: HTMLButtonElement, theme: Theme) {
+    button.dataset['current'] = theme;
+    const label = `Theme: ${theme}. Change to ${nextTheme(theme)}`;
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    for (const icon of button.querySelectorAll<SVGElement>('[data-icon]')) {
+      icon.classList.toggle('hidden', icon.dataset['icon'] !== theme);
+    }
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-switch]')) {
+    show(button, readTheme(() => localStorage));
+    button.addEventListener('click', () => {
+      const current = button.dataset['current'];
+      const theme = nextTheme(isTheme(current) ? current : 'system');
+      applyTheme(document.documentElement, theme);
+      saveTheme(() => localStorage, theme);
+      show(button, theme);
     });
   }
 </script>
