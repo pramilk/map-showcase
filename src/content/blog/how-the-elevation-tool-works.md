@@ -67,12 +67,49 @@ The chart is drawn as plain SVG. Pointing at it, or at the route on the map, sho
 
 ## The terrain map
 
-The page opens on a map drawn from the same tiles. MapLibre reads them as a `raster-dem` source with `encoding: "terrarium"`, which decodes each pixel to a height on the GPU with the formula above. Two layers draw from it:
+The page opens on a map drawn from the same tiles. A MapLibre style has two parts that are easy to confuse: **sources**, which say where data comes from and how to read it, and **layers**, which say how to draw it. One source can feed several layers. The terrain map has two sources:
 
-- a **colour relief** layer (`color-relief`), which tints the land by height through an `interpolate` expression of `["elevation"]`: green at sea level, yellow at 500 m, tan at 1,000 m, brown at 2,000 m, grey at 3,000 m and white above 5,000 m;
-- a **hillshade** layer, which lights the slopes from the north-west, the old convention of hand-drawn relief maps, so that ridges and valleys stand out.
+```ts
+sources: {
+  dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium' },
+  openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+},
+layers: [
+  { id: 'relief',    type: 'color-relief', source: 'dem' },
+  { id: 'hillshade', type: 'hillshade',    source: 'dem' },
+  { id: 'water',     type: 'fill',         source: 'openmaptiles', 'source-layer': 'water' },
+  // ...paths, roads, borders, and the names of towns, water and summits
+]
+```
+
+The `raster-dem` source is never drawn as it is: that would show the odd bands of colour of the tile above. MapLibre decodes each tile into a grid of heights, with the formula above, and two layers draw from that grid:
+
+- a **colour relief** layer (`color-relief`), which tints each pixel by its height through an `interpolate` expression of `["elevation"]`: green at sea level, yellow at 500 m, tan at 1,000 m, brown at 2,000 m, grey at 3,000 m and white above 5,000 m;
+- a **hillshade** layer, which works out each pixel's slope and the way it faces, and lights it from the north-west, the old convention of hand-drawn relief maps, so that ridges and valleys stand out.
+
+Both share one source, so each terrain tile is downloaded once.
 
 Over them go water, paths (dashed, from zoom 12), roads and borders from OpenFreeMap's vector tiles, and the names of towns, water and summits. A summit's label carries its height from OpenStreetMap; the tiles hold it in metres (`ele`) and feet (`ele_ft`), so when you choose miles the label's expression is swapped with `setLayoutProperty` to the feet one.
+
+### What is downloaded
+
+The other map styles (Bright, Positron, Fiord) are style files fetched from OpenFreeMap. This one is not downloaded at all: it is written in code and handed to MapLibre as an object. What the browser does fetch, in order:
+
+1. **A TileJSON**, from `https://tiles.openfreemap.org/planet`, because the vector source gives a `url` and not tile addresses. It is a small description of the tile set:
+
+   | Field                | What it says                                                                                                                                                                                     |
+   | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `tiles`              | The address of each tile, such as `…/planet/20261122_124456_pt/{z}/{x}/{y}.pbf`. The date is the build of the OpenStreetMap data; asking for `/planet` rather than a dated build gets the latest |
+   | `minzoom`, `maxzoom` | 0 to 14. Past 14 the map enlarges the zoom 14 tiles (overzooming), which stays sharp because the shapes are vectors                                                                              |
+   | `bounds`             | The whole world, to ±85.05°, the limit of Web Mercator                                                                                                                                           |
+   | `vector_layers`      | The layers inside each tile (`water`, `transportation`, `mountain_peak`, `place`...), which the style's layers name in `source-layer`                                                            |
+   | `attribution`        | The credit, which the map adds to its credits line                                                                                                                                               |
+
+2. **Vector tiles** (`.pbf`) from that address, for the area in view: roads, water, names and summits.
+3. **Terrain tiles** (`.png`) from Amazon's bucket, for the area in view. They have no TileJSON, as the style gives their address itself in `tiles`.
+4. **Fonts**, from `https://tiles.openfreemap.org/fonts/Noto Sans Regular/{range}.pbf`, only for the ranges of characters the names on screen use.
+
+The browser's developer tools, under Network, show exactly these four groups.
 
 ## The height under the pointer
 
