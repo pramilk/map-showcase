@@ -61,6 +61,7 @@ test('each tool page leads to the article that explains it', async ({ page }) =>
     'disputed-borders-map',
     'photo-location-map',
     'guess-the-outline',
+    'map-jigsaw',
   ]) {
     await page.goto(`/${tool}/#base=none`);
     await page.getByRole('link', { name: /The technical details/ }).click();

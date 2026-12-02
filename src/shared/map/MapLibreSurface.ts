@@ -34,6 +34,9 @@ export type MapEngine = Pick<
   | 'jumpTo'
   | 'getCenter'
   | 'getBounds'
+  | 'loaded'
+  | 'once'
+  | 'triggerRepaint'
   | 'getZoom'
   | 'getBearing'
   | 'getPitch'
@@ -177,6 +180,32 @@ export class MapLibreSurface implements MapSurface {
     if (formatCamera(camera) === formatCamera(this.#camera())) return;
     const { lon, lat, zoom, bearing, pitch } = camera;
     this.#map.jumpTo({ center: [lon, lat], zoom, bearing, pitch });
+  }
+
+  capture(): Promise<HTMLCanvasElement> {
+    const map = this.#map;
+    return new Promise((resolve, reject) => {
+      const take = () => {
+        // The picture can only be had while a frame is being drawn: a moment later the drawing buffer is empty.
+        map.once('render', () => {
+          try {
+            const source = map.getCanvas();
+            const copy = document.createElement('canvas');
+            copy.width = source.width;
+            copy.height = source.height;
+            const context = copy.getContext('2d');
+            if (!context) throw new Error('A picture of the map could not be made.');
+            context.drawImage(source, 0, 0);
+            resolve(copy);
+          } catch (error) {
+            reject(error);
+          }
+        });
+        map.triggerRepaint();
+      };
+      if (map.loaded()) take();
+      else map.once('idle', take);
+    });
   }
 
   bounds(): { north: number; south: number; east: number; west: number } {

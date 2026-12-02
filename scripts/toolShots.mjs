@@ -61,5 +61,15 @@ export const SHOTS = [
       await page.getByRole('img', { name: 'The outline of a country to be guessed' }).waitFor();
     },
   },
+  {
+    name: 'jigsaw',
+    path: '/map-jigsaw/#n=60&map=12.50/48.85660/2.35220',
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Make the puzzle' }).click();
+      await page.getByRole('region', { name: 'Your puzzle' }).waitFor({ timeout: 60_000 });
+      // Part of the picture is put together, so that the picture can be seen taking shape.
+      for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Place one for me' }).click();
+    },
+  },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];

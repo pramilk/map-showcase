@@ -126,6 +126,13 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'map-jigsaw',
+    section: 'games',
+    title: 'Map jigsaw puzzle',
+    summary: 'Turn any place on the map into a puzzle of up to 500 pieces.',
+    status: 'live',
+  },
+  {
     slug: 'earthquake-map',
     section: 'live',
     title: 'Earthquake map',

@@ -47,6 +47,11 @@ export interface MapSurface {
   onFeatureClick(layerIds: readonly string[], listener: (index: number) => void): () => void;
   /** Shows a popup at a place; null removes it. */
   setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
+  /**
+   * A copy of what the map shows now, once its tiles have loaded, as a canvas at the map's own resolution. Wait for
+   * the map to be still before asking: moving it while the picture is taken gives a smear.
+   */
+  capture(): Promise<HTMLCanvasElement>;
   /** The area the map shows now, as a box that holds it. */
   bounds(): { north: number; south: number; east: number; west: number };
   /** Reports the view now and after every move. Returns an unsubscribe function. */

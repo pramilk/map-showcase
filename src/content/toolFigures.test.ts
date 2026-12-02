@@ -11,6 +11,7 @@ import { DISTANCE_PAGE } from './distanceBearing';
 import { ECLIPSE_PAGE } from './eclipse';
 import { ELEVATION_PAGE } from './elevation';
 import { GEO_VIEWER_PAGE } from './geoViewer';
+import { JIGSAW_PAGE } from './jigsaw';
 import { OUTLINE_PAGE } from './outline';
 import { PHOTOS_PAGE } from './photos';
 import { PROJECTIONS_PAGE } from './projections';
@@ -30,6 +31,7 @@ describe('tool page pictures', () => {
       COUNTRY_SIZE_PAGE,
       CHOROPLETH_PAGE,
       OUTLINE_PAGE,
+      JIGSAW_PAGE,
       DISPUTED_PAGE,
       PHOTOS_PAGE,
       PROJECTIONS_PAGE,

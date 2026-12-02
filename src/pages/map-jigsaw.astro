@@ -1,0 +1,15 @@
+---
+import { JIGSAW_PAGE } from '../content/jigsaw';
+import { JigsawWorkspace } from '../features/jigsaw/components/JigsawWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('map-jigsaw');
+---
+
+<ToolPageLayout demo={demo} page={JIGSAW_PAGE}>
+  <JigsawWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={JIGSAW_PAGE.quickSteps} />
+  </JigsawWorkspace>
+</ToolPageLayout>
