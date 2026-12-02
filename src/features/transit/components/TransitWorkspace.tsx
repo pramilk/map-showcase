@@ -370,7 +370,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       stopStops();
       surface.setPopup(null);
     };
-  }, [surface, exact, day, at, search]);
+  }, [surface, exact, day, at, limit, search]);
 
   useEffect(() => {
     if (!ready) return;
