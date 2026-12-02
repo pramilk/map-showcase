@@ -15,6 +15,7 @@ import { JIGSAW_PAGE } from './jigsaw';
 import { OUTLINE_PAGE } from './outline';
 import { PHOTOS_PAGE } from './photos';
 import { PROJECTIONS_PAGE } from './projections';
+import { STYLE_DESIGNER_PAGE } from './styleDesigner';
 import { TRAVEL_TIME_PAGE } from './travelTime';
 
 describe('tool page pictures', () => {
@@ -32,6 +33,7 @@ describe('tool page pictures', () => {
       CHOROPLETH_PAGE,
       OUTLINE_PAGE,
       JIGSAW_PAGE,
+      STYLE_DESIGNER_PAGE,
       DISPUTED_PAGE,
       PHOTOS_PAGE,
       PROJECTIONS_PAGE,

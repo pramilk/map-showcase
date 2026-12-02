@@ -52,6 +52,8 @@ const CARDS = {
   'guess-the-outline': { shot: 'outline', crop: { left: 400, top: 56, width: 860, height: 538 } },
   // The table, part way through.
   'map-jigsaw': { shot: 'jigsaw', crop: { left: 392, top: 66, width: 872, height: 545 } },
+  // The restyled map.
+  'map-style-designer': { shot: 'style-designer', crop: { left: 400, top: 70, width: 860, height: 538 } },
   'eclipse-map': { shot: 'eclipse-spain', crop: { left: 350, top: 70, width: 870, height: 544 } },
 };
 const DEFAULT_CROP = { left: 400, top: 70, width: 800, height: 500 };

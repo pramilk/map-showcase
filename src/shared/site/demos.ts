@@ -84,6 +84,13 @@ export const DEMOS: readonly Demo[] = [
     status: 'live',
   },
   {
+    slug: 'map-style-designer',
+    section: 'tools',
+    title: 'Map style designer',
+    summary: 'Click the map to restyle it, then download the style.',
+    status: 'live',
+  },
+  {
     slug: 'photo-location-map',
     section: 'tools',
     title: 'Photo location map',

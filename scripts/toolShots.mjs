@@ -71,5 +71,16 @@ export const SHOTS = [
       for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Place one for me' }).click();
     },
   },
+  {
+    name: 'style-designer',
+    path: '/map-style-designer/#map=14.20/47.60890/-122.34120',
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Midnight' }).click();
+      await page.waitForTimeout(2500);
+      // A click on the map lists what is drawn there.
+      await page.mouse.click(900, 360);
+      await page.getByRole('list', { name: 'Layers at the click' }).waitFor();
+    },
+  },
   { name: 'travel-time', path: '/travel-time-areas/#from=47.60970,-122.34220' },
 ];

@@ -78,6 +78,9 @@ export interface LayerEdit {
   hidden?: boolean;
 }
 
+/** A change to an edit; a value of undefined takes that setting away. */
+export type EditChange = { [K in keyof LayerEdit]?: LayerEdit[K] | undefined };
+
 export interface Design {
   from: BaseId;
   colors: Partial<Record<ColorGroup, string>>;
@@ -199,7 +202,7 @@ function groupedColor(group: ColorGroup, layer: AnyLayer, color: string): string
   return color;
 }
 
-function colorGroupOf(group: GroupId, layer: AnyLayer): ColorGroup | null {
+export function colorGroupOf(group: GroupId, layer: AnyLayer): ColorGroup | null {
   if (isLabel(layer)) return 'labels';
   switch (group) {
     case 'land':
@@ -275,6 +278,16 @@ export function applyDesign(base: StyleSpecification, design: Design): StyleSpec
     return layer;
   });
   return { ...base, layers };
+}
+
+/** The colour a style gives a group before any design: that of its first layer that has one. */
+export function groupColor(style: StyleSpecification, group: ColorGroup): Rgba | null {
+  for (const layer of style.layers as AnyLayer[]) {
+    if (isLabel(layer) !== (group === 'labels') || colorGroupOf(groupOf(layer), layer) !== group) continue;
+    const color = colorOf(layer);
+    if (color) return color;
+  }
+  return null;
 }
 
 /** The colour of a layer's main property in a style, if it has one that is a colour. */

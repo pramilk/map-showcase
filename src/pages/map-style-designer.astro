@@ -1,0 +1,15 @@
+---
+import { STYLE_DESIGNER_PAGE } from '../content/styleDesigner';
+import { StyleDesignerWorkspace } from '../features/styledesigner/components/StyleDesignerWorkspace';
+import ToolPageLayout from '../layouts/ToolPageLayout.astro';
+import ToolHeading from '../shared/components/ToolHeading.astro';
+import { demoBySlug } from '../shared/site/demos';
+
+const demo = demoBySlug('map-style-designer');
+---
+
+<ToolPageLayout demo={demo} page={STYLE_DESIGNER_PAGE}>
+  <StyleDesignerWorkspace client:idle>
+    <ToolHeading title={demo.title} steps={STYLE_DESIGNER_PAGE.quickSteps} />
+  </StyleDesignerWorkspace>
+</ToolPageLayout>
