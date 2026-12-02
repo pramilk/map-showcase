@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import { DEFAULT_TRANSFORM, geometryBbox } from '../../../shared/geodata/geoGeometry';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
@@ -139,6 +140,7 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
 
   return (
     <Workspace
+      progress={reading ? <MapProgress label="Reading the file…" /> : null}
       panel={
         <>
           <div data-started={text !== ''}>{children}</div>
@@ -156,11 +158,6 @@ export function GeoWorkspace({ children, reader = browserGeoAnalyzer }: Props) {
               onLoad={load}
               onFormat={(next) => update({ format: next })}
             />
-            {reading && (
-              <p role="status" className="text-sm text-muted">
-                Reading…
-              </p>
-            )}
             {problem && (
               <p role="alert" className="text-sm text-route">
                 {problem}

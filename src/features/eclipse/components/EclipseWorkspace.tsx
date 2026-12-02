@@ -2,6 +2,7 @@ import type { Feature } from 'geojson';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { moonAt } from '../../../shared/astro/moon';
 import { subsolarPoint } from '../../../shared/astro/solar';
+import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import { guessZone } from '../../../shared/gazetteer/cities';
 import { PlaceSearch } from '../../../shared/gazetteer/PlaceSearch';
@@ -267,6 +268,7 @@ export function EclipseWorkspace({
 
   return (
     <Workspace
+      progress={chosen && !features && !problem ? <MapProgress label="Drawing the eclipse…" /> : null}
       panel={
         <>
           <div data-started={id !== null || from !== null}>{children}</div>
@@ -301,11 +303,6 @@ export function EclipseWorkspace({
                   {momentLabel(chosen.peak, zone)}.
                 </p>
               </div>
-            )}
-            {chosen && !features && !problem && (
-              <p role="status" className="text-sm text-muted">
-                Drawing the eclipse…
-              </p>
             )}
             {problem && (
               <p role="alert" className="text-sm text-route">

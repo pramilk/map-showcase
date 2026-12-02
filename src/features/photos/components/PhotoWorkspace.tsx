@@ -1,6 +1,6 @@
 import { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
-import { ProgressStatus } from '../../../shared/components/ProgressStatus';
+import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import { GEO_OUTPUT_FORMATS, type GeoOutputFormat, writeGeoOutput } from '../../../shared/geodata/geoWriters';
 import { type BasemapId, DEFAULT_BASEMAP } from '../../../shared/map/basemaps';
@@ -173,6 +173,18 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
 
   return (
     <Workspace
+      progress={
+        progress ? (
+          <MapProgress
+            label={`Reading photo ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`}
+            seconds={progress.seconds}
+            done={progress.done}
+            total={progress.total}
+          />
+        ) : listing ? (
+          <MapProgress label="Your browser is listing the files in the folder. A large folder can take a minute." />
+        ) : null
+      }
       panel={
         <>
           <div data-started={photos.length > 0 || progress !== null}>{children}</div>
@@ -239,24 +251,10 @@ export function PhotoWorkspace({ children }: { children: ReactNode }) {
               Your photos are read in this browser, on your device. They are not uploaded to the internet, and nothing
               about them goes in the page address.
             </p>
-            {listing && (
-              <div role="status" className="flex flex-col gap-1.5 text-sm text-muted">
-                <span>Your browser is listing the files in the folder. A large folder can take a minute.</span>
-                <progress className="h-1.5 w-full accent-accent" />
-              </div>
-            )}
             {photos.length === 0 && !progress && (
               <button type="button" disabled={!ready} className={BUTTON} onClick={example}>
                 Show an example trip
               </button>
-            )}
-            {progress && (
-              <ProgressStatus
-                label={`Reading photo ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`}
-                seconds={progress.seconds}
-                done={progress.done}
-                total={progress.total}
-              />
             )}
             {photos.length > 0 && (
               <div role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">

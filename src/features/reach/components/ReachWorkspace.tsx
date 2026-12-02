@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ProgressStatus } from '../../../shared/components/ProgressStatus';
+import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
@@ -100,6 +100,17 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
 
   return (
     <Workspace
+      progress={
+        working &&
+        doing && (
+          <MapProgress
+            label={`Working out how far you get: ${TRAVEL_MODES[doing].label.toLowerCase()}`}
+            seconds={working.seconds}
+            done={working.done}
+            total={working.total}
+          />
+        )
+      }
       panel={
         <>
           <div data-started={origin !== null}>{children}</div>
@@ -136,14 +147,6 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
               />
             </label>
             <ReachResults modes={modes} areas={areas} unit={unit} onToggle={toggle} />
-            {working && doing && (
-              <ProgressStatus
-                label={`Working out how far you get: ${TRAVEL_MODES[doing].label.toLowerCase()}`}
-                seconds={working.seconds}
-                done={working.done}
-                total={working.total}
-              />
-            )}
             {problem && (
               <p role="alert" className="text-sm text-route">
                 {problem}

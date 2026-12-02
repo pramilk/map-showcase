@@ -20,7 +20,7 @@ import { hoverText } from './hoverText';
 import type { DrawnLeg } from './PathGeometry';
 import { PointList } from './PointList';
 import { pathOverlay } from './pathOverlay';
-import { SearchProgress } from './SearchProgress';
+import { SearchProblem, SearchProgress } from './SearchProgress';
 import { TravelPicker } from './TravelPicker';
 import type { TravelChoice } from './travelChoice';
 import { useDrawnPath } from './useDrawnPath';
@@ -123,6 +123,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
 
   return (
     <Workspace
+      progress={<SearchProgress searching={drawn.searching} />}
       panel={
         <>
           <div data-started={route.points.length > 0}>{children}</div>
@@ -130,7 +131,7 @@ export function PathWorkspace({ children, useTool, defaultMode = 'line', router 
             <div className="flex flex-wrap gap-2">
               <TravelPicker value={mode} path={route} onChange={(next) => update(() => ({ mode: next }))} />
             </div>
-            <SearchProgress searching={drawn.searching} problem={drawn.problem} />
+            <SearchProblem problem={drawn.problem} />
             {summary}
           </div>
           <PointList

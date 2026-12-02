@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ProgressStatus } from '../../../shared/components/ProgressStatus';
+import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { useAllowedLocation } from '../../../shared/geo/useAllowedLocation';
@@ -229,6 +229,17 @@ export function DeliveryWorkspace(props: Props) {
 
   return (
     <Workspace
+      progress={
+        planning && (
+          <MapProgress
+            label={progressLabel(planning)}
+            seconds={planning.seconds}
+            done={planning.done}
+            total={planning.total}
+            onCancel={() => setLive(false)}
+          />
+        )
+      }
       panel={
         <>
           {/* The three steps are for starting; once under way they give their room to the run. */}
@@ -242,23 +253,6 @@ export function DeliveryWorkspace(props: Props) {
               >
                 {draft.settings.keepOrder ? 'Time my order' : 'Find the best order'}
               </button>
-            )}
-            {planning && (
-              <div className="flex flex-col gap-1">
-                <ProgressStatus
-                  label={progressLabel(planning)}
-                  seconds={planning.seconds}
-                  done={planning.done}
-                  total={planning.total}
-                />
-                <button
-                  type="button"
-                  className="min-h-10 self-start text-sm font-medium text-muted underline underline-offset-4 hover:text-ink"
-                  onClick={() => setLive(false)}
-                >
-                  Cancel
-                </button>
-              </div>
             )}
             {problem && (
               <p role="alert" className="text-sm text-route">
