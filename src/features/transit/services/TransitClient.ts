@@ -9,9 +9,13 @@ export interface TransitSearch {
   run(job: TransitJob, signal: AbortSignal, onLoading: () => void): Promise<TransitAnswer>;
 }
 
-/** Transit searches made by their worker. */
+/**
+ * Transit searches made by their worker. The worker answers one request at a time, and the page asks several things
+ * at once (the reach map and the lines, say), so requests wait their turn here.
+ */
 export class TransitClient implements TransitSearch {
   readonly #client: WorkerClient<Request, TransitProgress, TransitAnswer>;
+  #queue: Promise<unknown> = Promise.resolve();
 
   constructor(create: () => TransitWorker) {
     this.#client = new WorkerClient(create, {
@@ -21,7 +25,9 @@ export class TransitClient implements TransitSearch {
   }
 
   run(job: TransitJob, signal: AbortSignal, onLoading: () => void): Promise<TransitAnswer> {
-    return this.#client.request(() => ({ job }), signal, onLoading);
+    const turn = this.#queue.then(() => this.#client.request(() => ({ job }), signal, onLoading));
+    this.#queue = turn.catch(() => {});
+    return turn;
   }
 }
 

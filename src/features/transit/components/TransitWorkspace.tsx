@@ -92,7 +92,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const lines = useTransitSearch<LinesAnswer>(linesJob, search);
   const plan = useTransitSearch<PlanAnswer>(planJob, search);
   const current = mode === 'reach' ? reach : plan;
-  const info: TimetableInfo | null = reach.answer?.info ?? plan.answer?.info ?? null;
+  const info: TimetableInfo | null = reach.answer?.info ?? plan.answer?.info ?? lines.answer?.info ?? null;
 
   const journeys = plan.answer?.journeys ?? [];
   // A new set of options opens on the first.

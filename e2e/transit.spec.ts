@@ -58,7 +58,7 @@ test('maps how far transit gets you, and keeps the choices in the address', asyn
 test('plans a trip with a change, step by step', async ({ page }) => {
   await serveSample(page);
   // From Alpha to Echo, leaving just before the buses: the quickest is to walk to Bravo for the cross bus.
-  await page.goto(`${PATH}#mode=trip&from=47.60970,-122.34220&to=47.59970,-122.33220&at=07:55&base=none`);
+  await page.goto(`${PATH}#mode=trip&from=47.60970,-122.34220&to=47.59970,-122.33220&at=07:55&lines=1&base=none`);
   const option = page.getByRole('button', { name: /arrive 8:12 am/ }).first();
   await expect(option).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('Bus towards Echo')).toBeVisible();
