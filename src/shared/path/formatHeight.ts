@@ -1,4 +1,4 @@
-import type { DistanceUnit } from '../../../shared/path/distanceUnits';
+import type { DistanceUnit } from './distanceUnits';
 
 const FEET_PER_METRE = 3.28084;
 

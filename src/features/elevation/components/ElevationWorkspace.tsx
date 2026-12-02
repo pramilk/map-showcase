@@ -5,12 +5,12 @@ import { formatDuration } from '../../../shared/path/formatDuration';
 import { totalMetres, totalSeconds } from '../../../shared/path/PathGeometry';
 import { type PathView, PathWorkspace, type ToolView } from '../../../shared/path/PathWorkspace';
 import type { Router } from '../../../shared/routing/RouteClient';
+import type { ElevationSource } from '../../../shared/terrain/ElevationSource';
+import { loadTerrainTile } from '../../../shared/terrain/loadTerrainTile';
+import { TerrariumElevationSource } from '../../../shared/terrain/TerrariumElevationSource';
 import { describeElevation } from '../domain/describeElevation';
 import { describePlaceHeight } from '../domain/describePlaceHeight';
 import { useElevationProfile } from '../hooks/useElevationProfile';
-import type { ElevationSource } from '../services/ElevationSource';
-import { loadTerrainTile } from '../services/loadTerrainTile';
-import { TerrariumElevationSource } from '../services/TerrariumElevationSource';
 import { ElevationSummary } from './ElevationSummary';
 
 /** Where heights come from. Tests provide their own. */

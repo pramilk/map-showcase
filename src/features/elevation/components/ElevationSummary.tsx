@@ -1,5 +1,5 @@
 import { type DistanceUnit, formatDistance } from '../../../shared/path/distanceUnits';
-import { formatHeight } from '../domain/formatHeight';
+import { formatHeight } from '../../../shared/path/formatHeight';
 import { profileStats } from '../domain/profileStats';
 import type { ProfilePoint, ProfileState } from '../hooks/useElevationProfile';
 import { ProfileChart } from './ProfileChart';

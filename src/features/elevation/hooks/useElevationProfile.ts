@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { GeoPath } from '../../../shared/path/GeoPath';
 import { type DrawnLeg, totalMetres } from '../../../shared/path/PathGeometry';
+import type { ElevationSource } from '../../../shared/terrain/ElevationSource';
 import { type PathSample, samplePath } from '../domain/samplePath';
-import type { ElevationSource } from '../services/ElevationSource';
 
 export interface ProfilePoint extends PathSample {
   elevation: number;

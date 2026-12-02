@@ -1,7 +1,7 @@
 import type { PopupContent } from '../../../shared/map/PopupContent';
 import type { DistanceUnit } from '../../../shared/path/distanceUnits';
+import { formatHeight } from '../../../shared/path/formatHeight';
 import type { ProfilePoint } from '../hooks/useElevationProfile';
-import { formatHeight } from './formatHeight';
 import { profileStats } from './profileStats';
 
 /** Height at a distance along the profile, and the climbing and descending up to there. */

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseUnit } from '../../../shared/settings/testing/chooseUnit';
-import type { ElevationSource } from '../services/ElevationSource';
+import type { ElevationSource } from '../../../shared/terrain/ElevationSource';
 import { ElevationWorkspace } from './ElevationWorkspace';
 
 /** What the page asked of the map: its style, and a fake map that records popups and hands out the pointer. */

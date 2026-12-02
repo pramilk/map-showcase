@@ -1,6 +1,6 @@
-import type { LatLon } from '../../../shared/geo/LatLon';
-import { TERRAIN_TILE_SIZE, terrariumHeight } from '../../../shared/terrain/terrarium';
+import type { LatLon } from '../geo/LatLon';
 import type { ElevationSource } from './ElevationSource';
+import { TERRAIN_TILE_SIZE, terrariumHeight } from './terrarium';
 
 /** RGBA pixels of one terrain tile. */
 export type TerrainTileLoader = (z: number, x: number, y: number) => Promise<Uint8ClampedArray>;

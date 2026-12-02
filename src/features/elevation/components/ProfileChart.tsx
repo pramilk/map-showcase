@@ -1,6 +1,6 @@
 import { type PointerEvent, useState } from 'react';
 import { type DistanceUnit, formatDistance } from '../../../shared/path/distanceUnits';
-import { formatHeight } from '../domain/formatHeight';
+import { formatHeight } from '../../../shared/path/formatHeight';
 import type { ProfilePoint } from '../hooks/useElevationProfile';
 
 interface Props {

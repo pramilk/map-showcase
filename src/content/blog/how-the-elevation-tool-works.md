@@ -124,6 +124,6 @@ In spot checks the summit of Mount Rainier read 14,408 ft against a published 14
 The source is open:
 
 - [Choosing where to sample](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/domain/samplePath.ts)
-- [Reading heights from tiles](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/services/TerrariumElevationSource.ts)
+- [Reading heights from tiles](https://github.com/pramilk/map-showcase/blob/main/src/shared/terrain/TerrariumElevationSource.ts)
 - [Decoding a pixel](https://github.com/pramilk/map-showcase/blob/main/src/shared/terrain/terrarium.ts)
 - [Counting climb and descent](https://github.com/pramilk/map-showcase/blob/main/src/features/elevation/domain/profileStats.ts)

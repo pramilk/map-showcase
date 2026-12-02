@@ -1,4 +1,4 @@
-import type { LatLon } from '../../../shared/geo/LatLon';
+import type { LatLon } from '../geo/LatLon';
 
 export interface ElevationSource {
   /** Metres above sea level for each point, in order. `lengthMetres` sets how much detail is worth fetching. */

@@ -1,4 +1,4 @@
-import { readTilePixels } from '../../../shared/terrain/readTilePixels';
+import { readTilePixels } from './readTilePixels';
 import type { TerrainTileLoader } from './TerrariumElevationSource';
 
 /** AWS Terrain Tiles, an open dataset. */

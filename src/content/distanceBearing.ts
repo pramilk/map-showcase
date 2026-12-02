@@ -10,7 +10,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     'Click the map to drop your first point, or type a latitude and longitude.',
     'To find where a bearing leads, open “Go a distance on a bearing”: it adds the point that far from your last one.',
     'Add more points. Each one shows the distance and bearing from the point before it.',
-    'Drag a point on the map to move it, and point at a line to see how far along it you are.',
+    'Drag a point on the map to move it, and point at a line to see how far along it you are, how long it takes to get there, and how high the place is.',
     'Distances follow roads by car (Drive) at first. Switch to Walk or Bike, or Straight for the distance over the Earth; your choice is remembered for next time.',
     'Miles or kilometres can be chosen under Settings, at the top of the page.',
     'Copy the page address to share the same points and map view with someone else.',
@@ -37,7 +37,7 @@ export const DISTANCE_PAGE: ToolPageText = {
     {
       question: 'Are my points sent anywhere?',
       answer:
-        'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. To show the street address beside a point, its position is sent through this site to Microsoft Bing Maps, and nothing is stored. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
+        'The calculation runs in your browser and points are kept after the # in the address, which is not sent to our server. To show the street address beside a point, its position is sent through this site to Microsoft Bing Maps, and nothing is stored. When you point at the route, the terrain tile for that place is fetched from Amazon Web Services to give its height. With the street basemap, the map provider can see which area you view. Choose the “None (private)” map style to avoid that.',
     },
   ],
 };

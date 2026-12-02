@@ -48,6 +48,11 @@ export interface ToolView {
   details?: ((metres: number) => PopupContent['rows']) | undefined;
   /** Something extra for this tool to draw. */
   overlay?: MapOverlay | undefined;
+  /**
+   * More rows for the popup on the path that take a moment to find, such as the height there: the popup opens
+   * without them and they are added when they come. Keep the same function.
+   */
+  laterDetails?: ((point: LatLon, signal: AbortSignal) => Promise<PopupContent['rows']>) | undefined;
   /** A popup about any place the mouse rests on, away from the path; null for none. Keep the same function. */
   describePlace?: ((point: LatLon, zoom: number, signal: AbortSignal) => Promise<PopupContent | null>) | undefined;
 }
@@ -95,7 +100,7 @@ export function PathWorkspace({
     () => ({ path: route, legs: drawn.legs, unit, addPoint, setHover }),
     [route, drawn.legs, unit, addPoint],
   );
-  const { summary, overlay, details, describePlace } = useTool(view);
+  const { summary, overlay, details, laterDetails, describePlace } = useTool(view);
 
   useMapInteraction(surface, {
     camera,
@@ -125,12 +130,27 @@ export function PathWorkspace({
     const position = hover === null || route.points.length < 2 ? null : positionAt(drawn.legs, hover);
     surface?.setOverlay(cursorOverlay(position?.point ?? null));
     const text = position && hoverText(position, unit);
-    surface?.setPopup(
-      position && text
-        ? { point: position.point, title: text.title, rows: [...text.rows, ...(details?.(position.metres) ?? [])] }
-        : null,
+    if (!position || !text) {
+      surface?.setPopup(null);
+      return;
+    }
+    const popup = {
+      point: position.point,
+      title: text.title,
+      rows: [...text.rows, ...(details?.(position.metres) ?? [])],
+    };
+    surface?.setPopup(popup);
+    if (!laterDetails) return;
+    // Pointing somewhere else on the path cancels the question about here.
+    const asking = new AbortController();
+    laterDetails(position.point, asking.signal).then(
+      (rows) => {
+        if (!asking.signal.aborted && rows.length > 0) surface?.setPopup({ ...popup, rows: [...popup.rows, ...rows] });
+      },
+      () => undefined,
     );
-  }, [surface, hover, route, drawn.legs, unit, details]);
+    return () => asking.abort();
+  }, [surface, hover, route, drawn.legs, unit, details, laterDetails]);
 
   // The place under a resting mouse, away from the path. A newer position cancels the question about an older one.
   useEffect(() => {
