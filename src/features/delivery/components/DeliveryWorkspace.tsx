@@ -102,6 +102,18 @@ export function DeliveryWorkspace(props: Props) {
   const keepCamera = useRef(false);
   /** The places of the route last brought into view. */
   const shown = useRef('');
+  /**
+   * The places the visitor made by clicking or dragging a pin. The map is never moved to show those: they are looking
+   * at them, and on a phone, where part of any route is off the map or behind the panel, moving the map in the middle
+   * of a drag takes the pin out from under the finger.
+   */
+  const touched = useRef(new Set<string>());
+  const touch = useCallback((made: DeliveryDraft) => {
+    const set = touched.current;
+    set.add(JSON.stringify(allPoints(made)));
+    // Only the latest are of use: a plan arrives for a place a moment after it was made.
+    if (set.size > 300) set.delete(set.values().next().value as string);
+  }, []);
 
   // Names are not in the address: put back the ones this browser remembers, then remember them as they change.
   const restored = useRef(false);
@@ -158,10 +170,14 @@ export function DeliveryWorkspace(props: Props) {
     onCamera: useCallback((next) => update(() => ({ camera: next })), [update]),
     onClick: useCallback(
       (point) => {
-        update((current) => ({ draft: current.draft.add(point) }));
+        update((current) => {
+          const next = current.draft.add(point);
+          touch(next);
+          return { draft: next };
+        });
         void nameAddressAt(point);
       },
-      [update, nameAddressAt],
+      [update, nameAddressAt, touch],
     ),
     onDragEnd: useCallback((_pin: number, point: LatLon) => void nameAddressAt(point), [nameAddressAt]),
     onDrag: useCallback(
@@ -169,9 +185,11 @@ export function DeliveryWorkspace(props: Props) {
         update((current) => {
           // The start, when there is one, is the first pin.
           const index = current.draft.start ? pin - 1 : pin;
-          return { draft: index < 0 ? current.draft.withStart(point) : current.draft.updateStops([index], { point }) };
+          const next = index < 0 ? current.draft.withStart(point) : current.draft.updateStops([index], { point });
+          touch(next);
+          return { draft: next };
         }),
-      [update],
+      [update, touch],
     ),
   });
 
@@ -185,6 +203,7 @@ export function DeliveryWorkspace(props: Props) {
     const places = JSON.stringify(allPoints(draft));
     if (places === shown.current) return;
     shown.current = places;
+    if (touched.current.has(places)) return;
     if (keepCamera.current) keepCamera.current = false;
     else surface.showAll([...allPoints(draft), ...plan.legs.flatMap((leg) => leg.line)]);
   }, [surface, plan, draft]);
