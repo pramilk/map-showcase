@@ -5,7 +5,7 @@ import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
 import { JourneyPlanner, type RideLeg, type Stop } from './journeys';
 import { journeyText } from './journeyText';
-import { type Direction, directionFrom, routeTimetable, stopIndex } from './routeTimetable';
+import { type Direction, directionFrom, placeAlong, routeTimetable, stopIndex } from './routeTimetable';
 import { StopDepartures } from './stopDepartures';
 import { TransitNetwork } from './TransitNetwork';
 import { TransitReach } from './TransitReach';
@@ -236,6 +236,17 @@ describe('route timetables', () => {
       ['08:20', '08:26', '08:30'],
     ]);
     expect(routeTimetable(network.day, 99)).toBeNull();
+  });
+
+  it('places a vehicle between the two stops it is between, and not at all when it is far off', () => {
+    const stops = [
+      { lat: 0, lon: 0 },
+      { lat: 0, lon: 0.01 },
+      { lat: 0.01, lon: 0.01 },
+    ];
+    expect(placeAlong(stops, 0.0001, 0.0025)).toEqual({ after: 0, share: expect.closeTo(0.25, 2) });
+    expect(placeAlong(stops, 0.008, 0.01)).toEqual({ after: 1, share: expect.closeTo(0.8, 2) });
+    expect(placeAlong(stops, 0.05, 0.05)).toBeNull();
   });
 
   it('shows a stop the direction that leaves it, not one that ends there', () => {

@@ -224,7 +224,20 @@ export function vehiclesOverlay(vehicles: FeatureCollection<Point, VehicleProper
   return {
     id: 'transit-vehicles',
     data: vehicles ?? collection([]),
+    // A ring in the route's colour keeps spreading out from each vehicle and fading, so it reads as live.
+    pulse: { layer: 'transit-vehicle-pulse', from: 11, to: 26, opacity: 0.5, periodMs: 1800 },
     layers: [
+      {
+        id: 'transit-vehicle-pulse',
+        type: 'circle',
+        // Drawn so until it moves, and so for good for a visitor who asks for less motion.
+        paint: {
+          'circle-radius': 18,
+          'circle-color': ['get', 'color'],
+          'circle-opacity': 0.22,
+          'circle-pitch-alignment': 'map',
+        },
+      },
       {
         id: 'transit-vehicle-heading',
         type: 'symbol',

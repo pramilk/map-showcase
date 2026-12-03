@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '../domain/formatTime';
 import type { Stop } from '../domain/journeys';
-import { type RouteTimetable, stopIndex } from '../domain/routeTimetable';
+import { placeAlong, type RouteTimetable, stopIndex } from '../domain/routeTimetable';
 import { inkOn } from './JourneyList';
 import { VEHICLE_NAMES, VehicleIcon } from './TransitIcons';
 import { RIDE_FALLBACK } from './transitOverlay';
@@ -28,6 +28,8 @@ interface Props {
   onFocusStop?: (stop: Stop | null) => void;
   /** A word on the route's vehicles running now, under its figures. */
   live?: ReactNode;
+  /** The route's vehicles running now this way, to show on the line of stops between the two they are between. */
+  vehicles?: readonly { lat: number; lon: number; label: string; age: number }[];
   onClose: () => void;
 }
 
@@ -53,6 +55,7 @@ export function RouteTimetableCard({
   stop = null,
   onFocusStop = () => {},
   live,
+  vehicles = [],
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
@@ -66,6 +69,15 @@ export function RouteTimetableCard({
   const start = Math.max(0, (firstAfter < 0 ? (shown?.trips.length ?? 0) : firstAfter) + page * SHOWN);
   const next = shown?.trips.slice(start, start + SHOWN) ?? [];
   const every = shown ? headway(shown.trips, from) : null;
+  const kind = timetable?.route.vehicle ?? 'bus';
+  const ink = timetable?.route.textColor || inkOn(color);
+  // Each vehicle on the line of stops: after which stop, and how far on towards the next.
+  const along = new Map<number, { share: number; label: string }[]>();
+  for (const vehicle of shown ? vehicles : []) {
+    const place = placeAlong(shown?.stops ?? [], vehicle.lat, vehicle.lon);
+    if (place)
+      along.set(place.after, [...(along.get(place.after) ?? []), { share: place.share, label: vehicle.label }]);
+  }
   // The stop clicked is brought into view in the list, when the card opens and when it turns round. Only the list
   // scrolls, never the page around the map.
   const list = useRef<HTMLOListElement>(null);
@@ -250,12 +262,39 @@ export function RouteTimetableCard({
                 aria-current={i === here ? 'location' : undefined}
                 className="grid grid-cols-[1rem_1fr] gap-x-2.5"
               >
-                <span className="flex flex-col items-center" aria-hidden="true">
+                <span className="relative flex flex-col items-center">
                   <span
+                    aria-hidden="true"
                     className={`shrink-0 rounded-full border-2 ${i === here ? 'mt-1 size-3.5' : 'mt-1.5 size-2.5 bg-panel'}`}
                     style={{ borderColor: color, ...(i === here && { background: color }) }}
                   />
-                  {i < shown.stops.length - 1 && <span className="w-0.5 grow" style={{ background: color }} />}
+                  {i < shown.stops.length - 1 && (
+                    <span aria-hidden="true" className="w-0.5 grow" style={{ background: color }} />
+                  )}
+                  {/* Each vehicle on its way from this stop to the next, as far along as it has got. */}
+                  {along.get(i)?.map((vehicle) => (
+                    <span
+                      key={vehicle.label || vehicle.share}
+                      title={vehicle.label ? `${VEHICLE_NAMES[kind]} ${vehicle.label}, now` : 'Now'}
+                      className="absolute left-1/2 z-10 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                      style={{ top: `calc(0.625rem + ${vehicle.share} * (100% - 0.625rem))` }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full opacity-40 motion-safe:animate-ping"
+                        style={{ background: color }}
+                      />
+                      <span
+                        className="relative flex size-5 items-center justify-center rounded-full ring-2 ring-panel"
+                        style={{ background: color, color: ink }}
+                      >
+                        <VehicleIcon kind={kind} className="size-3" />
+                        <span className="sr-only">
+                          {VEHICLE_NAMES[kind]} on its way from here to the next stop, now
+                        </span>
+                      </span>
+                    </span>
+                  ))}
                 </span>
                 <div
                   className={`-mx-2 mb-0.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 rounded-lg px-2 pt-1 pb-1.5 transition-colors ${i === here ? 'bg-tint' : 'hover:bg-tint/60'}`}

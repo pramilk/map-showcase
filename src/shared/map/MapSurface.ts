@@ -30,6 +30,12 @@ export interface MapOverlay {
    * better itself, such as bus stops. Each layer keeps its own filter too.
    */
   basemapExclude?: { sourceLayer: string; property: string; values: readonly string[] };
+  /**
+   * A circle layer of the overlay drawn as a ring that keeps growing and fading, over and over, to show what it marks
+   * is live: its radius goes from `from` to `to` pixels each `periodMs`, its opacity from `opacity` to none. Still for
+   * a visitor who asks for less motion.
+   */
+  pulse?: { layer: string; from: number; to: number; opacity: number; periodMs: number };
 }
 
 /** A feature of the base map that is drawn at a point, and the style layer that draws it. */

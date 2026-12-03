@@ -15,7 +15,16 @@ function counted(count: number, vehicle: VehicleKind): string {
 }
 
 /** A line saying how many of the vehicles in view are running now, with a pulsing dot while they are. */
-export function LiveNote({ status, where }: { status: LiveStatus; where: string }) {
+export function LiveNote({
+  status,
+  where,
+  shown = 'shown on the map',
+}: {
+  status: LiveStatus;
+  where: string;
+  /** Where they are drawn. */
+  shown?: string;
+}) {
   const { running, vehicle } = status;
   const live = running !== null && running > 0;
   return (
@@ -29,7 +38,7 @@ export function LiveNote({ status, where }: { status: LiveStatus; where: string 
           ? 'Live positions cannot be had just now.'
           : running === 0
             ? `None ${where} is running just now.`
-            : `${counted(running, vehicle)} ${where} now, shown on the map.`}
+            : `${counted(running, vehicle)} ${where} now, ${shown}.`}
       </span>
     </p>
   );

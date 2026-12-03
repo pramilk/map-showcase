@@ -57,6 +57,7 @@ export type MapEngine = Pick<
   | 'hasImage'
   | 'setMissingStyleImageResolver'
   | 'setLayoutProperty'
+  | 'setPaintProperty'
   | 'setFilter'
   | 'getPixelRatio'
   | 'setPixelRatio'
@@ -160,6 +161,35 @@ export class MapLibreSurface implements MapSurface {
   setOverlay(overlay: MapOverlay): void {
     this.#overlays.set(overlay.id, overlay);
     if (this.#styleReady) this.#draw(overlay);
+    this.#pulseIfWanted();
+  }
+
+  /** The frame that moves the pulsing rings on, while any overlay with features has one. */
+  #pulseFrame = 0;
+
+  #pulseIfWanted(): void {
+    const pulsing = [...this.#overlays.values()].some((overlay) => overlay.pulse && overlay.data.features.length > 0);
+    if (!pulsing) {
+      cancelAnimationFrame(this.#pulseFrame);
+      this.#pulseFrame = 0;
+      return;
+    }
+    if (this.#pulseFrame || typeof requestAnimationFrame === 'undefined') return;
+    // Less motion: the ring stays as the layer draws it.
+    if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const step = (time: number) => {
+      this.#pulseFrame = 0;
+      for (const { pulse, data } of this.#overlays.values()) {
+        if (!pulse || data.features.length === 0 || !this.#map.getLayer(pulse.layer)) continue;
+        const t = (time % pulse.periodMs) / pulse.periodMs;
+        // Eased, so the ring leaps out and then settles as it fades.
+        const out = 1 - (1 - t) ** 2;
+        this.#map.setPaintProperty(pulse.layer, 'circle-radius', pulse.from + (pulse.to - pulse.from) * out);
+        this.#map.setPaintProperty(pulse.layer, 'circle-opacity', pulse.opacity * (1 - t));
+      }
+      this.#pulseFrame = requestAnimationFrame(step);
+    };
+    this.#pulseFrame = requestAnimationFrame(step);
   }
 
   fitTo(points: readonly LatLon[], maxZoom = FIT_MAX_ZOOM): void {
@@ -371,6 +401,8 @@ export class MapLibreSurface implements MapSurface {
 
   destroy(): void {
     clearTimeout(this.#popupTimer);
+    cancelAnimationFrame(this.#pulseFrame);
+    this.#pulseFrame = 0;
     this.#overlays.clear();
     this.#map.remove();
   }

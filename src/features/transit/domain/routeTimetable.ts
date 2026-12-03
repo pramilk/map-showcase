@@ -32,6 +32,41 @@ export interface RouteTimetable {
   directions: Direction[];
 }
 
+/** A vehicle more than this far from the stretch between two stops is not on this way of the route. */
+const OFF_ROUTE_METRES = 400;
+
+/**
+ * Where a place is along a stop list: between stop `after` and the next, `share` of the way there; or null when it is
+ * nowhere near. Stops are joined by straight lines, which is close enough to say between which two it is.
+ */
+export function placeAlong(
+  stops: readonly { lat: number; lon: number }[],
+  lat: number,
+  lon: number,
+): { after: number; share: number } | null {
+  const scale = Math.cos((lat * Math.PI) / 180) * 111_320;
+  const x = (stop: { lon: number }) => stop.lon * scale;
+  const y = (stop: { lat: number }) => stop.lat * 110_574;
+  const px = lon * scale;
+  const py = lat * 110_574;
+  let best: { after: number; share: number } | null = null;
+  let nearest = OFF_ROUTE_METRES;
+  for (let i = 0; i + 1 < stops.length; i++) {
+    const a = stops[i] as { lat: number; lon: number };
+    const b = stops[i + 1] as { lat: number; lon: number };
+    const dx = x(b) - x(a);
+    const dy = y(b) - y(a);
+    const length = dx * dx + dy * dy;
+    const share = length === 0 ? 0 : Math.max(0, Math.min(1, ((px - x(a)) * dx + (py - y(a)) * dy) / length));
+    const metres = Math.hypot(px - x(a) - share * dx, py - y(a) - share * dy);
+    if (metres < nearest) {
+      nearest = metres;
+      best = { after: i, share };
+    }
+  }
+  return best;
+}
+
 /** Where a stop comes in a direction's stop list, or -1; a stop is the same by name and place. */
 export function stopIndex(direction: Direction, stop: Stop): number {
   return direction.stops.findIndex(

@@ -47,6 +47,7 @@ function fakeEngine() {
     hasImage: vi.fn(() => false),
     setMissingStyleImageResolver: vi.fn(),
     setLayoutProperty: vi.fn(),
+    setPaintProperty: vi.fn(),
     getPixelRatio: vi.fn(() => 1),
     setPixelRatio: vi.fn(),
     loaded: vi.fn(() => true),
@@ -299,6 +300,31 @@ describe('MapLibreSurface', () => {
     vi.advanceTimersByTime(POPUP_DELAY_MS * 2);
     expect(popup.addTo).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  it('pulses a ring while there is something live to mark, and stops when there is not', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => frames.push(step));
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    const { engine, spies, fire } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    fire('style.load');
+    const pulse = { layer: 'ring', from: 10, to: 20, opacity: 0.5, periodMs: 1000 };
+    const point = {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: { type: 'Point' as const, coordinates: [0, 0] },
+    };
+    surface.setOverlay({ id: 'live', data: { type: 'FeatureCollection', features: [point] }, layers: [], pulse });
+    expect(frames).toHaveLength(1);
+    frames.shift()?.(500);
+    // Halfway through: three quarters of the way out, eased, and half faded.
+    expect(spies.setPaintProperty).toHaveBeenCalledWith('ring', 'circle-radius', 17.5);
+    expect(spies.setPaintProperty).toHaveBeenCalledWith('ring', 'circle-opacity', 0.25);
+    expect(frames).toHaveLength(1);
+    surface.setOverlay({ id: 'live', data: { type: 'FeatureCollection', features: [] }, layers: [], pulse });
+    expect(cancelAnimationFrame).toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('moves to show every point only when one is off the map or behind the panel', () => {

@@ -867,7 +867,21 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   dayLabel={DAY_LABELS[day]}
                   stop={lineChoice.stop ?? null}
                   onFocusStop={setFocusStop}
-                  live={cardLive && <LiveNote status={cardLive} where="this way" />}
+                  live={
+                    cardLive && <LiveNote status={cardLive} where="this way" shown="on the map and the stops below" />
+                  }
+                  vehicles={(shownVehicles?.features ?? []).flatMap(({ properties, geometry }) =>
+                    properties.route === lineChoice.route && properties.headsign === openDirection?.headsign
+                      ? [
+                          {
+                            lon: geometry.coordinates[0] ?? 0,
+                            lat: geometry.coordinates[1] ?? 0,
+                            label: properties.label,
+                            age: properties.age,
+                          },
+                        ]
+                      : [],
+                  )}
                   onClose={() => {
                     setLineChoice(null);
                     setFocusStop(null);
