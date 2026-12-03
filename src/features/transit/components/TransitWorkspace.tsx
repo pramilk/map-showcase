@@ -58,6 +58,7 @@ import {
   pinOverlay,
   RIDE_FALLBACK,
   routeOverlay,
+  STOPS_MIN_ZOOM,
   stopsOverlay,
   TRANSIT_HEX_LAYER_ID,
   TRANSIT_LINE_LAYER_ID,
@@ -175,9 +176,11 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     : null;
   const timetable = useTransitSearch<TimetableAnswer>(timetableJob, search);
   const today = dayKindNow(REGION.timeZone);
-  // Every stop, once the visitor has begun: not downloaded for a page only glanced at.
+  // Every stop, once the visitor has begun or comes close enough to see them, a zoom before they are drawn, so they
+  // are there on arrival; not downloaded for a page only glanced at. The basemap's own stop icons give way to these.
+  const nearStops = (camera?.zoom ?? 0) >= STOPS_MIN_ZOOM - 1;
   const stopsJob: TransitJob | null =
-    ready && (from || showLines || live) ? { type: 'stops', region: REGION.id, kind: day } : null;
+    ready && (from || showLines || live || nearStops) ? { type: 'stops', region: REGION.id, kind: day } : null;
   const stops = useTransitSearch<StopsAnswer>(stopsJob, search);
   const current = mode === 'reach' ? reach : plan;
   const info: TimetableInfo | null = reach.answer?.info ?? plan.answer?.info ?? lines.answer?.info ?? null;

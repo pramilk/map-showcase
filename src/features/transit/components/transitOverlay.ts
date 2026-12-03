@@ -185,6 +185,9 @@ export function routeOverlay(
   };
 }
 
+/** Stops are drawn from this zoom in: at street level, where there are few enough to tell apart. */
+export const STOPS_MIN_ZOOM = 14;
+
 /** Every stop, hovered for what leaves it. */
 export const TRANSIT_STOPS_LAYER_ID = 'transit-stops';
 
@@ -199,7 +202,7 @@ export function stopsOverlay(stops: FeatureCollection | null): MapOverlay {
       {
         id: TRANSIT_STOPS_LAYER_ID,
         type: 'symbol',
-        minzoom: 14,
+        minzoom: STOPS_MIN_ZOOM,
         layout: {
           'icon-image': STOP_SIGN_ID,
           'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.1],
