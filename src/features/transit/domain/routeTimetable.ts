@@ -32,6 +32,30 @@ export interface RouteTimetable {
   directions: Direction[];
 }
 
+/** Where a stop comes in a direction's stop list, or -1; a stop is the same by name and place. */
+export function stopIndex(direction: Direction, stop: Stop): number {
+  return direction.stops.findIndex(
+    (each) => each.name === stop.name && Math.abs(each.lat - stop.lat) < 1e-5 && Math.abs(each.lon - stop.lon) < 1e-5,
+  );
+}
+
+/**
+ * The direction to show for a stop: the busiest that leaves from it, rather than one that only ends there; the
+ * busiest of all when the stop is on none of them.
+ */
+export function directionFrom(timetable: RouteTimetable, stop: Stop): number {
+  const { directions } = timetable;
+  const leaving = directions.findIndex((each) => {
+    const at = stopIndex(each, stop);
+    return at >= 0 && at < each.stops.length - 1;
+  });
+  if (leaving >= 0) return leaving;
+  return Math.max(
+    0,
+    directions.findIndex((each) => stopIndex(each, stop) >= 0),
+  );
+}
+
 export function routeTimetable(day: TransitDay, route: number): RouteTimetable | null {
   const info = day.routes[route];
   if (!info) return null;

@@ -11,7 +11,9 @@ import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { formatClock, formatDate } from '../domain/formatTime';
+import type { Stop } from '../domain/journeys';
 import { journeyText } from '../domain/journeyText';
+import { directionFrom } from '../domain/routeTimetable';
 import type { DayKind } from '../domain/transitDay';
 import { TRANSIT_REGIONS, type TransitRegion } from '../domain/transitRegions';
 import {
@@ -122,11 +124,13 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const lines = useTransitSearch<LinesAnswer>(linesJob, search);
   const plan = useTransitSearch<PlanAnswer>(planJob, search);
 
-  // A clicked line: the routes that run there, and the one whose timetable is open.
+  // A clicked line or stop: the routes that run there, and the one whose timetable is open. A direction of -1 is the
+  // one that leaves the stop clicked.
   const [lineChoice, setLineChoice] = useState<{
     routes: { index: number; name: string; color: string }[];
     route: number;
     direction: number;
+    stop?: Stop;
   } | null>(null);
   const timetableJob: TransitJob | null = lineChoice
     ? { type: 'timetable', region: REGION.id, kind: day, route: lineChoice.route }
@@ -189,16 +193,26 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const stopLayer = useMemo(() => stopsOverlay(stops.answer?.stops ?? null), [stops.answer]);
   // The route whose timetable is open, the way it goes in the direction shown.
   const openTimetable = lineChoice && timetable.answer && !timetable.loading ? timetable.answer.timetable : null;
-  const openDirection =
-    openTimetable?.directions[Math.min(lineChoice?.direction ?? 0, openTimetable.directions.length - 1)] ?? null;
+  const directionShown =
+    lineChoice && openTimetable
+      ? lineChoice.direction < 0
+        ? lineChoice.stop
+          ? directionFrom(openTimetable, lineChoice.stop)
+          : 0
+        : Math.min(lineChoice.direction, openTimetable.directions.length - 1)
+      : 0;
+  const openDirection = openTimetable?.directions[directionShown] ?? null;
   const routeLayer = useMemo(
     () => routeOverlay(openDirection, openTimetable?.route.color || RIDE_FALLBACK),
     [openDirection, openTimetable],
   );
-  // Brought into view when it opens or turns round.
+  // Brought into view when it opens or turns round; opened from a stop, the map stays on the stop.
+  const fromStop = Boolean(lineChoice?.stop);
   useEffect(() => {
-    if (surface && openDirection) surface.showAll(openDirection.path.map(([lon = 0, lat = 0]) => ({ lat, lon })));
-  }, [surface, openDirection]);
+    if (surface && openDirection && !fromStop) {
+      surface.showAll(openDirection.path.map(([lon = 0, lat = 0]) => ({ lat, lon })));
+    }
+  }, [surface, openDirection, fromStop]);
   const journeyLayer = useMemo(
     () => tripOverlay(from, to, mode === 'trip' ? (journeys[chosen] ?? null) : null),
     [mode, from, to, journeys, chosen],
@@ -259,9 +273,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
           };
         }),
         rows: [],
-        ...(leaving.length === 0
-          ? { note: `Nothing more leaves here after ${formatClock(at * 60)}.` }
-          : leaving.length > 8 && { note: `And ${leaving.length - 8} more.` }),
+        note:
+          leaving.length === 0
+            ? `Nothing more leaves here after ${formatClock(at * 60)}.`
+            : `${leaving.length > 8 ? `And ${leaving.length - 8} more. ` : ''}Click for the timetables.`,
       });
     };
     const stopStops = surface.onPointerOver(TRANSIT_STOPS_LAYER_ID, (point, index) => {
@@ -315,7 +330,53 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             : `${here.length > 12 ? `And ${here.length - 12} more. ` : ''}Click for their timetables.`,
       });
     });
+    // A click on a stop opens the timetables of the routes leaving it, at that stop. It is handled before a click on
+    // the line under it, which it then stands in for.
+    let stopClicked = false;
+    const openStop = (index: number, answer: StopAnswer) => {
+      const feature = stopNames.current?.features[index];
+      const [lon = 0, lat = 0] = feature?.geometry.coordinates ?? [];
+      const seen = new Set<number>();
+      const routes = answer.departures.lines.flatMap(({ route }) => {
+        const info = answer.routes[route];
+        if (seen.has(route) || !info) return [];
+        seen.add(route);
+        return [{ index: route, name: info.name, color: info.color || RIDE_FALLBACK }];
+      });
+      const [first] = routes;
+      if (!first) return;
+      setLineChoice({
+        routes,
+        route: first.index,
+        direction: -1,
+        stop: { name: feature?.properties.name ?? answer.departures.name, lat, lon },
+      });
+    };
+    const stopOpen = surface.onFeatureClick([TRANSIT_STOPS_LAYER_ID], (index) => {
+      stopClicked = true;
+      setTimeout(() => {
+        stopClicked = false;
+      });
+      const answer = known.get(index);
+      if (answer) {
+        openStop(index, answer);
+        return;
+      }
+      search
+        .run(
+          { type: 'stop', region: REGION.id, kind: day, stop: index, from: at * 60 },
+          new AbortController().signal,
+          () => {},
+        )
+        .then((found) => {
+          if (found.type !== 'stop') return;
+          known.set(index, found);
+          openStop(index, found);
+        })
+        .catch(() => {});
+    });
     const stopClick = surface.onFeatureClick([TRANSIT_LINE_LAYER_ID], (_index, all) => {
+      if (stopClicked) return;
       const here = routesAt(lineFeatures.current, all);
       const [first] = here;
       if (!first) return;
@@ -367,6 +428,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       stop();
       stopLines();
       stopClick();
+      stopOpen();
       stopStops();
       surface.setPopup(null);
     };
@@ -618,15 +680,18 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               // In the top right corner of the map, left of its buttons; across the bottom of the map on a phone.
               <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex max-h-[70%] md:inset-x-auto md:top-4 md:right-16 md:bottom-auto md:max-h-[calc(100%-2rem)] md:w-[21rem]">
                 <RouteTimetableCard
-                  key={lineChoice.route}
+                  key={`${lineChoice.route}/${lineChoice.stop?.name ?? ''}`}
                   timetable={timetable.answer && !timetable.loading ? timetable.answer.timetable : undefined}
                   routes={lineChoice.routes}
                   route={lineChoice.route}
-                  onRoute={(route) => setLineChoice((now) => (now ? { ...now, route, direction: 0 } : now))}
-                  direction={lineChoice.direction}
+                  onRoute={(route) =>
+                    setLineChoice((now) => (now ? { ...now, route, direction: now.stop ? -1 : 0 } : now))
+                  }
+                  direction={directionShown}
                   onDirection={(direction) => setLineChoice((now) => (now ? { ...now, direction } : now))}
                   from={at * 60}
                   dayLabel={DAY_LABELS[day]}
+                  stop={lineChoice.stop ?? null}
                   onClose={() => setLineChoice(null)}
                 />
               </div>

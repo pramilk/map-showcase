@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatClock } from '../domain/formatTime';
-import type { RouteTimetable } from '../domain/routeTimetable';
+import type { Stop } from '../domain/journeys';
+import { type RouteTimetable, stopIndex } from '../domain/routeTimetable';
 import { inkOn } from './JourneyList';
 import { VEHICLE_NAMES, VehicleIcon } from './TransitIcons';
 import { RIDE_FALLBACK } from './transitOverlay';
@@ -21,6 +22,8 @@ interface Props {
   /** Seconds after midnight: departures from this time are shown first. */
   from: number;
   dayLabel: string;
+  /** The stop that was clicked, when it was a stop: marked in the list, and its departures are the ones paged. */
+  stop?: Stop | null;
   onClose: () => void;
 }
 
@@ -43,16 +46,30 @@ export function RouteTimetableCard({
   onDirection: setDirection,
   from,
   dayLabel,
+  stop = null,
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
   const shown = timetable?.directions[Math.min(direction, (timetable?.directions.length ?? 1) - 1)];
   const color = timetable?.route.color || RIDE_FALLBACK;
-  // The first trip leaving its first stop at or after the time; the window moves a few trips at a time.
-  const firstAfter = shown ? shown.trips.findIndex((trip) => (trip[0] ?? 0) >= from) : -1;
+  // The stop clicked, where this direction calls at it; otherwise times are counted from the first stop.
+  const here = shown && stop ? stopIndex(shown, stop) : -1;
+  const counted = Math.max(0, here);
+  // The first trip leaving that stop at or after the time; the window moves a few trips at a time.
+  const firstAfter = shown ? shown.trips.findIndex((trip) => (trip[counted] ?? 0) >= from) : -1;
   const start = Math.max(0, (firstAfter < 0 ? (shown?.trips.length ?? 0) : firstAfter) + page * SHOWN);
   const next = shown?.trips.slice(start, start + SHOWN) ?? [];
   const every = shown ? headway(shown.trips, from) : null;
+  // The stop clicked is brought into view in the list, when the card opens and when it turns round. Only the list
+  // scrolls, never the page around the map.
+  const list = useRef<HTMLOListElement>(null);
+  const marked = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const box = list.current;
+    const row = marked.current;
+    if (here < 0 || !box || !row) return;
+    box.scrollTop = row.offsetTop - box.clientHeight / 2 + row.offsetHeight / 2;
+  }, [here]);
 
   return (
     <section
@@ -80,6 +97,12 @@ export function RouteTimetableCard({
             {timetable && (
               <p className="text-xs text-muted">
                 {timetable.route.agency} · {dayLabel}
+              </p>
+            )}
+            {stop && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold">
+                <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                <span className="min-w-0">At {stop.name}</span>
               </p>
             )}
           </div>
@@ -111,8 +134,8 @@ export function RouteTimetableCard({
                 type="button"
                 aria-pressed={option.index === route}
                 onClick={() => {
+                  // The direction is chosen afresh for the new route, by whoever opened the card.
                   onRoute(option.index);
-                  setDirection(0);
                   setPage(0);
                 }}
                 className="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line px-2.5 text-xs font-semibold hover:bg-tint aria-pressed:border-transparent aria-pressed:bg-ink aria-pressed:text-panel"
@@ -175,7 +198,9 @@ export function RouteTimetableCard({
         <>
           <div className="flex items-center justify-between gap-2 px-4 pt-3">
             <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">
-              {next.length > 0 ? `Departures from ${formatClock(next[0]?.[0] ?? 0)}` : 'No more departures today'}
+              {next.length > 0
+                ? `${here >= 0 ? 'Here' : 'Departures'} from ${formatClock(next[0]?.[counted] ?? 0)}`
+                : 'No more departures today'}
             </span>
             <span className="flex gap-1">
               {[
@@ -203,21 +228,30 @@ export function RouteTimetableCard({
               ))}
             </span>
           </div>
-          <ol className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
-            {shown.stops.map((stop, i) => (
-              // A stop can come twice on a loop, so its place in the list is what tells the rows apart.
-              // biome-ignore lint/suspicious/noArrayIndexKey: the list is in a fixed order and never reordered
-              <li key={i} className="grid grid-cols-[1rem_1fr] gap-x-2.5">
+          <ol ref={list} className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
+            {shown.stops.map((each, i) => (
+              <li
+                // A stop can come twice on a loop, so its place in the list is what tells the rows apart.
+                // biome-ignore lint/suspicious/noArrayIndexKey: the list is in a fixed order and never reordered
+                key={i}
+                ref={i === here ? marked : undefined}
+                aria-current={i === here ? 'location' : undefined}
+                className="grid grid-cols-[1rem_1fr] gap-x-2.5"
+              >
                 <span className="flex flex-col items-center" aria-hidden="true">
                   <span
-                    className="mt-1.5 size-2.5 shrink-0 rounded-full border-2 bg-panel"
-                    style={{ borderColor: color }}
+                    className={`shrink-0 rounded-full border-2 ${i === here ? 'mt-1 size-3.5' : 'mt-1.5 size-2.5 bg-panel'}`}
+                    style={{ borderColor: color, ...(i === here && { background: color }) }}
                   />
                   {i < shown.stops.length - 1 && <span className="w-0.5 grow" style={{ background: color }} />}
                 </span>
-                <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 pb-2.5">
-                  <span className="min-w-0 text-sm">{stop.name}</span>
-                  <span className="flex gap-2 text-xs font-semibold text-muted tabular-nums">
+                <div
+                  className={`mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 rounded-lg pb-1.5 ${i === here ? '-mx-2 bg-tint px-2 pt-1' : ''}`}
+                >
+                  <span className={`min-w-0 text-sm ${i === here ? 'font-semibold' : ''}`}>{each.name}</span>
+                  <span
+                    className={`flex gap-2 text-xs font-semibold tabular-nums ${i === here ? 'text-ink' : 'text-muted'}`}
+                  >
                     {next.map((trip) => (
                       <span key={trip[0]}>{formatClock(trip[i] ?? 0).replace(' ', ' ')}</span>
                     ))}

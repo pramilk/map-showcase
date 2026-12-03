@@ -3,9 +3,9 @@ import { gtfsToDay } from '../build/gtfsToDay';
 import { sampleFeed } from '../testing/sampleFeed';
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
-import { JourneyPlanner, type RideLeg } from './journeys';
+import { JourneyPlanner, type RideLeg, type Stop } from './journeys';
 import { journeyText } from './journeyText';
-import { routeTimetable } from './routeTimetable';
+import { type Direction, directionFrom, routeTimetable, stopIndex } from './routeTimetable';
 import { StopDepartures } from './stopDepartures';
 import { TransitNetwork } from './TransitNetwork';
 import { TransitReach } from './TransitReach';
@@ -223,6 +223,21 @@ describe('route timetables', () => {
       ['08:20', '08:26', '08:30'],
     ]);
     expect(routeTimetable(network.day, 99)).toBeNull();
+  });
+
+  it('shows a stop the direction that leaves it, not one that ends there', () => {
+    const stop = (name: string, lat: number) => ({ name, lat, lon: -122 });
+    const [a, b, c] = [stop('A', 47.1), stop('B', 47.2), stop('C', 47.3)];
+    const direction = (stops: Stop[]) => ({ headsign: '', stops, trips: [], path: [], variants: 0 });
+    const timetable = {
+      route: { name: '1', description: '', vehicle: 'bus' as const, color: '', textColor: '', agency: '' },
+      directions: [direction([a, b, c]), direction([c, b, a])],
+    };
+    expect(directionFrom(timetable, b)).toBe(0);
+    expect(directionFrom(timetable, c)).toBe(1);
+    expect(directionFrom(timetable, a)).toBe(0);
+    expect(directionFrom(timetable, stop('Elsewhere', 40))).toBe(0);
+    expect(stopIndex(timetable.directions[1] as Direction, a)).toBe(2);
   });
 });
 
