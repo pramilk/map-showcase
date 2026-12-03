@@ -27,6 +27,8 @@ export interface TransitViewState extends MapViewState {
   exact: boolean;
   /** Every transit line drawn on the map. */
   lines: boolean;
+  /** Where the vehicles are now, and stops' departures as they are now due. */
+  live: boolean;
 }
 
 export const EMPTY_TRANSIT: TransitViewState = {
@@ -39,9 +41,16 @@ export const EMPTY_TRANSIT: TransitViewState = {
   limit: 60,
   exact: false,
   lines: false,
+  live: false,
   basemap: DEFAULT_BASEMAP,
   camera: null,
 };
+
+/** Which kind of day it is now in a time zone. Holidays count as the day of the week they fall on. */
+export function dayKindNow(timeZone: string, now = Date.now()): DayKind {
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(new Date(now));
+  return weekday === 'Sat' ? 'saturday' : weekday === 'Sun' ? 'sunday' : 'weekday';
+}
 
 /** "08:05" from 485 minutes; times past midnight wrap. */
 export const clockOf = (minutes: number) => {
@@ -71,6 +80,7 @@ export function decodeTransitView(fragment: string): TransitViewState {
     limit: (LIMITS as readonly number[]).includes(limit) ? limit : EMPTY_TRANSIT.limit,
     exact: params.get('exact') === '1',
     lines: params.get('lines') === '1',
+    live: params.get('live') === '1',
     ...decodeMapView(params),
   };
 }
@@ -85,6 +95,7 @@ export function encodeTransitView(state: TransitViewState): string {
   if (state.limit !== EMPTY_TRANSIT.limit) parts.push(`t=${state.limit}`);
   if (state.exact) parts.push('exact=1');
   if (state.lines) parts.push('lines=1');
+  if (state.live) parts.push('live=1');
   parts.push(...encodeMapView(state));
   return parts.join('&');
 }

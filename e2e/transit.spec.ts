@@ -64,6 +64,17 @@ test('plans a trip with a change, step by step', async ({ page }) => {
   await expect(page.getByText('Bus towards Echo')).toBeVisible();
 });
 
+test('turns on live data, and says when the agencies cannot be reached', async ({ page }) => {
+  await serveSample(page);
+  // A Wednesday morning in Seattle: live data is read against today's timetable, and the sample has only weekdays.
+  await page.clock.setFixedTime(new Date('2026-12-09T16:00:00Z'));
+  await page.goto(`${PATH}#from=47.60970,-122.34220&base=none`);
+  await page.getByRole('switch', { name: /Live now/ }).check({ force: true });
+  await expect(page).toHaveURL(/live=1/);
+  // The sample has no live feeds to hand, so none can be reached.
+  await expect(page.getByText('The live feeds cannot be reached just now')).toBeVisible();
+});
+
 test('says when the timetable cannot be loaded', async ({ page }) => {
   await page.route('**/data/transit/**', (route) => route.abort());
   await page.goto(`${PATH}#from=47.60970,-122.34220&base=none`);

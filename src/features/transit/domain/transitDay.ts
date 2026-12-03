@@ -74,7 +74,17 @@ export interface TransitDay {
   patternShape: Int32Array;
   /** For each stop of each pattern, alongside patternStops: the segment of the pattern's shape it is beside. */
   patternCut: Uint32Array;
+  /**
+   * The feeds' own ids of each route, stop and trip, as "<feed>:<id>", so live data, which names them so, can be
+   * matched to the timetable.
+   */
+  routeIds: string[];
+  stopIds: string[];
+  tripIds: string[];
 }
+
+/** The id a feed's route, stop or trip has in a day: "<feed>:<id>". */
+export const feedId = (feed: string, id: string) => `${feed}:${id}`;
 
 /** What has been built for a region: the small file the page reads first, to find its timetables. */
 export interface TransitManifest {

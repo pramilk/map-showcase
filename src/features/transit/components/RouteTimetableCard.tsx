@@ -24,6 +24,8 @@ interface Props {
   dayLabel: string;
   /** The stop that was clicked, when it was a stop: marked in the list, and its departures are the ones paged. */
   stop?: Stop | null;
+  /** A stop of the list pointed at or focused, to mark on the map; null when none is. */
+  onFocusStop?: (stop: Stop | null) => void;
   onClose: () => void;
 }
 
@@ -47,6 +49,7 @@ export function RouteTimetableCard({
   from,
   dayLabel,
   stop = null,
+  onFocusStop = () => {},
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
@@ -228,9 +231,14 @@ export function RouteTimetableCard({
               ))}
             </span>
           </div>
-          <ol ref={list} className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
+          <ol
+            ref={list}
+            className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4"
+            onMouseLeave={() => onFocusStop(null)}
+          >
             {shown.stops.map((each, i) => (
               <li
+                onMouseEnter={() => onFocusStop(each)}
                 // A stop can come twice on a loop, so its place in the list is what tells the rows apart.
                 // biome-ignore lint/suspicious/noArrayIndexKey: the list is in a fixed order and never reordered
                 key={i}
@@ -246,7 +254,7 @@ export function RouteTimetableCard({
                   {i < shown.stops.length - 1 && <span className="w-0.5 grow" style={{ background: color }} />}
                 </span>
                 <div
-                  className={`mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 rounded-lg pb-1.5 ${i === here ? '-mx-2 bg-tint px-2 pt-1' : ''}`}
+                  className={`-mx-2 mb-0.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 rounded-lg px-2 pt-1 pb-1.5 transition-colors ${i === here ? 'bg-tint' : 'hover:bg-tint/60'}`}
                 >
                   <span className={`min-w-0 text-sm ${i === here ? 'font-semibold' : ''}`}>{each.name}</span>
                   <span

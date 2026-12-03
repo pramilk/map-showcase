@@ -7,6 +7,7 @@ import { addressAt, isReverseRequest, isSuggestRequest, suggest } from './bing';
 import { geocode, isGeocodeRequest } from './geocode';
 import type { RateLimiter } from './guard';
 import { type ArchiveBucket, serveArchive } from './serveArchive';
+import { isLiveRequest, serveLive } from './serveLive';
 import { isTransitRequest, serveTransit, type TransitBucket } from './serveTransit';
 
 interface Env {
@@ -42,6 +43,7 @@ export default {
     if (isGeocodeRequest(request)) return geocode(request, fetch, env.BING_MAPS_KEY, env.ADDRESS_LIMITER);
     if (isSuggestRequest(request)) return suggest(request, env.BING_MAPS_KEY, env.ADDRESS_LIMITER);
     if (isReverseRequest(request)) return addressAt(request, env.BING_MAPS_KEY, env.ADDRESS_LIMITER);
+    if (isLiveRequest(pathname)) return serveLive(request, fetch);
     if (isTransitRequest(pathname)) {
       const cache = typeof caches === 'undefined' ? undefined : caches.default;
       return serveTransit(request, env.TRANSIT, cache, (work) => context?.waitUntil(work));

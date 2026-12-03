@@ -4,6 +4,7 @@ import { PMTiles } from 'pmtiles';
 import { PmtilesTileProvider } from '../../../shared/routing/PmtilesTileProvider';
 import { RoutePlanner } from '../../../shared/routing/RoutePlanner';
 import { ARCHIVE_PATH, ROUTING_ARCHIVE } from '../../../shared/routing/routingData';
+import { LiveFeeds } from '../services/liveFeeds';
 import { timetableLoader } from '../services/loadTimetable';
 import { streetWalk } from '../services/streetWalk';
 import { TransitService } from '../services/TransitService';
@@ -21,6 +22,11 @@ const service = new TransitService(
   timetableLoader(origin),
   (place, reach, maxSeconds) => streetWalk(place, tiles, reach.grid, reach.network.stops, maxSeconds),
   async (from, to) => (await planner.leg(from, to, 'walk')).line.map(({ lat, lon }): [number, number] => [lon, lat]),
+  new LiveFeeds(async (path) => {
+    const response = await fetch(new URL(path, origin));
+    if (!response.ok) throw new Error(`Live feed: ${response.status}`);
+    return response.arrayBuffer();
+  }),
 );
 
 scope.onmessage = ({ data }) => {

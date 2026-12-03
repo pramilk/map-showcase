@@ -1,11 +1,16 @@
 import type { PopupContent } from './PopupContent';
 
 /** Builds the popup as elements, so no text is ever read as HTML. */
-export function popupElement({ title, rows, lead, chips, list, note }: PopupContent): HTMLElement {
+export function popupElement({ title, rows, lead, chips, list, note, live }: PopupContent): HTMLElement {
   const root = document.createElement('div');
   const heading = root.appendChild(document.createElement('p'));
   heading.className = 'path-popup-title';
-  heading.textContent = title;
+  heading.appendChild(document.createElement('span')).textContent = title;
+  if (live) {
+    const tag = heading.appendChild(document.createElement('span'));
+    tag.className = 'path-popup-live-tag';
+    tag.textContent = 'Live';
+  }
 
   if (lead) {
     const line = root.appendChild(document.createElement('p'));
@@ -33,7 +38,7 @@ export function popupElement({ title, rows, lead, chips, list, note }: PopupCont
   if (list && list.length > 0) {
     const items = root.appendChild(document.createElement('ul'));
     items.className = 'path-popup-list';
-    for (const { chip, text, detail } of list) {
+    for (const { chip, text, detail, live: now, status } of list) {
       const item = items.appendChild(document.createElement('li'));
       const pill = item.appendChild(document.createElement('span'));
       pill.className = 'path-popup-chip';
@@ -43,7 +48,13 @@ export function popupElement({ title, rows, lead, chips, list, note }: PopupCont
       const words = item.appendChild(document.createElement('span'));
       words.appendChild(document.createElement('span')).textContent = text;
       const small = words.appendChild(document.createElement('small'));
-      small.textContent = detail;
+      if (now) small.className = 'path-popup-live';
+      small.appendChild(document.createTextNode(detail));
+      if (status) {
+        const word = small.appendChild(document.createElement('span'));
+        word.className = `path-popup-status path-popup-status-${status.tone}`;
+        word.textContent = status.text;
+      }
     }
   }
   if (rows.length > 0) {

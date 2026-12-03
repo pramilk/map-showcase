@@ -70,9 +70,43 @@ export interface StopJob {
   stop: number;
   /** Seconds after midnight. */
   from: number;
+  /** From now, with the times the vehicles are now due, in place of `from`. */
+  live?: boolean;
 }
 
-export type TransitJob = ReachJob | PlanJob | LinesJob | TimetableJob | StopsJob | StopJob;
+/** Where every vehicle is now. `tick` only makes each refresh a new job. */
+export interface VehiclesJob {
+  type: 'vehicles';
+  region: string;
+  kind: DayKind;
+  tick: number;
+}
+
+export type TransitJob = ReachJob | PlanJob | LinesJob | TimetableJob | StopsJob | StopJob | VehiclesJob;
+
+/** A vehicle on the map: its route's name and colours where the timetable knows it. */
+export interface VehicleProperties {
+  index: number;
+  /** The route, by number into the day's routes, or -1. */
+  route: number;
+  name: string;
+  color: string;
+  ink: string;
+  vehicle: VehicleKind;
+  headsign: string;
+  /** The vehicle's number, as the agency gives it. */
+  label: string;
+  /** Seconds since it was last heard from. */
+  age: number;
+}
+
+export interface VehiclesAnswer {
+  type: 'vehicles';
+  info: TimetableInfo;
+  vehicles: FeatureCollection<Point, VehicleProperties>;
+  /** Whether any live feed could be reached. */
+  reached: boolean;
+}
 
 /** Each hexagon's minutes: typical (`m`), quickest (`lo`) and slowest (`hi`) of the departures sampled. */
 export interface HexProperties {
@@ -135,9 +169,18 @@ export interface StopAnswer {
   stop: number;
   departures: StopDeparturesAnswer;
   routes: Record<number, RouteChip>;
+  /** Asked for live: the seconds after midnight the departures are from, and whether live data was had. */
+  live?: { from: number; reached: boolean };
 }
 
-export type TransitAnswer = ReachAnswer | PlanAnswer | LinesAnswer | TimetableAnswer | StopsAnswer | StopAnswer;
+export type TransitAnswer =
+  | ReachAnswer
+  | PlanAnswer
+  | LinesAnswer
+  | TimetableAnswer
+  | StopsAnswer
+  | StopAnswer
+  | VehiclesAnswer;
 
 /** Sent while the timetable downloads, before the first answer from it. */
 export interface TransitProgress {

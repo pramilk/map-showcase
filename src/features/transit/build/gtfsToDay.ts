@@ -1,7 +1,14 @@
 // Turns GTFS feeds into one day's timetable (transitDay.ts). Several feeds can be joined: their ids are kept apart by
 // the feed's name, and stops of different feeds are linked later by walking, as any nearby stops are.
 
-import type { DayKind, TransitAgency, TransitDay, TransitRoute, VehicleKind } from '../domain/transitDay';
+import {
+  type DayKind,
+  feedId,
+  type TransitAgency,
+  type TransitDay,
+  type TransitRoute,
+  type VehicleKind,
+} from '../domain/transitDay';
 import { csvRows, readCsv } from './csv';
 import { simplify, stopCuts } from './shapes';
 
@@ -145,6 +152,7 @@ interface StopTime {
 }
 
 interface BuiltTrip {
+  id: string;
   route: number;
   /** Its shape, as an index into the day's shapes, or -1. */
   shape: number;
@@ -174,7 +182,9 @@ export function gtfsToDay(feeds: readonly GtfsFeed[], { region, date, onSkip }: 
   if (feeds.length === 0) throw new GtfsError('No feeds to build from.');
   const agencies: TransitAgency[] = [];
   const routes: TransitRoute[] = [];
+  const routeIds: string[] = [];
   const stopNames: string[] = [];
+  const stopIds: string[] = [];
   const lat: number[] = [];
   const lon: number[] = [];
   const headsigns: string[] = [];
@@ -206,6 +216,7 @@ export function gtfsToDay(feeds: readonly GtfsFeed[], { region, date, onSkip }: 
     const routeIndex = new Map<string, number>();
     readCsv(required(feed, 'routes.txt'), (get) => {
       routeIndex.set(get('route_id'), routes.length);
+      routeIds.push(feedId(feed.id, get('route_id')));
       const short = get('route_short_name').trim();
       const long = get('route_long_name').trim();
       routes.push({
@@ -227,6 +238,7 @@ export function gtfsToDay(feeds: readonly GtfsFeed[], { region, date, onSkip }: 
       const longitude = Number(get('stop_lon'));
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
       stopIndex.set(get('stop_id'), stopNames.length);
+      stopIds.push(feedId(feed.id, get('stop_id')));
       stopNames.push(get('stop_name').trim());
       lat.push(Math.round(latitude * 1e6));
       lon.push(Math.round(longitude * 1e6));
@@ -284,6 +296,7 @@ export function gtfsToDay(feeds: readonly GtfsFeed[], { region, date, onSkip }: 
         headsigns.push(trip.headsign);
       }
       trips.push({
+        id: feedId(feed.id, id),
         route: trip.route,
         shape: shapeIndex.get(trip.shape) ?? -1,
         headsign,
@@ -303,7 +316,9 @@ export function gtfsToDay(feeds: readonly GtfsFeed[], { region, date, onSkip }: 
     timeZone,
     agencies,
     routes,
+    routeIds,
     stopNames,
+    stopIds,
     headsigns,
     stopLat: Int32Array.from(lat),
     stopLon: Int32Array.from(lon),
@@ -385,6 +400,7 @@ function packDay(trips: BuiltTrip[], shapes: readonly Shape[], rest: Omit<Transi
   const tripHeadsign = new Uint32Array(count);
   const tripStart = new Uint32Array(count);
   const timeStart = new Uint32Array(count);
+  const tripIds = withPattern.map(({ trip }) => trip.id);
   const times = new Uint16Array(2 * withPattern.reduce((total, { trip }) => total + trip.stops.length, 0));
   let next = 0;
   withPattern.forEach(({ trip, pattern, start }, index) => {
@@ -443,6 +459,7 @@ function packDay(trips: BuiltTrip[], shapes: readonly Shape[], rest: Omit<Transi
     tripStart,
     timeStart,
     times,
+    tripIds,
     shapeStart: Uint32Array.from(shapeStart),
     shapeLon: Int32Array.from(shapeLon),
     shapeLat: Int32Array.from(shapeLat),
@@ -452,6 +469,7 @@ function packDay(trips: BuiltTrip[], shapes: readonly Shape[], rest: Omit<Transi
 }
 
 type PackedArrays =
+  | 'tripIds'
   | 'patternStart'
   | 'patternStops'
   | 'tripPattern'

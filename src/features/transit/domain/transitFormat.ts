@@ -7,8 +7,8 @@ import type { WalkData } from './walkData';
 
 export { BinaryFileError as TransitFormatError } from './binaryFile';
 
-/** 3: a pattern's cuts are segments of its shape, not its points. */
-export const TRANSIT_FORMAT_VERSION = 3;
+/** 4: the feeds' ids of routes, stops and trips, to match live data to. */
+export const TRANSIT_FORMAT_VERSION = 4;
 export const WALK_FORMAT_VERSION = 1;
 
 const DAY_LAYOUT = {

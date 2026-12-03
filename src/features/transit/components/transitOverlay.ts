@@ -1,7 +1,7 @@
 // What the transit page draws: the hexagons of the reach map, the chosen journey, and the pins. Each is its own
 // overlay whose layers never change, so switching between them only swaps their data.
 
-import type { Feature, FeatureCollection, LineString, Polygon } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { ExpressionSpecification } from 'maplibre-gl';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import type { MapOverlay } from '../../../shared/map/MapSurface';
@@ -10,7 +10,7 @@ import { STOP_SIGN_ID } from '../../../shared/map/stopSign';
 import type { Journey, Stop } from '../domain/journeys';
 import { bandColors, bandEdges } from '../domain/reachBands';
 import type { LineProperties } from '../domain/transitLines';
-import type { HexProperties } from '../services/transitMessages';
+import type { HexProperties, VehicleProperties } from '../services/transitMessages';
 
 /** The layer whose pins are dragged; a pin's `index` is 0 for the start (A) and 1 for B. */
 export const TRANSIT_PIN_LAYER_ID = 'transit-handle';
@@ -100,10 +100,14 @@ export function linesOverlay(lines: FeatureCollection<LineString, LineProperties
   };
 }
 
-/** The route whose timetable is open: the way it goes in the direction shown, and its stops. */
+/**
+ * The route whose timetable is open: the way it goes in the direction shown, and its stops; and, larger, the stop
+ * pointed at in the timetable.
+ */
 export function routeOverlay(
   shown: { path: [number, number][]; stops: readonly { lat: number; lon: number }[] } | null,
   color: string,
+  focus: { lat: number; lon: number } | null = null,
 ): MapOverlay {
   return {
     id: 'transit-route',
@@ -122,6 +126,15 @@ export function routeOverlay(
                 geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
               }),
             ),
+            ...(focus
+              ? [
+                  {
+                    type: 'Feature' as const,
+                    properties: { kind: 'focus', color },
+                    geometry: { type: 'Point' as const, coordinates: [focus.lon, focus.lat] },
+                  },
+                ]
+              : []),
           ]
         : [],
     ),
@@ -151,6 +164,24 @@ export function routeOverlay(
           'circle-stroke-width': 2.5,
         },
       },
+      {
+        // A soft halo, then the stop filled in its route's colour and ringed in white.
+        id: 'transit-route-focus-halo',
+        type: 'circle',
+        filter: ['==', ['get', 'kind'], 'focus'],
+        paint: { 'circle-radius': 18, 'circle-color': ['get', 'color'], 'circle-opacity': 0.25 },
+      },
+      {
+        id: 'transit-route-focus',
+        type: 'circle',
+        filter: ['==', ['get', 'kind'], 'focus'],
+        paint: {
+          'circle-radius': 8,
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 3,
+        },
+      },
     ],
   };
 }
@@ -175,6 +206,38 @@ export function stopsOverlay(stops: FeatureCollection | null): MapOverlay {
           'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.7, 17, 1.1],
           'icon-allow-overlap': true,
           'icon-ignore-placement': true,
+        },
+      },
+    ],
+  };
+}
+
+/** The vehicles running now, hovered for where they are going. */
+export const TRANSIT_VEHICLE_LAYER_ID = 'transit-vehicle';
+
+/**
+ * Every vehicle the agencies report, as a dot in its route's colour ringed in white, over the lines and stops it runs
+ * on; trains a little larger.
+ */
+export function vehiclesOverlay(vehicles: FeatureCollection<Point, VehicleProperties> | null): MapOverlay {
+  const size = (bus: number, rail: number): ExpressionSpecification => [
+    'case',
+    ['in', ['get', 'vehicle'], ['literal', ['rail', 'subway', 'tram', 'ferry']]],
+    rail,
+    bus,
+  ];
+  return {
+    id: 'transit-vehicles',
+    data: vehicles ?? collection([]),
+    layers: [
+      {
+        id: TRANSIT_VEHICLE_LAYER_ID,
+        type: 'circle',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, size(3, 4.5), 14, size(6, 8), 17, size(8, 10)],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2],
         },
       },
     ],

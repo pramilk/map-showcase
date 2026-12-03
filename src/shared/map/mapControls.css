@@ -211,6 +211,61 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Live data: a small pulsing dot before the times, and a tag in the heading. */
+.maplibregl-map .path-popup-live {
+  color: var(--text);
+}
+
+.maplibregl-map .path-popup-live::before,
+.maplibregl-map .path-popup-live-tag::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 1px;
+  content: "";
+  animation: path-popup-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes path-popup-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maplibregl-map .path-popup-live::before,
+  .maplibregl-map .path-popup-live-tag::before {
+    animation: none;
+  }
+}
+
+.maplibregl-map .path-popup-live-tag {
+  margin-left: auto;
+  padding: 1px 7px 1px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+.maplibregl-map .path-popup-status {
+  display: inline-block;
+  margin-left: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.maplibregl-map .path-popup-status-good {
+  color: var(--accent);
+}
+
+.maplibregl-map .path-popup-status-warning {
+  color: var(--route);
+}
+
 .maplibregl-map .path-popup-chevron {
   color: var(--muted);
   font-size: 14px;

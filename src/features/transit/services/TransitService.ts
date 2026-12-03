@@ -8,6 +8,7 @@ import type { Feature, Polygon } from 'geojson';
 import type { Place } from '../domain/ConnectionScan';
 import { hexKey } from '../domain/hexGrid';
 import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
+import { LiveMatch, type LiveTime } from '../domain/liveMatch';
 import { routeTimetable } from '../domain/routeTimetable';
 import { StopDepartures } from '../domain/stopDepartures';
 import { TransitNetwork } from '../domain/TransitNetwork';
@@ -16,6 +17,7 @@ import type { DayKind, TransitDay } from '../domain/transitDay';
 import { transitLines } from '../domain/transitLines';
 import type { WalkData } from '../domain/walkData';
 import { MAX_END_WALK_SECONDS, walkSeconds } from '../domain/walking';
+import { type LiveFeeds, secondsNow } from './liveFeeds';
 import type { StreetWalk } from './streetWalk';
 import type {
   HexProperties,
@@ -29,6 +31,7 @@ import type {
   TimetableInfo,
   TransitMessage,
   TransitReply,
+  VehiclesAnswer,
 } from './transitMessages';
 
 export class TransitDataError extends Error {}
@@ -38,6 +41,8 @@ const FAILED = 'The timetable could not be loaded. Check your connection and try
 const RIDE_COLOR = '#14513f';
 /** The longest walk offered instead of a ride. */
 const LONGEST_WALK_SECONDS = 60 * 60;
+/** A vehicle not heard from for this many seconds is left off the map. */
+const STALE = 300;
 /** Walks from this many places are kept, so a pin let go where it was picked up costs nothing. */
 const KEPT_WALKS = 24;
 
@@ -65,6 +70,7 @@ interface Prepared {
   network: TransitNetwork;
   reach: TransitReach;
   planner: JourneyPlanner;
+  live: LiveMatch;
 }
 
 /** Lets a waiting cancel message arrive before the work starts. */
@@ -79,10 +85,21 @@ export class TransitService {
   readonly #walks = new Map<string, Promise<StreetWalk | null>>();
   readonly #cancelled = new Set<number>();
 
-  constructor(load: TimetableLoader, walker: Walker | null = null, walkPath: WalkPath | null = null) {
+  readonly #live: LiveFeeds | null;
+  readonly #now: () => number;
+
+  constructor(
+    load: TimetableLoader,
+    walker: Walker | null = null,
+    walkPath: WalkPath | null = null,
+    live: LiveFeeds | null = null,
+    now: () => number = Date.now,
+  ) {
     this.#load = load;
     this.#walker = walker;
     this.#walkPath = walkPath;
+    this.#live = live;
+    this.#now = now;
   }
 
   async handle(message: TransitMessage, reply: (message: TransitReply) => void): Promise<void> {
@@ -119,7 +136,11 @@ export class TransitService {
                   }
                 : job.type === 'stops'
                   ? { type: 'stops' as const, info: ready.info, stops: ready.stops() }
-                  : stopAnswer(ready, job.stop, job.from);
+                  : job.type === 'vehicles'
+                    ? await this.#vehicles(ready, job.region)
+                    : job.live
+                      ? await this.#liveStop(ready, job.region, job.stop)
+                      : stopAnswer(ready, job.stop, job.from);
       if (this.#cancelled.has(id)) return;
       reply({ id, type: 'done', result: answer });
     } catch (error) {
@@ -167,6 +188,7 @@ export class TransitService {
       network,
       reach: new TransitReach(network),
       planner: new JourneyPlanner(network),
+      live: new LiveMatch(day),
     };
   }
 
@@ -253,6 +275,49 @@ export class TransitService {
     );
   }
 
+  /** Every vehicle the live feeds report, in its route's colours. */
+  async #vehicles(ready: Prepared, region: string): Promise<VehiclesAnswer> {
+    const feeds = (await this.#live?.get(region, 'vehicles')) ?? [];
+    const now = Math.floor(this.#now() / 1000);
+    const { day } = ready.network;
+    // Vehicles out of service, and any not heard from for a while, are not ones to catch.
+    const running = ready.live.vehicles(feeds, now).filter((vehicle) => vehicle.route >= 0 && vehicle.age <= STALE);
+    const features = running.map((vehicle, index) => {
+      const route = day.routes[vehicle.route];
+      const color = route?.color || RIDE_COLOR;
+      return {
+        type: 'Feature' as const,
+        properties: {
+          index,
+          route: vehicle.route,
+          name: route?.name ?? '',
+          color,
+          ink: route?.textColor || '',
+          vehicle: route?.kind ?? 'bus',
+          headsign: vehicle.headsign,
+          label: vehicle.label,
+          age: vehicle.age,
+        },
+        geometry: { type: 'Point' as const, coordinates: [vehicle.lon, vehicle.lat] },
+      };
+    });
+    return {
+      type: 'vehicles',
+      info: ready.info,
+      vehicles: { type: 'FeatureCollection', features },
+      reached: feeds.length > 0,
+    };
+  }
+
+  /** What leaves a stop from now, when it is now due. */
+  async #liveStop(ready: Prepared, region: string, stop: number): Promise<StopAnswer> {
+    const feeds = (await this.#live?.get(region, 'trips')) ?? [];
+    const nowMs = this.#now();
+    const from = secondsNow(ready.network.day.timeZone, nowMs);
+    const due = ready.live.at(stop, feeds, Math.floor(nowMs / 1000), from);
+    return { ...stopAnswer(ready, stop, from, due), live: { from, reached: feeds.length > 0 } };
+  }
+
   async #plan(ready: Prepared, job: PlanJob): Promise<PlanAnswer> {
     const [start, end] = await Promise.all([this.#access(job.from, ready.reach), this.#access(job.to, ready.reach)]);
     // All the way on foot: along the streets if B is within the walk from A, otherwise estimated in a straight line.
@@ -276,8 +341,8 @@ export class TransitService {
   }
 }
 
-function stopAnswer(ready: Prepared, stop: number, from: number): StopAnswer {
-  const departures = ready.departures().at(stop, from);
+function stopAnswer(ready: Prepared, stop: number, from: number, live?: ReadonlyMap<number, LiveTime>): StopAnswer {
+  const departures = ready.departures().at(stop, from, 3, live);
   const { day } = ready.network;
   const routes: StopAnswer['routes'] = {};
   for (const { route } of departures.lines) {
