@@ -6,7 +6,8 @@ import { useAddressNames } from '../../../shared/geocode/useAddressNames';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
-import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
+import { DISTANCE_UNITS, formatSpeed } from '../../../shared/path/distanceUnits';
+import { USUAL_WALK_KMH, useTravelSpeeds } from '../../../shared/settings/speedPreference';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
@@ -134,6 +135,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     [setState],
   );
 
+  // Walks at the pace chosen under Settings; at the usual one nothing is said, so the jobs stay as they were.
+  const { walkKmh } = useTravelSpeeds();
+  const walking = walkKmh === USUAL_WALK_KMH ? {} : { walkKmh };
   const reachJob: TransitJob | null =
     mode === 'reach' && from
       ? {
@@ -144,11 +148,12 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
           leave: at * 60,
           windowMinutes: exact ? 0 : TYPICAL_WINDOW,
           maxMinutes: limit,
+          ...walking,
         }
       : null;
   const planJob: TransitJob | null =
     mode === 'trip' && from && to
-      ? { type: 'plan', region: REGION.id, kind: day, from, to, leave: at * 60, count: OPTIONS }
+      ? { type: 'plan', region: REGION.id, kind: day, from, to, leave: at * 60, count: OPTIONS, ...walking }
       : null;
   const linesJob: TransitJob | null = showLines ? { type: 'lines', region: REGION.id, kind: day } : null;
   const reach = useTransitSearch<ReachAnswer>(reachJob, search);
@@ -792,7 +797,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   timetable; the buses and trains of an open route or a chosen trip are shown where they are now, from
                   the agencies every 20 seconds.{' '}
                   {info.streets
-                    ? 'Walks follow the streets and paths, at 5 km/h.'
+                    ? `Walks follow the streets and paths, at ${formatSpeed(walkKmh, unit)}; change it under Settings.`
                     : 'Walks are estimated as straight lines, made longer.'}
                 </p>
               ) : (

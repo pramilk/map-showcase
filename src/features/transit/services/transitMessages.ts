@@ -28,6 +28,8 @@ export interface ReachJob {
   leave: number;
   windowMinutes: number;
   maxMinutes: number;
+  /** How fast the visitor walks; the usual pace where left out. */
+  walkKmh?: number;
 }
 
 export interface PlanJob {
@@ -38,6 +40,8 @@ export interface PlanJob {
   to: Place;
   leave: number;
   count: number;
+  /** How fast the visitor walks; the usual pace where left out. */
+  walkKmh?: number;
 }
 
 /** Every line of the day, to draw on the map. */

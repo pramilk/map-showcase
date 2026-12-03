@@ -32,6 +32,19 @@ const ends = (from: string, to: string) => {
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}`;
 
+describe('walking at another pace', () => {
+  it('times every walk at the pace, reaching the same stops', () => {
+    const slow = new TransitNetwork(network.day, null, 1.5);
+    const usual = network.straightWalk(place('Alpha'), MAX_END_WALK_SECONDS);
+    const slower = slow.straightWalk(place('Alpha'), MAX_END_WALK_SECONDS);
+    expect(slower.index).toEqual(usual.index);
+    expect(slower.seconds).toEqual(usual.seconds.map((seconds) => Math.round(seconds * 1.5)));
+    expect([...slow.walkTime]).toEqual([...network.walkTime].map((seconds) => Math.round(seconds * 1.5)));
+    // The usual pace leaves the times as they were, without copying them.
+    expect(new TransitNetwork(network.day, null, 1).walkTime).toEqual(network.walkTime);
+  });
+});
+
 describe('the network', () => {
   it('lists every hop in the order it leaves, with late trips also run the morning before', () => {
     expect([...network.departure].map(clock)).toEqual([

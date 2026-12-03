@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LatLon } from '../geo/LatLon';
 import type { Router } from '../routing/RouteClient';
+import { paceOf, useTravelSpeeds } from '../settings/speedPreference';
 import type { GeoPath } from './GeoPath';
 import { LegCache } from './LegCache';
 import { type DrawnLeg, straightLegs } from './PathGeometry';
@@ -37,6 +38,8 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
   const [searching, setSearching] = useState<DrawnPath['searching']>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const fits = choiceFits(choice, path);
+  // Routes are found at the usual speeds; their times are told at the speed chosen under Settings.
+  const pace = paceOf(choice, useTravelSpeeds());
   /** Where the road routes can be drawn: not for points too far apart, nor once a search has failed. */
   const road = choice !== 'line' && fits && !problem;
 
@@ -49,6 +52,8 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `found` says the cache has changed
   const { legs, lines } = useMemo(() => {
+    const timed = (leg: DrawnLeg): DrawnLeg =>
+      pace === 1 || leg.seconds === null ? leg : { ...leg, seconds: leg.seconds * pace };
     const before = last.current.choice === choice && last.current.count === path.points.length ? last.current.legs : [];
     const remembered: (DrawnLeg | undefined)[] = [];
     const drawn: DrawnLeg[] = [];
@@ -58,13 +63,13 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
       const routed = choice !== 'line' && from && to ? cache.current.get(choice, from, to) : undefined;
       if (routed && road) {
         remembered[index] = routed;
-        drawn.push(routed);
+        drawn.push(timed(routed));
         drawnLines.push(routed.line);
       } else if (road) {
         // Still being found: what it was stays, and a leg that was never found is not drawn.
         const old = before[index];
         remembered[index] = old;
-        drawn.push(old ?? straight);
+        drawn.push(old ? timed(old) : straight);
         drawnLines.push(old ? old.line : []);
       } else {
         drawn.push(straight);
@@ -73,7 +78,7 @@ export function useDrawnPath(path: GeoPath, choice: TravelChoice, router: Router
     }
     last.current = { choice, count: path.points.length, legs: remembered };
     return { legs: drawn, lines: drawnLines };
-  }, [path, choice, road, found]);
+  }, [path, choice, road, found, pace]);
 
   const latest = useRef({ path, choice });
   latest.current = { path, choice };

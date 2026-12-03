@@ -35,6 +35,22 @@ describe('travel time areas', () => {
     );
   });
 
+  it('searches as far as the chosen speed gets in the time', async () => {
+    const reach = vi.fn(async (_origin: unknown, mode: string, _minutes: number) => ({
+      mode,
+      shape: { type: 'MultiPolygon' as const, coordinates: [] },
+      squareMetres: 0,
+    }));
+    const service = new ReachService(() => ({ reach }) as never);
+    const paced = { ...job, minutes: 30, modes: ['walk', 'drive'] as const, paces: { walk: 1.5 } };
+    await service.handle({ id: 5, archiveUrl: 'u', job: { ...paced, modes: [...paced.modes] } }, () => {});
+    // Walking half as fast again, 30 minutes get as far as 20 at the usual pace; driving is as it was.
+    expect(reach.mock.calls.map((call) => [call[1], call[2]])).toEqual([
+      ['walk', 20],
+      ['drive', 30],
+    ]);
+  });
+
   it('stops for a cancel, and hides unexpected errors behind a plain message', async () => {
     const slow = new ReachService(() => ({
       reach: (_origin, _mode, _minutes, signal) =>

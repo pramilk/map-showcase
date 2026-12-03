@@ -7,6 +7,7 @@ import type { MapSurface } from '../../../shared/map/MapSurface';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS } from '../../../shared/path/distanceUnits';
 import { TRAVEL_MODES, type TravelMode } from '../../../shared/routing/travelModes';
+import { paceOf, useTravelSpeeds } from '../../../shared/settings/speedPreference';
 import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { MAX_MINUTES, MIN_MINUTES } from '../domain/reachModes';
@@ -37,7 +38,10 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
   const { origin, minutes, modes, basemap, camera } = state;
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
-  const { areas, working, problem } = useReach(origin ? { origin, minutes, modes } : null, router);
+  // Walking and cycling at the speeds chosen under Settings.
+  const speeds = useTravelSpeeds();
+  const paces = { walk: paceOf('walk', speeds), bike: paceOf('bike', speeds) };
+  const { areas, working, problem } = useReach(origin ? { origin, minutes, modes, paces } : null, router);
 
   const update = useCallback(
     (change: Partial<ReachViewState>) => setState((current) => ({ ...current, ...change })),

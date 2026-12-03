@@ -6,6 +6,7 @@
 
 import type { Feature, Polygon } from 'geojson';
 import { vehicleHeadingId, vehicleIconId } from '../../../shared/map/vehicleMarker';
+import { USUAL_WALK_KMH } from '../../../shared/settings/speedPreference';
 import type { Place } from '../domain/ConnectionScan';
 import { hexKey } from '../domain/hexGrid';
 import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
@@ -43,6 +44,10 @@ const FAILED = 'The timetable could not be loaded. Check your connection and try
 const RIDE_COLOR = '#14513f';
 /** The longest walk offered instead of a ride. */
 const LONGEST_WALK_SECONDS = 60 * 60;
+/** How much longer walks take at this speed than at the usual one; the usual where none is given. */
+const paceOfWalk = (walkKmh?: number) =>
+  walkKmh && walkKmh > 0 ? Math.round((USUAL_WALK_KMH / walkKmh) * 1000) / 1000 : 1;
+
 /** Vehicles drawn as trains; the rest as buses. */
 const RAIL_KINDS: ReadonlySet<VehicleKind> = new Set(['tram', 'subway', 'rail', 'monorail', 'cable', 'funicular']);
 /** A vehicle not heard from for this many seconds is left off the map. */
@@ -75,6 +80,15 @@ interface Prepared {
   reach: TransitReach;
   planner: JourneyPlanner;
   live: LiveMatch;
+  /** The network, reach and planner for a walking pace: 1 is the usual, 1.25 takes a quarter longer. */
+  at: (pace: number) => Paced;
+}
+
+/** What depends on how fast someone walks. */
+interface Paced {
+  network: TransitNetwork;
+  reach: TransitReach;
+  planner: JourneyPlanner;
 }
 
 /** Lets a waiting cancel message arrive before the work starts. */
@@ -157,6 +171,8 @@ export class TransitService {
   async #prepare(region: string, kind: DayKind): Promise<Prepared> {
     const { day, walk } = await this.#load(region, kind);
     const network = new TransitNetwork(day, walk);
+    const usual: Paced = { network, reach: new TransitReach(network), planner: new JourneyPlanner(network) };
+    const paces = new Map<number, Paced>();
     let lines: LinesAnswer['lines'] | undefined;
     let stops: StopsAnswer['stops'] | undefined;
     let departures: StopDepartures | undefined;
@@ -189,10 +205,19 @@ export class TransitService {
         agencies: day.agencies,
         streets: walk !== null,
       },
-      network,
-      reach: new TransitReach(network),
-      planner: new JourneyPlanner(network),
+      ...usual,
       live: new LiveMatch(day),
+      // The same timetable for someone who walks slower or faster: made the first time that pace is asked for.
+      at: (pace) => {
+        if (pace === 1) return usual;
+        let found = paces.get(pace);
+        if (!found) {
+          const faster = new TransitNetwork(day, walk, pace);
+          found = { network: faster, reach: new TransitReach(faster), planner: new JourneyPlanner(faster) };
+          paces.set(pace, found);
+        }
+        return found;
+      },
     };
   }
 
@@ -209,16 +234,26 @@ export class TransitService {
     return walk;
   }
 
+  /** What a walk from a place reaches, timed at the reach's pace: as far as at the usual pace, sooner or later. */
   async #access(place: Place, reach: TransitReach): Promise<{ access: Access; streets: boolean }> {
     const walked = await this.#walk(place, reach, MAX_END_WALK_SECONDS);
     if (!walked) return { access: reach.straightAccess(place), streets: false };
+    const { network } = reach;
+    const hexes =
+      network.pace === 1
+        ? walked.hexes
+        : new Map([...walked.hexes].map(([key, seconds]) => [key, network.paced(seconds)]));
     return {
-      access: { stops: { index: [...walked.stops.keys()], seconds: [...walked.stops.values()] }, hexes: walked.hexes },
+      access: {
+        stops: { index: [...walked.stops.keys()], seconds: [...walked.stops.values()].map((s) => network.paced(s)) },
+        hexes,
+      },
       streets: true,
     };
   }
 
-  async #reach(ready: Prepared, job: ReachJob): Promise<ReachAnswer> {
+  async #reach(prepared: Prepared, job: ReachJob): Promise<ReachAnswer> {
+    const ready = { ...prepared, ...prepared.at(paceOfWalk(job.walkKmh)) };
     const { access, streets } = await this.#access(job.origin, ready.reach);
     const result = ready.reach.reach(job, access);
     const features: Feature<Polygon, HexProperties>[] = [];
@@ -334,14 +369,19 @@ export class TransitService {
     return { ...stopAnswer(ready, stop, from, due), live: { from, reached: feeds.length > 0 } };
   }
 
-  async #plan(ready: Prepared, job: PlanJob): Promise<PlanAnswer> {
+  async #plan(prepared: Prepared, job: PlanJob): Promise<PlanAnswer> {
+    const ready = { ...prepared, ...prepared.at(paceOfWalk(job.walkKmh)) };
     const [start, end] = await Promise.all([this.#access(job.from, ready.reach), this.#access(job.to, ready.reach)]);
     // All the way on foot: along the streets if B is within the walk from A, otherwise estimated in a straight line.
     const { plane } = ready.network;
     const { q, r } = ready.reach.grid.at(plane.x(job.to.lon), plane.y(job.to.lat));
     const onFoot =
       start.access.hexes.get(hexKey(q, r)) ??
-      walkSeconds(Math.hypot(plane.x(job.to.lon) - plane.x(job.from.lon), plane.y(job.to.lat) - plane.y(job.from.lat)));
+      ready.network.paced(
+        walkSeconds(
+          Math.hypot(plane.x(job.to.lon) - plane.x(job.from.lon), plane.y(job.to.lat) - plane.y(job.from.lat)),
+        ),
+      );
     const ends: TripEnds = {
       access: start.access.stops,
       egress: end.access.stops,

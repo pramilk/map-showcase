@@ -7,6 +7,11 @@ export interface ReachJob {
   origin: LatLon;
   minutes: number;
   modes: readonly TravelMode[];
+  /**
+   * How much longer each way takes at the speed chosen under Settings than at the usual one; 1 where left out. The
+   * roads are searched at the usual speed, for the time asked divided by this.
+   */
+  paces?: Partial<Record<TravelMode, number>>;
 }
 
 export interface ReachRequest {

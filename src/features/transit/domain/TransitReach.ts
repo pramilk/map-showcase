@@ -9,7 +9,7 @@
 
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
 import { HexGrid, hexKey, hexOfKey } from './hexGrid';
-import type { TransitNetwork } from './TransitNetwork';
+import { paced, type TransitNetwork } from './TransitNetwork';
 import type { Walked } from './walkData';
 import { MAX_END_WALK_SECONDS, walkableMetres, walkSeconds } from './walking';
 
@@ -65,14 +65,14 @@ export class TransitReach {
       this.#hexR = walk.hexR;
       this.#linkStart = walk.hexStart;
       this.#linkHex = walk.hexOf;
-      this.#linkTime = walk.hexTime;
+      this.#linkTime = paced(walk.hexTime, network.pace);
     } else {
       const straight = straightLinks(network, this.grid);
       this.#hexQ = straight.hexQ;
       this.#hexR = straight.hexR;
       this.#linkStart = straight.start;
       this.#linkHex = straight.hex;
-      this.#linkTime = straight.time;
+      this.#linkTime = paced(straight.time, network.pace);
     }
     for (let h = 0; h < this.#hexQ.length; h++) this.#index.set(hexKey(this.#hexQ[h]!, this.#hexR[h]!), h);
   }
@@ -95,7 +95,7 @@ export class TransitReach {
         const q = home.q + dq;
         const r = home.r + dr;
         const metres = Math.hypot(this.grid.centreX(q, r) - x, this.grid.centreY(r) - y);
-        if (metres <= radius) hexes.set(hexKey(q, r), walkSeconds(metres));
+        if (metres <= radius) hexes.set(hexKey(q, r), this.network.paced(walkSeconds(metres)));
       }
     }
     return { stops: this.network.straightWalk(place, MAX_END_WALK_SECONDS), hexes };

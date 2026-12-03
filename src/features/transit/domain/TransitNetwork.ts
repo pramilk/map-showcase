@@ -36,6 +36,11 @@ export class TransitNetwork {
   constructor(
     readonly day: TransitDay,
     readonly walk: WalkData | null = null,
+    /**
+     * How much longer every walk takes than at the usual pace, for someone who walks slower or faster. The walks
+     * reach as far as at the usual pace; only their times change.
+     */
+    readonly pace = 1,
   ) {
     const placed = placeStops(day, walk?.centreLat);
     this.plane = placed.plane;
@@ -56,10 +61,16 @@ export class TransitNetwork {
       : straightChanges(this.stopX, this.stopY, this.stops);
     this.walkStart = walks.start;
     this.walkTo = walks.to;
-    this.walkTime = walks.time;
+    this.walkTime = paced(walks.time, pace);
   }
 
-  /** The stops within a straight walk of a place, for when no walk along the streets can be had. */
+  /** Seconds to walk, at this network's pace, what takes `seconds` at the usual one. */
+  paced(seconds: number): number {
+    return Math.round(seconds * this.pace);
+  }
+
+  /** The stops within a straight walk of a place, for when no walk along the streets can be had. `maxSeconds` is at
+   * the usual pace, so the walk reaches as far whatever the pace. */
   straightWalk(place: { lat: number; lon: number }, maxSeconds: number): Walked {
     const walked: Walked = { index: [], seconds: [] };
     this.stopsNear(place.lat, place.lon, maxSeconds, (stop, seconds) => {
@@ -99,7 +110,7 @@ export class TransitNetwork {
   /** Each stop within the longest walk of a place, with the seconds to walk there. */
   stopsNear(lat: number, lon: number, maxSeconds: number, found: (stop: number, seconds: number) => void): void {
     this.stops.near(this.plane.x(lon), this.plane.y(lat), walkableMetres(maxSeconds), (stop, metres) =>
-      found(stop, walkSeconds(metres)),
+      found(stop, this.paced(walkSeconds(metres))),
     );
   }
 
@@ -186,6 +197,12 @@ export function timeAt(day: TransitDay, trip: number, i: number, which: 0 | 1): 
 }
 
 /** The stops on a flat plane centred on the region, or on `centreLat` where the walking data says so. */
+/** Walking times at a pace: the same array at the usual one, else a copy, each time capped as the array allows. */
+export function paced(times: Uint16Array, pace: number): Uint16Array {
+  if (pace === 1) return times;
+  return times.map((seconds) => Math.min(0xffff, Math.round(seconds * pace)));
+}
+
 export function placeStops(day: TransitDay, centreLat?: number) {
   const stops = stopCount(day);
   let latSum = 0;

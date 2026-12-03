@@ -1,7 +1,13 @@
 ---
 // Settings for the whole site, in a window opened from the header.
-import { DEFAULT_UNIT, DISTANCE_UNITS } from '../path/distanceUnits';
+import { DEFAULT_UNIT, DISTANCE_UNITS, formatSpeed } from '../path/distanceUnits';
+import { BIKE_SPEED_KEY, BIKE_SPEEDS, SPEED_EVENT, WALK_SPEED_KEY, WALK_SPEEDS } from '../settings/speedPreference';
 import { UNIT_EVENT, UNIT_STORAGE_KEY } from '../settings/unitPreference';
+
+const speedGroups = [
+  { name: 'walk', legend: 'Walking speed', key: WALK_SPEED_KEY, speeds: WALK_SPEEDS },
+  { name: 'bike', legend: 'Cycling speed', key: BIKE_SPEED_KEY, speeds: BIKE_SPEEDS },
+] as const;
 ---
 
 <button
@@ -21,8 +27,9 @@ import { UNIT_EVENT, UNIT_STORAGE_KEY } from '../settings/unitPreference';
 
 <dialog
   data-settings
+  data-unit={DEFAULT_UNIT}
   aria-labelledby="settings-title"
-  class="m-auto w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40"
+  class="group m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-line bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40"
 >
   <div class="flex items-center justify-between gap-3">
     <h2 id="settings-title" class="font-display text-lg font-bold tracking-tight">Settings</h2>
@@ -37,31 +44,64 @@ import { UNIT_EVENT, UNIT_STORAGE_KEY } from '../settings/unitPreference';
       {
         Object.entries(DISTANCE_UNITS).map(([id, unit]) => (
           <label class="flex min-h-10 cursor-pointer items-center rounded-md px-3 text-sm font-medium text-muted has-checked:bg-panel has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent">
-            <input type="radio" name="distance-unit" value={id} class="sr-only" />
+            <input type="radio" name="distance-unit" value={id} data-key={UNIT_STORAGE_KEY} class="sr-only" />
             {unit.label}
           </label>
         ))
       }
     </span>
   </fieldset>
-  <p class="mt-4 text-xs text-muted">Kept in this browser, for every page of the site.</p>
+  {
+    speedGroups.map((group) => (
+      <fieldset class="mt-4 flex flex-col gap-2">
+        <legend class="mb-2 text-sm">{group.legend}</legend>
+        <span class="grid grid-cols-3 rounded-lg bg-tint p-0.5">
+          {Object.entries(group.speeds).map(([id, speed]) => (
+            <label class="flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-md px-2 text-sm font-medium text-muted has-checked:bg-panel has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent">
+              <input type="radio" name={`${group.name}-speed`} value={id} data-key={group.key} data-speed={group.name} class="sr-only" />
+              <span>{speed.label}</span>
+              {/* The speed in the distance unit chosen above. */}
+              <span class="text-xs font-normal tabular-nums group-data-[unit=km]:hidden">{formatSpeed(speed.kmh, 'mi')}</span>
+              <span class="hidden text-xs font-normal tabular-nums group-data-[unit=km]:inline">{formatSpeed(speed.kmh, 'km')}</span>
+            </label>
+          ))}
+        </span>
+      </fieldset>
+    ))
+  }
+  <p class="mt-4 text-xs text-muted">
+    Kept in this browser, for every page of the site. The speeds time every walk and ride the site works out.
+  </p>
 </dialog>
 
 <!-- Written into the page, so that no page downloads a file for this. -->
-<script is:inline define:vars={{ storageKey: UNIT_STORAGE_KEY, changed: UNIT_EVENT, fallback: DEFAULT_UNIT }}>
+<script
+  is:inline
+  define:vars={{ unitKey: UNIT_STORAGE_KEY, unitChanged: UNIT_EVENT, speedChanged: SPEED_EVENT, fallback: DEFAULT_UNIT }}
+>
   const dialog = document.querySelector('dialog[data-settings]');
-  const inputs = dialog.querySelectorAll('input[name="distance-unit"]');
-  document.querySelector('[data-settings-open]').addEventListener('click', () => {
-    let saved = null;
+  const inputs = [...dialog.querySelectorAll('input[data-key]')];
+  const read = (key) => {
     try {
-      saved = localStorage.getItem(storageKey);
+      return localStorage.getItem(key);
     } catch {
-      // Storage is blocked: the default shows until a choice is made.
+      // Storage is blocked: the defaults show until a choice is made.
+      return null;
     }
-    if (saved) for (const input of inputs) input.checked = input.value === saved;
-    else if (![...inputs].some((input) => input.checked)) {
-      for (const input of inputs) input.checked = input.value === fallback;
+  };
+  // Each group shows what was chosen, or its default: the unit's default, and "usual" for the speeds.
+  const show = () => {
+    for (const key of new Set(inputs.map((input) => input.dataset.key))) {
+      const group = inputs.filter((input) => input.dataset.key === key);
+      const saved = read(key);
+      const chosen = group.find((input) => input.value === saved) ?? group.find((input) => input.checked);
+      const shown = chosen ?? group.find((input) => input.value === (key === unitKey ? fallback : 'usual'));
+      if (shown) shown.checked = true;
     }
+    dialog.dataset.unit = inputs.find((input) => input.dataset.key === unitKey && input.checked)?.value ?? fallback;
+  };
+  document.querySelector('[data-settings-open]').addEventListener('click', () => {
+    show();
     dialog.showModal();
   });
   // A click outside the box lands on the dialog itself.
@@ -71,11 +111,16 @@ import { UNIT_EVENT, UNIT_STORAGE_KEY } from '../settings/unitPreference';
   for (const input of inputs) {
     input.addEventListener('change', () => {
       try {
-        localStorage.setItem(storageKey, input.value);
+        localStorage.setItem(input.dataset.key, input.value);
       } catch {
         // The choice still applies to this page.
       }
-      window.dispatchEvent(new CustomEvent(changed, { detail: input.value }));
+      if (input.dataset.key === unitKey) {
+        dialog.dataset.unit = input.value;
+        window.dispatchEvent(new CustomEvent(unitChanged, { detail: input.value }));
+      } else {
+        window.dispatchEvent(new CustomEvent(speedChanged, { detail: { [input.dataset.speed]: input.value } }));
+      }
     });
   }
 </script>

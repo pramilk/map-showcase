@@ -19,6 +19,13 @@ export function formatDistance(metres: number, unit: DistanceUnit): string {
   return `${text} ${unit}`;
 }
 
+/** A speed as people say it: "5.1 km/h" or "3.2 mph", to one decimal, dropped when it is whole. */
+export function formatSpeed(kmh: number, unit: DistanceUnit): string {
+  const value = unit === 'mi' ? (kmh * 1000) / DISTANCE_UNITS.mi.metres : kmh;
+  const rounded = Math.round(value * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} ${unit === 'mi' ? 'mph' : 'km/h'}`;
+}
+
 export function formatBearing(bearing: number): string {
   return Number.isFinite(bearing) ? `${bearing.toFixed(1)}° ${compassPoint(bearing)}` : 'no bearing';
 }

@@ -35,7 +35,8 @@ export class ReachService {
     try {
       const areas: Reach[] = [];
       for (const mode of job.modes) {
-        const area = await calculator.reach(job.origin, mode, job.minutes, controller.signal);
+        const minutes = job.minutes / (job.paces?.[mode] ?? 1);
+        const area = await calculator.reach(job.origin, mode, minutes, controller.signal);
         areas.push(area);
         reply({ id, type: 'progress', progress: area });
         await breathe();
