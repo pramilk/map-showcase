@@ -60,7 +60,8 @@ test('plans a trip with a change, step by step', async ({ page }) => {
   // From Alpha to Echo, leaving just before the buses: the quickest is to walk to Bravo for the cross bus.
   await page.goto(`${PATH}#mode=trip&from=47.60970,-122.34220&to=47.59970,-122.33220&at=07:55&lines=1&base=none`);
   const option = page.getByRole('button', { name: /arrive 8:12 am/ }).first();
-  await expect(option).toHaveAttribute('aria-pressed', 'true');
+  // The walks are found along the streets first, which can take a while on a busy machine.
+  await expect(option).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
   await expect(page.getByText('Bus towards Echo')).toBeVisible();
 });
 
@@ -69,6 +70,8 @@ test('turns on live data, and says when the agencies cannot be reached', async (
   // A Wednesday morning in Seattle: live data is read against today's timetable, and the sample has only weekdays.
   await page.clock.setFixedTime(new Date('2026-12-09T16:00:00Z'));
   await page.goto(`${PATH}#from=47.60970,-122.34220&base=none`);
+  // Once the map of the start is drawn, the page is listening.
+  await expect(page.getByText(/9 December 2026, a typical weekday/)).toBeVisible();
   await page.getByRole('switch', { name: /Live now/ }).check({ force: true });
   await expect(page).toHaveURL(/live=1/);
   // The sample has no live feeds to hand, so none can be reached.
