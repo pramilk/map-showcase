@@ -62,8 +62,8 @@ export type MapEngine = Pick<
 >;
 
 const FIT_PADDING_PX = 60;
-/** The pointer must rest this long before a popup opens, so passing over a line does not get in the way. */
-export const POPUP_DELAY_MS = 120;
+/** The pointer must rest this long before a popup opens; while it moves there is none in the way. */
+export const POPUP_DELAY_MS = 200;
 const FIT_MAX_ZOOM = 12;
 /** A click is a little blurred: a line a few pixels away is what was meant. */
 const FEATURE_REACH_PX = 4;
@@ -83,6 +83,8 @@ export class MapLibreSurface implements MapSurface {
   #styleReady = false;
   #popupTimer: ReturnType<typeof setTimeout> | undefined;
   #popupOpen = false;
+  /** Where the open popup points. */
+  #popupAt: LatLon | null = null;
   /** What the popup will say when it opens: the latest asked for. */
   #nextPopup: (PopupContent & { point: LatLon }) | null = null;
   #unit: ScaleUnit;
@@ -245,6 +247,7 @@ export class MapLibreSurface implements MapSurface {
       this.#popupTimer = undefined;
       this.#popup.remove();
       this.#popupOpen = false;
+      this.#popupAt = null;
       return;
     }
     const show = () => {
@@ -256,11 +259,22 @@ export class MapLibreSurface implements MapSurface {
         .setDOMContent(popupElement(latest))
         .addTo(this.#map as MapLibreMap);
       this.#popupOpen = true;
+      this.#popupAt = latest.point;
     };
-    // An open popup follows the pointer at once. A closed one opens a moment after the pointer arrives, with what is
-    // under it then: the wait is not started again by every movement, so a popup never lags behind a moving pointer.
-    if (this.#popupOpen) show();
-    else if (this.#popupTimer === undefined) this.#popupTimer = setTimeout(show, POPUP_DELAY_MS);
+    // New words for the same place, such as an answer that has just come, change the open popup where it is.
+    const at = this.#popupAt;
+    if (this.#popupOpen && at && at.lat === popup.point.lat && at.lon === popup.point.lon) {
+      show();
+      return;
+    }
+    // While the pointer moves there is no popup; it opens once the pointer has rested, with what is under it then.
+    if (this.#popupOpen) {
+      this.#popup.remove();
+      this.#popupOpen = false;
+      this.#popupAt = null;
+    }
+    clearTimeout(this.#popupTimer);
+    this.#popupTimer = setTimeout(show, POPUP_DELAY_MS);
   }
 
   setCamera(camera: MapCamera): void {

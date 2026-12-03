@@ -276,9 +276,20 @@ describe('MapLibreSurface', () => {
     expect(popup.setLngLat).toHaveBeenCalledWith([2, 1]);
     const content = popup.setDOMContent.mock.calls[0]?.[0] as HTMLElement;
     expect(content.textContent).toBe('HereDistance1 mi');
-    // Open, it follows without waiting.
+    // New words for the same place change it at once.
+    surface.setPopup({ point: { lat: 1, lon: 2 }, title: 'Here, now', rows: [] });
+    const latest = popup.setDOMContent.mock.calls.at(-1)?.[0] as HTMLElement | undefined;
+    expect(latest?.textContent).toBe('Here, now');
+    // The pointer moving hides it, until it rests again.
+    popup.remove.mockClear();
     surface.setPopup({ point: { lat: 3, lon: 4 }, title: 'There', rows: [] });
-    expect(popup.setLngLat).toHaveBeenLastCalledWith([4, 3]);
+    expect(popup.remove).toHaveBeenCalled();
+    vi.advanceTimersByTime(POPUP_DELAY_MS / 2);
+    surface.setPopup({ point: { lat: 5, lon: 6 }, title: 'Further', rows: [] });
+    vi.advanceTimersByTime(POPUP_DELAY_MS - 1);
+    expect(popup.setLngLat).toHaveBeenLastCalledWith([2, 1]);
+    vi.advanceTimersByTime(1);
+    expect(popup.setLngLat).toHaveBeenLastCalledWith([6, 5]);
     surface.setPopup(null);
     expect(popup.remove).toHaveBeenCalled();
     // Leaving before the delay is up means it never opens.
