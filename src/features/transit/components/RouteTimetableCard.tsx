@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { formatClock } from '../domain/formatTime';
 import type { Stop } from '../domain/journeys';
 import { type RouteTimetable, stopIndex } from '../domain/routeTimetable';
@@ -26,6 +26,8 @@ interface Props {
   stop?: Stop | null;
   /** A stop of the list pointed at or focused, to mark on the map; null when none is. */
   onFocusStop?: (stop: Stop | null) => void;
+  /** A word on the route's vehicles running now, under its figures. */
+  live?: ReactNode;
   onClose: () => void;
 }
 
@@ -50,6 +52,7 @@ export function RouteTimetableCard({
   dayLabel,
   stop = null,
   onFocusStop = () => {},
+  live,
   onClose,
 }: Props) {
   const [page, setPage] = useState(0);
@@ -193,6 +196,7 @@ export function RouteTimetableCard({
             ))}
           </dl>
         )}
+        {live}
       </header>
 
       {timetable === null && <p className="p-4 text-sm text-muted">This route does not run on this day.</p>}

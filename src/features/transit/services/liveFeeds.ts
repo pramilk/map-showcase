@@ -32,22 +32,23 @@ export class LiveFeeds {
     this.#now = now;
   }
 
-  /** Every feed of the region that has live data of this kind; a feed that cannot be reached is left out. */
-  get(region: string, kind: LiveKind): Promise<FeedLive[]> {
-    const key = `${region}/${kind}`;
+  /**
+   * The live data of this kind of the region's feeds named in `only`, or of all that have it; a feed that cannot be
+   * reached is left out. Each feed is fetched on its own, so only the agencies asked about are asked.
+   */
+  async get(region: string, kind: LiveKind, only?: ReadonlySet<string>): Promise<FeedLive[]> {
+    const sources = (transitRegion(region)?.feeds ?? []).filter((feed) => feed.live && (!only || only.has(feed.id)));
+    const found = await Promise.all(sources.map((source) => this.#feed(region, source.id, kind)));
+    return found.flat();
+  }
+
+  #feed(region: string, feed: string, kind: LiveKind): Promise<FeedLive[]> {
+    const key = `${region}/${feed}/${kind}`;
     const kept = this.#kept.get(key);
     if (kept && this.#now() - kept.at < LIVE_KEEP_MS) return kept.feeds;
-    const sources = transitRegion(region)?.feeds.filter((feed) => feed.live) ?? [];
-    const feeds = Promise.all(
-      sources.map(async (source) => {
-        try {
-          const bytes = await this.#fetch(`${TRANSIT_PATH}${livePath(region, source.id, kind)}`);
-          return [{ feed: source.id, live: readRealtimeFeed(new Uint8Array(bytes)) }];
-        } catch {
-          return [];
-        }
-      }),
-    ).then((each) => each.flat());
+    const feeds = this.#fetch(`${TRANSIT_PATH}${livePath(region, feed, kind)}`)
+      .then((bytes) => [{ feed, live: readRealtimeFeed(new Uint8Array(bytes)) }])
+      .catch(() => []);
     this.#kept.set(key, { at: this.#now(), feeds });
     return feeds;
   }

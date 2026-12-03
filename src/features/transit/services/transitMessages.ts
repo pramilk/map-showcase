@@ -74,11 +74,12 @@ export interface StopJob {
   live?: boolean;
 }
 
-/** Where every vehicle is now. `tick` only makes each refresh a new job. */
+/** Where the vehicles of some routes are now, each going one way. `tick` only makes each refresh a new job. */
 export interface VehiclesJob {
   type: 'vehicles';
   region: string;
   kind: DayKind;
+  want: { route: number; headsign: string }[];
   tick: number;
 }
 
@@ -98,6 +99,11 @@ export interface VehicleProperties {
   label: string;
   /** Seconds since it was last heard from. */
   age: number;
+  /** Which way it is going, in degrees clockwise from north, or -1 where that is not known. */
+  bearing: number;
+  /** Its marker and its pointer, drawn on demand (vehicleMarker.ts). */
+  icon: string;
+  heading: string;
 }
 
 export interface VehiclesAnswer {

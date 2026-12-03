@@ -25,6 +25,7 @@ const journey: Journey = {
     { kind: 'walk', from: null, to: stop('Westlake', 47.611, -122.337), depart: 8 * 3600 + 60, arrive: 8 * 3600 + 600 },
     {
       kind: 'ride',
+      routeIndex: 0,
       route: '1 Line',
       description: 'Lynnwood - Federal Way',
       vehicle: 'tram',
@@ -69,11 +70,11 @@ const run = vi.fn<TransitSearch['run']>(async (job, _signal, onLoading) => {
   const answer: PlanAnswer = { type: 'plan', info, journeys: [journey] };
   return answer;
 });
-/** The last search asked for, leaving out the stops drawn on the map. */
+/** The last search asked for, leaving out the stops and the live vehicles drawn on the map. */
 const lastJob = () =>
   run.mock.calls
     .map(([job]) => job)
-    .filter((job) => job.type !== 'stops')
+    .filter((job) => job.type !== 'stops' && job.type !== 'vehicles')
     .at(-1);
 const settle = () => act(() => vi.advanceTimersByTimeAsync(600));
 
@@ -125,6 +126,9 @@ describe('TransitWorkspace', () => {
     render(<TransitWorkspace search={{ run }}>heading</TransitWorkspace>);
     await settle();
     expect(lastJob()).toMatchObject({ type: 'plan', count: 4 });
+    // The vehicles of the chosen way's ride, and no others.
+    const live = run.mock.calls.map(([job]) => job).find((job) => job.type === 'vehicles');
+    expect(live).toMatchObject({ type: 'vehicles', want: [{ route: 0 }] });
     const option = screen.getByRole('button', { name: 'Leave 8:01 am, arrive 8:25 am, 24 min, 0 changes' });
     expect(option.getAttribute('aria-pressed')).toBe('true');
     const card = option.parentElement as HTMLElement;

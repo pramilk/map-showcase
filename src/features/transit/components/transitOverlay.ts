@@ -108,7 +108,10 @@ export function routeOverlay(
   shown: { path: [number, number][]; stops: readonly { lat: number; lon: number }[] } | null,
   color: string,
   focus: { lat: number; lon: number } | null = null,
+  here: { lat: number; lon: number } | null = null,
 ): MapOverlay {
+  // The stop the timetable was opened at stays marked; the one pointed at in the list is marked while it is.
+  const marks = [here, focus === here ? null : focus].filter((stop): stop is { lat: number; lon: number } => !!stop);
   return {
     id: 'transit-route',
     data: collection(
@@ -126,15 +129,11 @@ export function routeOverlay(
                 geometry: { type: 'Point', coordinates: [stop.lon, stop.lat] },
               }),
             ),
-            ...(focus
-              ? [
-                  {
-                    type: 'Feature' as const,
-                    properties: { kind: 'focus', color },
-                    geometry: { type: 'Point' as const, coordinates: [focus.lon, focus.lat] },
-                  },
-                ]
-              : []),
+            ...marks.map((stop) => ({
+              type: 'Feature' as const,
+              properties: { kind: 'focus', color },
+              geometry: { type: 'Point' as const, coordinates: [stop.lon, stop.lat] },
+            })),
           ]
         : [],
     ),
@@ -216,29 +215,31 @@ export function stopsOverlay(stops: FeatureCollection | null): MapOverlay {
 export const TRANSIT_VEHICLE_LAYER_ID = 'transit-vehicle';
 
 /**
- * Every vehicle the agencies report, as a dot in its route's colour ringed in white, over the lines and stops it runs
- * on; trains a little larger.
+ * The vehicles of the routes in view, each as a badge with a bus or a train in its route's colour, over a pointer
+ * turned the way it is going; over the lines and stops they run on.
  */
 export function vehiclesOverlay(vehicles: FeatureCollection<Point, VehicleProperties> | null): MapOverlay {
-  const size = (bus: number, rail: number): ExpressionSpecification => [
-    'case',
-    ['in', ['get', 'vehicle'], ['literal', ['rail', 'subway', 'tram', 'ferry']]],
-    rail,
-    bus,
-  ];
+  const size: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 10, 0.7, 14, 0.95, 17, 1.1];
+  const symbol = { 'icon-size': size, 'icon-allow-overlap': true, 'icon-ignore-placement': true } as const;
   return {
     id: 'transit-vehicles',
     data: vehicles ?? collection([]),
     layers: [
       {
-        id: TRANSIT_VEHICLE_LAYER_ID,
-        type: 'circle',
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, size(3, 4.5), 14, size(6, 8), 17, size(8, 10)],
-          'circle-color': ['get', 'color'],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2],
+        id: 'transit-vehicle-heading',
+        type: 'symbol',
+        filter: ['>=', ['get', 'bearing'], 0],
+        layout: {
+          ...symbol,
+          'icon-image': ['get', 'heading'],
+          'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map',
         },
+      },
+      {
+        id: TRANSIT_VEHICLE_LAYER_ID,
+        type: 'symbol',
+        layout: { ...symbol, 'icon-image': ['get', 'icon'] },
       },
     ],
   };

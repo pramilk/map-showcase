@@ -25,6 +25,8 @@ export interface WalkLeg {
 
 export interface RideLeg {
   kind: 'ride';
+  /** The route, by number into the day's routes. */
+  routeIndex: number;
   route: string;
   description: string;
   vehicle: VehicleKind;
@@ -192,6 +194,7 @@ export class JourneyPlanner {
     }
     return {
       kind: 'ride',
+      routeIndex: day.tripRoute[trip]!,
       route: route.name,
       description: route.description,
       vehicle: route.kind,

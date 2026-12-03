@@ -23,6 +23,7 @@ import type { PopupContent } from './PopupContent';
 import { popupElement } from './popupElement';
 import { drawStopSign, STOP_SIGN_ID, STOP_SIGN_PIXEL_RATIO } from './stopSign';
 import { PEAK_LAYER_ID, peakLabel } from './terrainStyle';
+import { drawVehicle, VEHICLE_PIXEL_RATIO } from './vehicleMarker';
 
 export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
 
@@ -386,6 +387,11 @@ export class MapLibreSurface implements MapSurface {
     if (id === STOP_SIGN_ID) {
       const sign = drawStopSign();
       if (sign) this.#map.addImage(id, sign, { pixelRatio: STOP_SIGN_PIXEL_RATIO });
+      return;
+    }
+    const vehicle = drawVehicle(id);
+    if (vehicle) {
+      this.#map.addImage(id, vehicle, { pixelRatio: VEHICLE_PIXEL_RATIO });
       return;
     }
     // The sun and the moon are drawn the same way, as they are asked for.

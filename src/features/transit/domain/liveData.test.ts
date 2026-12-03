@@ -132,13 +132,15 @@ describe('matching live data to the timetable', () => {
     ]);
   });
 
-  it('puts each vehicle on its route, going where its trip goes', () => {
+  it('puts each vehicle on its route, going where its trip goes, and heading its way', () => {
+    const route = day.tripRoute[day.tripIds.indexOf('sample:t3')] as number;
     const [vehicle] = match.vehicles(live, NOW_EPOCH);
-    expect(vehicle).toMatchObject({
-      route: day.tripRoute[day.tripIds.indexOf('sample:t3')],
-      headsign: 'Echo',
-      age: 30,
-    });
+    expect(vehicle).toMatchObject({ route, headsign: 'Echo', age: 30 });
+    // Between Delta and Bravo, going south.
+    expect(vehicle?.bearing).toBeCloseTo(180, 5);
+    // Only those of the routes and ways asked for.
+    expect(match.vehicles(live, NOW_EPOCH, (each, headsign) => each === route && headsign === 'Echo')).toHaveLength(1);
+    expect(match.vehicles(live, NOW_EPOCH, (each, headsign) => each === route && headsign === 'Delta')).toEqual([]);
   });
 
   it('tells times after midnight as the day before does', () => {

@@ -43,6 +43,7 @@ import type {
   VehiclesAnswer,
 } from '../services/transitMessages';
 import { inkOn, JourneyList } from './JourneyList';
+import { LiveNote, type LiveStatus } from './LiveNote';
 import { ReachLegend } from './ReachLegend';
 import { RouteTimetableCard } from './RouteTimetableCard';
 import { Segmented } from './Segmented';
@@ -162,28 +163,13 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     direction: number;
     stop?: Stop;
   } | null>(null);
+  // Stops tell live times when asked to, and always while a route is shown, whose vehicles are shown live too.
+  const liveStops = live || lineChoice !== null;
   const timetableJob: TransitJob | null = lineChoice
     ? { type: 'timetable', region: REGION.id, kind: day, route: lineChoice.route }
     : null;
   const timetable = useTransitSearch<TimetableAnswer>(timetableJob, search);
-  // Live, the vehicles are asked for again every few seconds while the page is in view, from today's timetable.
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!live) return;
-    const again = () => {
-      if (document.visibilityState === 'visible') setTick((now) => now + 1);
-    };
-    const timer = setInterval(again, LIVE_REFRESH_MS);
-    document.addEventListener('visibilitychange', again);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', again);
-    };
-  }, [live]);
   const today = dayKindNow(REGION.timeZone);
-  const vehiclesJob: TransitJob | null =
-    ready && live ? { type: 'vehicles', region: REGION.id, kind: today, tick } : null;
-  const vehicles = useTransitSearch<VehiclesAnswer>(vehiclesJob, search);
   // Every stop, once the visitor has begun: not downloaded for a page only glanced at.
   const stopsJob: TransitJob | null =
     ready && (from || showLines || live) ? { type: 'stops', region: REGION.id, kind: day } : null;
@@ -253,8 +239,8 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   // The stop pointed at in the open timetable, marked on the map.
   const [focusStop, setFocusStop] = useState<Stop | null>(null);
   const routeLayer = useMemo(
-    () => routeOverlay(openDirection, openTimetable?.route.color || RIDE_FALLBACK, focusStop),
-    [openDirection, openTimetable, focusStop],
+    () => routeOverlay(openDirection, openTimetable?.route.color || RIDE_FALLBACK, focusStop, lineChoice?.stop ?? null),
+    [openDirection, openTimetable, focusStop, lineChoice?.stop],
   );
   // Brought into view when it opens or turns round; opened from a stop, the map stays on the stop.
   const fromStop = Boolean(lineChoice?.stop);
@@ -263,10 +249,65 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       surface.showAll(openDirection.path.map(([lon = 0, lat = 0]) => ({ lat, lon })));
     }
   }, [surface, openDirection, fromStop]);
-  const vehicleLayer = useMemo(
-    () => vehiclesOverlay(live ? (vehicles.answer?.vehicles ?? null) : null),
-    [live, vehicles.answer],
-  );
+  // The vehicles worth showing: those of the route whose timetable is open, going the way shown, and those of the rides
+  // of the chosen trip, going its way. Not every vehicle of the region: that is only clutter.
+  const shownJourney = mode === 'trip' ? (journeys[chosen] ?? null) : null;
+  const want = [
+    ...(lineChoice && openDirection ? [{ route: lineChoice.route, headsign: openDirection.headsign }] : []),
+    ...(shownJourney?.legs ?? []).flatMap((leg) =>
+      leg.kind === 'ride' ? [{ route: leg.routeIndex, headsign: leg.headsign }] : [],
+    ),
+  ];
+  const wantKey = want.map(({ route, headsign }) => `${route}/${headsign}`).join('|');
+  // They are asked for again every few seconds while the page is in view; not at all while it is hidden, and at once
+  // on coming back to it.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!wantKey) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const run = () => {
+      clearInterval(timer);
+      timer = undefined;
+      if (document.visibilityState !== 'visible') return;
+      timer = setInterval(() => setTick((now) => now + 1), LIVE_REFRESH_MS);
+    };
+    const changed = () => {
+      if (document.visibilityState === 'visible') setTick((now) => now + 1);
+      run();
+    };
+    run();
+    document.addEventListener('visibilitychange', changed);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', changed);
+    };
+  }, [wantKey]);
+  const vehiclesJob: TransitJob | null =
+    ready && want.length > 0 ? { type: 'vehicles', region: REGION.id, kind: today, want, tick } : null;
+  const vehicles = useTransitSearch<VehiclesAnswer>(vehiclesJob, search);
+  // Only those still wanted: the last answer stays until the next, which may be for routes no longer shown.
+  const shownVehicles = useMemo(() => {
+    const wanted = new Set(wantKey.split('|'));
+    const all = vehicles.answer?.vehicles;
+    if (!all || !wantKey) return null;
+    return {
+      ...all,
+      features: all.features.filter(({ properties }) => wanted.has(`${properties.route}/${properties.headsign}`)),
+    };
+  }, [wantKey, vehicles.answer]);
+  const vehicleLayer = useMemo(() => vehiclesOverlay(shownVehicles), [shownVehicles]);
+  // What the live data says of them, beside the timetable and beside the trip.
+  const liveStatus = (wanted: readonly { route: number; headsign: string }[]): LiveStatus | null => {
+    if (!shownVehicles || wanted.length === 0) return null;
+    if (!vehicles.answer?.reached) return { running: null, vehicle: 'bus' };
+    const keys = new Set(wanted.map(({ route, headsign }) => `${route}/${headsign}`));
+    const these = shownVehicles.features.filter(({ properties }) =>
+      keys.has(`${properties.route}/${properties.headsign}`),
+    );
+    return { running: these.length, vehicle: these[0]?.properties.vehicle ?? 'bus' };
+  };
+  const cardLive = liveStatus(want.slice(0, lineChoice && openDirection ? 1 : 0));
+  const tripLive = liveStatus(want.slice(lineChoice && openDirection ? 1 : 0));
   const journeyLayer = useMemo(
     () => tripOverlay(from, to, mode === 'trip' ? (journeys[chosen] ?? null) : null),
     [mode, from, to, journeys, chosen],
@@ -343,10 +384,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     const known = new Map<number, { answer: StopAnswer; at: number }>();
     const kept = (index: number) => {
       const found = known.get(index);
-      return found && (!live || Date.now() - found.at < LIVE_STOP_KEEP_MS) ? found.answer : undefined;
+      return found && (!liveStops || Date.now() - found.at < LIVE_STOP_KEEP_MS) ? found.answer : undefined;
     };
     const stopJob = (index: number): TransitJob =>
-      live
+      liveStops
         ? { type: 'stop', region: REGION.id, kind: today, stop: index, from: 0, live: true }
         : { type: 'stop', region: REGION.id, kind: day, stop: index, from: at * 60 };
     const ask = (index: number) =>
@@ -406,7 +447,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
         point,
         title: stopNames.current?.features[index]?.properties.name ?? 'Stop',
         rows: [],
-        note: live ? 'Finding when each is due…' : 'Finding what leaves here…',
+        note: liveStops ? 'Finding when each is due…' : 'Finding what leaves here…',
       });
       ask(index)
         .then((found) => {
@@ -544,7 +585,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       stopVehicles();
       surface.setPopup(null);
     };
-  }, [surface, exact, day, at, limit, search, live, today]);
+  }, [surface, exact, day, at, limit, search, liveStops, today]);
 
   useEffect(() => {
     if (!ready) return;
@@ -684,7 +725,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                     No way by transit within three hours of {clockOf(at)}. Try another time or day.
                   </p>
                 ) : (
-                  <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} />
+                  <div className="flex flex-col gap-3">
+                    <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} />
+                    {tripLive && <LiveNote status={tripLive} where="on your trip's routes" />}
+                  </div>
                 )
               ) : (
                 <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
@@ -715,19 +759,20 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               <SwitchRow
                 icon={
                   <span className="relative flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-                    {live && <span className="absolute size-3.5 rounded-full bg-accent/30 motion-safe:animate-ping" />}
-                    <span className={`size-2.5 rounded-full ${live ? 'bg-accent' : 'bg-muted'}`} />
+                    {liveStops && (
+                      <span className="absolute size-3.5 rounded-full bg-accent/30 motion-safe:animate-ping" />
+                    )}
+                    <span className={`size-2.5 rounded-full ${liveStops ? 'bg-accent' : 'bg-muted'}`} />
                   </span>
                 }
-                label="Live now"
+                label="Live times"
                 hint={
-                  live && vehicles.answer
-                    ? vehicles.answer.reached
-                      ? `${vehicles.answer.vehicles.features.length} buses and trains running. Stops show when each is really due`
-                      : 'The live feeds cannot be reached just now'
-                    : 'Where each bus and train is, and when each is really due'
+                  lineChoice && !live
+                    ? 'On while a route is shown: stops show when each is really due'
+                    : 'Stops show when each bus and train is really due, from now'
                 }
-                checked={live}
+                checked={liveStops}
+                disabled={lineChoice !== null && !live}
                 onChange={(checked) => update({ live: checked })}
               />
             </div>
@@ -743,10 +788,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 <p>
                   Scheduled times for {formatDate(info.date)}, a typical{' '}
                   {info.kind === 'weekday' ? 'weekday' : DAY_LABELS[info.kind]}. Timetables run from{' '}
-                  {formatDate(info.validFrom, false)} to {formatDate(info.validUntil, false)}.{' '}
-                  {live
-                    ? 'Live positions and times come from the agencies, every 20 seconds.'
-                    : 'Reach and trips use the timetable, not live delays.'}{' '}
+                  {formatDate(info.validFrom, false)} to {formatDate(info.validUntil, false)}. Reach and trips use the
+                  timetable; the buses and trains of an open route or a chosen trip are shown where they are now, from
+                  the agencies every 20 seconds.{' '}
                   {info.streets
                     ? 'Walks follow the streets and paths, at 5 km/h.'
                     : 'Walks are estimated as straight lines, made longer.'}
@@ -818,6 +862,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   dayLabel={DAY_LABELS[day]}
                   stop={lineChoice.stop ?? null}
                   onFocusStop={setFocusStop}
+                  live={cardLive && <LiveNote status={cardLive} where="this way" />}
                   onClose={() => {
                     setLineChoice(null);
                     setFocusStop(null);

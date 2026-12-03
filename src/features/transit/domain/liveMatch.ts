@@ -20,6 +20,56 @@ export interface MatchedVehicle {
   label: string;
   /** Seconds since it was last heard from. */
   age: number;
+  /** Which way it is going, in degrees clockwise from north: the feed's, or its trip's way at that point; or null. */
+  bearing: number | null;
+}
+
+/** Degrees clockwise from north, from one point to the next, on a plane scaled at their latitude. */
+function bearingOf(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const x = (lon2 - lon1) * Math.cos((lat1 * Math.PI) / 180);
+  const y = lat2 - lat1;
+  return ((Math.atan2(x, y) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * The way a trip goes at a point: the direction of the part of its path nearest the point. The path is its shape, or
+ * its stops in order where it has none. Null for a path of fewer than two points.
+ */
+export function tripBearing(day: TransitDay, trip: number, lat: number, lon: number): number | null {
+  const pattern = day.tripPattern[trip] as number;
+  const shape = day.patternShape[pattern] as number;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  if (shape >= 0) {
+    for (let i = day.shapeStart[shape] as number; i < (day.shapeStart[shape + 1] as number); i++) {
+      xs.push((day.shapeLon[i] as number) / 1e6);
+      ys.push((day.shapeLat[i] as number) / 1e6);
+    }
+  } else {
+    for (let i = day.patternStart[pattern] as number; i < (day.patternStart[pattern + 1] as number); i++) {
+      const stop = day.patternStops[i] as number;
+      xs.push((day.stopLon[stop] as number) / 1e6);
+      ys.push((day.stopLat[stop] as number) / 1e6);
+    }
+  }
+  const scale = Math.cos((lat * Math.PI) / 180);
+  let best = Number.POSITIVE_INFINITY;
+  let bearing: number | null = null;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const ax = (xs[i] as number) * scale;
+    const ay = ys[i] as number;
+    const dx = (xs[i + 1] as number) * scale - ax;
+    const dy = (ys[i + 1] as number) - ay;
+    const length = dx * dx + dy * dy;
+    if (length === 0) continue;
+    const t = Math.max(0, Math.min(1, ((lon * scale - ax) * dx + (lat - ay) * dy) / length));
+    const distance = (lon * scale - ax - t * dx) ** 2 + (lat - ay - t * dy) ** 2;
+    if (distance < best) {
+      best = distance;
+      bearing = bearingOf(xs[i] as number, ys[i] as number, xs[i + 1] as number, ys[i + 1] as number);
+    }
+  }
+  return bearing;
 }
 
 /** Seconds after midnight of a time in seconds since 1970, given the same of now; near a scheduled time. */
@@ -49,21 +99,33 @@ export class LiveMatch {
     return this.#routes.get(feedId(feed, id));
   }
 
-  /** The vehicles, each on the map, with its route and where it is going where the timetable knows them. */
-  vehicles(feeds: readonly { feed: string; live: LiveFeed }[], nowEpoch: number): MatchedVehicle[] {
+  /**
+   * The vehicles, each with its route and where it is going where the timetable knows them, and which way it is
+   * heading; only those `keep` keeps, when it is given.
+   */
+  vehicles(
+    feeds: readonly { feed: string; live: LiveFeed }[],
+    nowEpoch: number,
+    keep: (route: number, headsign: string) => boolean = () => true,
+  ): MatchedVehicle[] {
     const day = this.#day;
     return feeds.flatMap(({ feed, live }) =>
-      live.vehicles.map((vehicle) => {
+      live.vehicles.flatMap((vehicle) => {
         const trip = vehicle.tripId ? this.trip(feed, vehicle.tripId) : undefined;
-        const route = trip !== undefined ? (day.tripRoute[trip] as number) : this.route(feed, vehicle.routeId);
-        return {
-          lat: vehicle.lat,
-          lon: vehicle.lon,
-          route: route ?? -1,
-          headsign: trip !== undefined ? (day.headsigns[day.tripHeadsign[trip] as number] ?? '') : '',
-          label: vehicle.label,
-          age: Math.max(0, nowEpoch - (vehicle.timestamp || live.timestamp)),
-        };
+        const route = (trip !== undefined ? (day.tripRoute[trip] as number) : this.route(feed, vehicle.routeId)) ?? -1;
+        const headsign = trip !== undefined ? (day.headsigns[day.tripHeadsign[trip] as number] ?? '') : '';
+        if (!keep(route, headsign)) return [];
+        return [
+          {
+            lat: vehicle.lat,
+            lon: vehicle.lon,
+            route,
+            headsign,
+            label: vehicle.label,
+            age: Math.max(0, nowEpoch - (vehicle.timestamp || live.timestamp)),
+            bearing: vehicle.bearing ?? (trip !== undefined ? tripBearing(day, trip, vehicle.lat, vehicle.lon) : null),
+          },
+        ];
       }),
     );
   }
