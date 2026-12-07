@@ -855,17 +855,22 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
           </div>
           <div className="contents">
             {from && (
-              <div className={`flex items-center justify-between gap-2 ${PHONE.share}`}>
-                <ShareTransit
-                  directions={
-                    mode === 'trip' && journeys[chosen]
-                      ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
-                      : null
-                  }
-                />
+              // On the line of "How it works" above, which the heading draws at the left: with a start placed the steps
+              // are hidden, so the heading is the title and that one link, and the row is pulled up beside it.
+              <div className={`flex items-center justify-end gap-3 md:-mt-14 ${PHONE.share}`}>
+                {/* Something to share or print: the map of where you can get, or a way chosen in a trip. */}
+                {(mode === 'reach' || journeys[chosen]) && (
+                  <ShareTransit
+                    directions={
+                      mode === 'trip' && journeys[chosen]
+                        ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
+                        : null
+                    }
+                  />
+                )}
                 <button
                   type="button"
-                  className="min-h-11 cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                  className="min-h-10 cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
                   onClick={() => update({ from: null, to: null })}
                 >
                   Clear
