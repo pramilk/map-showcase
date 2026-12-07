@@ -70,9 +70,12 @@ for (const [kind, date] of Object.entries(dates)) {
   manifest.validFrom = day.validFrom;
   manifest.validUntil = day.validUntil;
   firstDay ??= day;
-  const zipped = gzipSync(encodeTransitDay(day), { level: 9 });
-  // Named by its contents, so a file once served never changes and can be cached for good.
-  const hash = createHash('sha256').update(zipped).digest('hex').slice(0, 10);
+  const encoded = encodeTransitDay(day);
+  const zipped = gzipSync(encoded, { level: 9 });
+  // Named by its contents, so a file once served never changes and can be cached for good. The name comes from the data,
+  // not from the gzip bytes, whose header differs between Windows and Linux: the same data then has the same name wherever
+  // it is built, and a weekly rebuild with nothing new changes no name.
+  const hash = createHash('sha256').update(encoded).digest('hex').slice(0, 10);
   const file = `${region.id}-${kind}-${date}-${hash}.bin.gz`;
   await writeFile(join(outFolder, file), zipped);
   manifest.days.push({ kind: day.kind, date: day.date, file, bytes: zipped.length });
@@ -104,8 +107,9 @@ if (firstDay && !flags.includes('--no-walks')) {
   const { walk, stranded } = await buildWalks(firstDay, new PmtilesTileProvider(new PMTiles(archive)), (done, total) =>
     process.stdout.write(`\r  ${done} of ${total} stops, ${Math.round((Date.now() - started) / 1000)} s`),
   );
-  const zipped = gzipSync(encodeWalkData(walk), { level: 9 });
-  const hash = createHash('sha256').update(zipped).digest('hex').slice(0, 10);
+  const encoded = encodeWalkData(walk);
+  const zipped = gzipSync(encoded, { level: 9 });
+  const hash = createHash('sha256').update(encoded).digest('hex').slice(0, 10);
   const file = `${region.id}-walk-${hash}.bin.gz`;
   await writeFile(join(outFolder, file), zipped);
   manifest.walk = { file, bytes: zipped.length };
