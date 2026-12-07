@@ -30,7 +30,7 @@ describe('TransitClient', () => {
         region: 'r',
         kind: 'weekday',
         origin: { lat: 0, lon: 0 },
-        leave: 0,
+        time: 0,
         windowMinutes: 0,
         maxMinutes: 15,
       },

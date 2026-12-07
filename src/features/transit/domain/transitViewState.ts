@@ -6,10 +6,15 @@ import { formatPoint } from '../../../shared/url/formatPoint';
 import type { DayKind } from './transitDay';
 
 export type TransitMode = 'reach' | 'trip';
+/** Leaving now, leaving at a time, or arriving by one. */
+export type TransitWhen = 'now' | 'leave' | 'arrive';
+export const WHENS: readonly TransitWhen[] = ['now', 'leave', 'arrive'];
 
 /** The time limits offered for the reach map, in minutes. */
 export const LIMITS = [15, 30, 60, 90] as const;
 export const DAY_KINDS: readonly DayKind[] = ['weekday', 'saturday', 'sunday'];
+/** The longest walks offered to the first stop and from the last, in minutes. The walks are built up to 15. */
+export const WALKS = [5, 10, 15] as const;
 /** How wide the window of a typical journey is, in minutes. */
 export const TYPICAL_WINDOW = 30;
 
@@ -19,9 +24,13 @@ export interface TransitViewState extends MapViewState {
   /** The start of the reach map, and A of a trip. */
   from: LatLon | null;
   to: LatLon | null;
+  /** Now uses the time and kind of day it is now in the region, and leaves `day` and `at` as they were. */
+  when: TransitWhen;
   day: DayKind;
-  /** Minutes after midnight. */
+  /** Minutes after midnight: when to leave, or to arrive by. */
   at: number;
+  /** The longest walk to the first stop and from the last, in minutes. */
+  walk: number;
   limit: number;
   /** The exact departure, rather than the typical over a window. */
   exact: boolean;
@@ -35,10 +44,12 @@ export const EMPTY_TRANSIT: TransitViewState = {
   mode: 'reach',
   from: null,
   to: null,
+  when: 'leave',
   day: 'weekday',
   // A morning commute: the busiest service and the question most people ask.
   at: 8 * 60,
   limit: 60,
+  walk: 15,
   exact: false,
   lines: false,
   live: false,
@@ -71,13 +82,17 @@ export function decodeTransitView(fragment: string): TransitViewState {
   const params = new URLSearchParams(fragment.replace(/^#/, ''));
   const day = params.get('day');
   const limit = Number(params.get('t'));
+  const when = params.get('when');
+  const walk = Number(params.get('walk'));
   return {
     mode: params.get('mode') === 'trip' ? 'trip' : 'reach',
     from: parseLatLon(params.get('from') ?? ''),
     to: parseLatLon(params.get('to') ?? ''),
+    when: WHENS.includes(when as TransitWhen) ? (when as TransitWhen) : EMPTY_TRANSIT.when,
     day: DAY_KINDS.includes(day as DayKind) ? (day as DayKind) : EMPTY_TRANSIT.day,
     at: minutesOf(params.get('at') ?? '') ?? EMPTY_TRANSIT.at,
     limit: (LIMITS as readonly number[]).includes(limit) ? limit : EMPTY_TRANSIT.limit,
+    walk: (WALKS as readonly number[]).includes(walk) ? walk : EMPTY_TRANSIT.walk,
     exact: params.get('exact') === '1',
     lines: params.get('lines') === '1',
     live: params.get('live') === '1',
@@ -90,9 +105,11 @@ export function encodeTransitView(state: TransitViewState): string {
   if (state.mode !== 'reach') parts.push(`mode=${state.mode}`);
   if (state.from) parts.push(`from=${formatPoint(state.from)}`);
   if (state.to) parts.push(`to=${formatPoint(state.to)}`);
+  if (state.when !== EMPTY_TRANSIT.when) parts.push(`when=${state.when}`);
   if (state.day !== EMPTY_TRANSIT.day) parts.push(`day=${state.day}`);
   if (state.at !== EMPTY_TRANSIT.at) parts.push(`at=${clockOf(state.at)}`);
   if (state.limit !== EMPTY_TRANSIT.limit) parts.push(`t=${state.limit}`);
+  if (state.walk !== EMPTY_TRANSIT.walk) parts.push(`walk=${state.walk}`);
   if (state.exact) parts.push('exact=1');
   if (state.lines) parts.push('lines=1');
   if (state.live) parts.push('live=1');

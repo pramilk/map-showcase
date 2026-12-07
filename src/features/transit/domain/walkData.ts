@@ -28,3 +28,14 @@ export interface Walked {
   index: number[];
   seconds: number[];
 }
+
+/** Only what is within `maxSeconds` of walking. */
+export function within(walked: Walked, maxSeconds: number): Walked {
+  const kept: Walked = { index: [], seconds: [] };
+  walked.seconds.forEach((seconds, i) => {
+    if (seconds > maxSeconds) return;
+    kept.index.push(walked.index[i]!);
+    kept.seconds.push(seconds);
+  });
+  return kept;
+}

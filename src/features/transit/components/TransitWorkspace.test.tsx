@@ -99,7 +99,7 @@ describe('TransitWorkspace', () => {
       type: 'reach',
       region: 'seattle',
       kind: 'weekday',
-      leave: 8 * 3600,
+      time: 8 * 3600,
       windowMinutes: 30,
       maxMinutes: 60,
     });
@@ -110,15 +110,40 @@ describe('TransitWorkspace', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Sun' }));
     fireEvent.click(screen.getByRole('radio', { name: '30' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Exactly 08:00' }));
-    fireEvent.change(screen.getByLabelText('Leave at'), { target: { value: '17:30' } });
+    fireEvent.change(screen.getByLabelText('Time to leave'), { target: { value: '17:30' } });
     await settle();
     expect(lastJob()).toMatchObject({
       kind: 'sunday',
-      leave: 17.5 * 3600,
+      time: 17.5 * 3600,
       windowMinutes: 0,
       maxMinutes: 30,
     });
     expect(window.location.hash).toBe('#from=47.60970,-122.34220&day=sunday&at=17:30&t=30&exact=1');
+  });
+
+  it('maps where you can come from to arrive by a time, leaving now, and within the longest walk', async () => {
+    window.history.replaceState(null, '', '#from=47.60970,-122.34220');
+    render(<TransitWorkspace search={{ run }}>heading</TransitWorkspace>);
+    await settle();
+    expect(lastJob()).toMatchObject({ type: 'reach', maxWalkMinutes: 15 });
+    expect(lastJob()).not.toHaveProperty('arrive');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Arrive by' }));
+    fireEvent.change(screen.getByLabelText('Time to arrive by'), { target: { value: '09:15' } });
+    fireEvent.click(screen.getByRole('radio', { name: '5 min' }));
+    await settle();
+    expect(lastJob()).toMatchObject({ type: 'reach', arrive: true, time: 9.25 * 3600, maxWalkMinutes: 5 });
+    expect(screen.getByText('Minutes to get to the pin')).toBeTruthy();
+    expect(window.location.hash).toBe('#from=47.60970,-122.34220&when=arrive&at=09:15&walk=5');
+
+    // Saturday 5 December 2026, 14:37 in Seattle.
+    vi.setSystemTime(new Date('2026-12-05T22:37:00Z'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Now' }));
+    await settle();
+    expect(lastJob()).toMatchObject({ type: 'reach', kind: 'saturday', time: 14 * 3600 + 37 * 60 });
+    expect(lastJob()).not.toHaveProperty('arrive');
+    expect(screen.getByText('2:37 pm')).toBeTruthy();
+    expect(window.location.hash).toBe('#from=47.60970,-122.34220&when=now&at=09:15&walk=5');
   });
 
   it('lists the ways from A to B and opens the first to its steps', async () => {
@@ -188,7 +213,7 @@ describe('the transit map layers', () => {
         features: [
           {
             type: 'Feature',
-            properties: { index: 0, m: 12, lo: 10, hi: 15, via: '40' },
+            properties: { index: 0, m: 12, lo: 10, hi: 15, via: '40', t: 8 * 3600 },
             geometry: { type: 'Polygon', coordinates: [[]] },
           },
         ],

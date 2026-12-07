@@ -17,7 +17,7 @@ const reachJob: TransitJob = {
   region: 'sample',
   kind: 'weekday',
   origin: alpha,
-  leave: 8 * 3600,
+  time: 8 * 3600,
   windowMinutes: 0,
   maxMinutes: 15,
 };
@@ -64,7 +64,7 @@ describe('the transit worker', () => {
       from: alpha,
       to: echo,
       // Earlier, walking all the way would be quicker.
-      leave: 7 * 3600 + 55 * 60,
+      time: 7 * 3600 + 55 * 60,
       count: 3,
     });
     const answer = (replies.at(-1) as { result: PlanAnswer }).result;

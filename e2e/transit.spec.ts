@@ -65,6 +65,23 @@ test('plans a trip with a change, step by step', async ({ page }) => {
   await expect(page.getByText('Bus towards Echo')).toBeVisible();
 });
 
+test('plans a trip to arrive by a time, and keeps the choice in the address', async ({ page }) => {
+  await serveSample(page);
+  await page.goto(`${PATH}#mode=trip&from=47.60970,-122.34220&to=47.59970,-122.33220&at=07:55&base=none`);
+  await expect(page.getByRole('button', { name: /arrive 8:12 am/ }).first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('radio', { name: 'Arrive by' }).check({ force: true });
+  await page.getByLabel('Time to arrive by').fill('08:15');
+  await expect(page).toHaveURL(/when=arrive&at=08:15/);
+  // The latest way that arrives in time: the walk to Bravo for the cross bus, as one bus beats two leaving at 8:00.
+  await expect(page.getByRole('button', { name: /Leave 7:56 am, arrive 8:12 am/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+    { timeout: 20_000 },
+  );
+  await page.getByRole('radio', { name: '5 min', exact: true }).check({ force: true });
+  await expect(page).toHaveURL(/walk=5/);
+});
+
 test('turns on live times, and keeps them in the address', async ({ page }) => {
   await serveSample(page);
   // A Wednesday morning in Seattle: live data is read against today's timetable, and the sample has only weekdays.

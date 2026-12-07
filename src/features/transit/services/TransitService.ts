@@ -17,7 +17,7 @@ import { TransitNetwork } from '../domain/TransitNetwork';
 import { type Access, TransitReach } from '../domain/TransitReach';
 import type { DayKind, TransitDay, VehicleKind } from '../domain/transitDay';
 import { transitLines } from '../domain/transitLines';
-import type { WalkData } from '../domain/walkData';
+import { type WalkData, within } from '../domain/walkData';
 import { MAX_END_WALK_SECONDS, walkSeconds } from '../domain/walking';
 import { type LiveFeeds, secondsNow } from './liveFeeds';
 import type { StreetWalk } from './streetWalk';
@@ -47,6 +47,9 @@ const LONGEST_WALK_SECONDS = 60 * 60;
 /** How much longer walks take at this speed than at the usual one; the usual where none is given. */
 const paceOfWalk = (walkKmh?: number) =>
   walkKmh && walkKmh > 0 ? Math.round((USUAL_WALK_KMH / walkKmh) * 1000) / 1000 : 1;
+
+/** The longest walk at either end, in seconds: as far as the walks reach where none is given. */
+const maxWalkOf = (minutes?: number) => (minutes && minutes > 0 ? minutes * 60 : Number.POSITIVE_INFINITY);
 
 /** Vehicles drawn as trains; the rest as buses. */
 const RAIL_KINDS: ReadonlySet<VehicleKind> = new Set(['tram', 'subway', 'rail', 'monorail', 'cable', 'funicular']);
@@ -255,7 +258,16 @@ export class TransitService {
   async #reach(prepared: Prepared, job: ReachJob): Promise<ReachAnswer> {
     const ready = { ...prepared, ...prepared.at(paceOfWalk(job.walkKmh)) };
     const { access, streets } = await this.#access(job.origin, ready.reach);
-    const result = ready.reach.reach(job, access);
+    const result = ready.reach.reach(
+      {
+        time: job.time,
+        arrive: job.arrive ?? false,
+        windowMinutes: job.windowMinutes,
+        maxMinutes: job.maxMinutes,
+        maxWalkSeconds: maxWalkOf(job.maxWalkMinutes),
+      },
+      access,
+    );
     const features: Feature<Polygon, HexProperties>[] = [];
     for (let i = 0; i < result.q.length; i++) {
       features.push({
@@ -267,6 +279,7 @@ export class TransitService {
           // A departure that does not get there at all is not a number of minutes.
           hi: result.worst[i]! >= 0xffff ? -1 : Math.round(result.worst[i]! / 60),
           via: result.via[i] ?? '',
+          t: result.sampleTime[i]!,
         },
         geometry: { type: 'Polygon', coordinates: [ready.reach.grid.ring(result.q[i]!, result.r[i]!)] },
       });
@@ -288,7 +301,7 @@ export class TransitService {
       routes,
       hexes: { type: 'FeatureCollection', features },
       samples: result.samples,
-      nearStop: access.stops.index.length > 0,
+      nearStop: within(access.stops, maxWalkOf(job.maxWalkMinutes)).index.length > 0,
     };
   }
 
@@ -382,12 +395,15 @@ export class TransitService {
           Math.hypot(plane.x(job.to.lon) - plane.x(job.from.lon), plane.y(job.to.lat) - plane.y(job.from.lat)),
         ),
       );
+    const maxWalk = maxWalkOf(job.maxWalkMinutes);
     const ends: TripEnds = {
-      access: start.access.stops,
-      egress: end.access.stops,
+      access: within(start.access.stops, maxWalk),
+      egress: within(end.access.stops, maxWalk),
       walkAll: onFoot <= LONGEST_WALK_SECONDS ? onFoot : null,
     };
-    const journeys = ready.planner.plan(ends, job.leave, job.count);
+    const journeys = job.arrive
+      ? ready.planner.planArriving(ends, job.time, job.count)
+      : ready.planner.plan(ends, job.time, job.count);
     await this.#walkPaths(journeys, job.from, job.to);
     return {
       type: 'plan',

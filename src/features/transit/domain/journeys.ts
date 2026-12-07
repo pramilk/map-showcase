@@ -1,7 +1,9 @@
 // Ways to get from A to B: the earliest arrival leaving at a time, then the next one leaving after it, and so on, so
-// the options are a list of departures as a timetable or journey planner shows them.
+// the options are a list of departures as a timetable or journey planner shows them. To arrive by a time, the same
+// backwards: the latest departure that gets there, then the one before it.
 
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
+import { ReverseConnectionScan, TOO_LATE } from './ReverseConnectionScan';
 import type { TransitNetwork } from './TransitNetwork';
 import type { VehicleKind } from './transitDay';
 import type { Walked } from './walkData';
@@ -73,6 +75,8 @@ const LONGEST_SECONDS = 4 * 3600;
 
 export class JourneyPlanner {
   readonly #scan: ConnectionScan;
+  /** Made the first time a trip is planned to arrive by a time. */
+  #reverse: ReverseConnectionScan | null = null;
 
   constructor(readonly network: TransitNetwork) {
     this.#scan = new ConnectionScan(network);
@@ -94,10 +98,7 @@ export class JourneyPlanner {
         }
         break;
       }
-      const key = journey.legs
-        .filter((leg): leg is RideLeg => leg.kind === 'ride')
-        .map((leg) => `${leg.route}@${leg.depart}`)
-        .join('|');
+      const key = ridesOf(journey);
       if (!seen.has(key)) {
         seen.add(key);
         // Leaving earlier to arrive no sooner is never worth offering.
@@ -108,6 +109,86 @@ export class JourneyPlanner {
       time = journey.depart + 60;
     }
     return journeys;
+  }
+
+  /**
+   * Up to `count` journeys arriving at or before `arriveBy`, in the order they leave: the one that leaves latest, and
+   * the ones before it, each arriving earlier than the next.
+   */
+  planArriving(ends: TripEnds, arriveBy: number, count: number, signal?: AbortSignal): Journey[] {
+    const journeys: Journey[] = [];
+    const seen = new Set<string>();
+    const walkAll = ends.walkAll ?? Number.POSITIVE_INFINITY;
+    let time = arriveBy;
+    while (journeys.length < count && time >= arriveBy - LOOK_AHEAD_SECONDS) {
+      signal?.throwIfAborted();
+      const journey = this.#latest(ends, time);
+      // Walking is better than any ride that has to leave earlier.
+      if (!journey || journey.depart <= time - walkAll) {
+        if (journeys.length === 0 && walkAll <= LONGEST_WALK_SECONDS) {
+          const leave = arriveBy - walkAll;
+          journeys.push({ depart: leave, arrive: arriveBy, legs: [walk(null, null, leave, arriveBy)] });
+        }
+        break;
+      }
+      const key = ridesOf(journey);
+      if (!seen.has(key)) {
+        seen.add(key);
+        // Arriving earlier without leaving any later is never worth offering.
+        while (journeys.length > 0 && (journeys[journeys.length - 1]?.depart ?? 0) <= journey.depart) journeys.pop();
+        journeys.push(journey);
+      }
+      // The next option arrives at least a minute before this one.
+      time = journey.arrive - 60;
+    }
+    return journeys.reverse();
+  }
+
+  #latest({ access, egress }: TripEnds, arriveBy: number): Journey | null {
+    const { network } = this;
+    this.#reverse ??= new ReverseConnectionScan(network);
+    const scan = this.#reverse;
+    scan.scan(egress, arriveBy, arriveBy - LONGEST_SECONDS, BOARDING_PENALTY_SECONDS);
+
+    let first = -1;
+    let bestCost = TOO_LATE;
+    let walked = 0;
+    for (let i = 0; i < access.index.length; i++) {
+      const stop = access.index[i]!;
+      const seconds = access.seconds[i]!;
+      const cost = scan.costAt(stop);
+      if (cost !== TOO_LATE && cost - seconds > bestCost && scan.via[stop] !== Via.Start) {
+        first = stop;
+        bestCost = cost - seconds;
+        walked = seconds;
+      }
+    }
+    if (first < 0) return null;
+
+    // On from the first stop to the last, a leg at a time.
+    let time = scan.departure[first]!;
+    const legs: Leg[] = [walk(null, this.#stop(first), time - walked, time)];
+    let stop = first;
+    for (let guard = 0; guard < 64; guard++) {
+      const via = scan.via[stop];
+      if (via === Via.Ride) {
+        const ride = this.#ride(scan.boardedAt[stop]!, scan.alightedAt[stop]!);
+        legs.push(ride);
+        time = ride.arrive;
+        stop = network.to[scan.alightedAt[stop]!]!;
+      } else if (via === Via.Walk) {
+        const next = scan.walkedTo[stop]!;
+        legs.push(walk(this.#stop(stop), this.#stop(next), time, time + scan.walkSeconds[stop]!));
+        time += scan.walkSeconds[stop]!;
+        stop = next;
+      } else if (via === Via.Start) {
+        legs.push(walk(this.#stop(stop), null, time, time + scan.walkSeconds[stop]!));
+        time += scan.walkSeconds[stop]!;
+        break;
+      } else return null;
+    }
+    if (!legs.some((leg) => leg.kind === 'ride') || time > arriveBy) return null;
+    return { depart: legs[0]!.depart, arrive: time, legs: joinWalks(legs) };
   }
 
   #earliest({ access, egress }: TripEnds, leave: number): Journey | null {
@@ -214,6 +295,13 @@ export class JourneyPlanner {
     };
   }
 }
+
+/** The rides of a journey and when each leaves, to tell two options apart. */
+const ridesOf = (journey: Journey) =>
+  journey.legs
+    .filter((leg): leg is RideLeg => leg.kind === 'ride')
+    .map((leg) => `${leg.route}@${leg.depart}`)
+    .join('|');
 
 const walk = (from: Stop | null, to: Stop | null, depart: number, arrive: number): WalkLeg => ({
   kind: 'walk',

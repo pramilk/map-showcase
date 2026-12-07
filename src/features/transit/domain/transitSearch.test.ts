@@ -7,6 +7,7 @@ import { JourneyPlanner, type RideLeg, type Stop } from './journeys';
 import { journeyText } from './journeyText';
 import { type Direction, directionFrom, placeAlong, routeTimetable, stopIndex } from './routeTimetable';
 import { StopDepartures } from './stopDepartures';
+import { ReverseConnectionScan, TOO_LATE } from './ReverseConnectionScan';
 import { TransitNetwork } from './TransitNetwork';
 import { TransitReach } from './TransitReach';
 import { LocalPlane, MAX_END_WALK_SECONDS, PointGrid, walkSeconds } from './walking';
@@ -93,6 +94,29 @@ describe('scanning connections', () => {
   });
 });
 
+describe('scanning connections backwards', () => {
+  const scan = new ReverseConnectionScan(network);
+
+  it('lists connections in the order they arrive', () => {
+    const arrivals = [...network.byArrival].map((c) => network.arrival[c]!);
+    expect(arrivals).toEqual([...arrivals].sort((a, b) => a - b));
+    expect(network.arrivingBy(at('08:10'))).toBe(arrivals.filter((time) => time <= at('08:10')).length);
+  });
+
+  it('finds the latest time to leave each stop, changing with two minutes to spare', () => {
+    scan.scan(access('Echo'), at('08:12'), at('07:00'));
+    expect(clock(scan.departure[stop('Alpha')]!)).toBe('08:00');
+    expect(clock(scan.departure[stop('Delta')]!)).toBe('08:03');
+    expect(scan.via[stop('Alpha')]).toBe(Via.Ride);
+  });
+
+  it('leaves unreached a stop from which the end cannot be reached in time', () => {
+    scan.scan(access('Echo'), at('08:11'), at('07:00'));
+    expect(scan.departure[stop('Alpha')]).toBe(TOO_LATE);
+    expect(scan.departure[stop('Delta')]).toBe(TOO_LATE);
+  });
+});
+
 describe('journeys', () => {
   const planner = new JourneyPlanner(network);
 
@@ -122,6 +146,36 @@ describe('journeys', () => {
     const [journey] = planner.plan(ends('Charlie', 'Pier'), at('00:55'), 1);
     expect(journey?.legs.map((leg) => leg.kind)).toEqual(['ride']);
     expect(clock(journey?.arrive ?? 0)).toBe('01:05');
+  });
+
+  it('arrives by a time, leaving as late as it can', () => {
+    const [journey, ...rest] = planner.planArriving(ends('Alpha', 'Echo'), at('08:15'), 3);
+    const rides = journey?.legs.filter((leg): leg is RideLeg => leg.kind === 'ride') ?? [];
+    expect(rides.map((ride) => [ride.route, ride.from.name, ride.to.name])).toEqual([
+      ['1', 'Alpha', 'Bravo'],
+      ['2', 'Bravo', 'Echo'],
+    ]);
+    expect([clock(journey?.depart ?? 0), clock(journey?.arrive ?? 0)]).toEqual(['08:00', '08:12']);
+    expect(rest).toEqual([]);
+  });
+
+  it('offers earlier arrivals as further options, in the order they leave', () => {
+    const journeys = planner.planArriving(ends('Alpha', 'Charlie'), at('08:35'), 3);
+    expect(journeys.map((journey) => [clock(journey.depart), clock(journey.arrive)])).toEqual([
+      ['08:00', '08:10'],
+      ['08:20', '08:30'],
+    ]);
+  });
+
+  it('walks to arrive by a time when no ride leaves later', () => {
+    const [journey] = planner.planArriving(ends('Alpha', 'Bravo'), at('12:00'), 3);
+    expect(journey?.legs).toEqual([
+      { kind: 'walk', from: null, to: null, depart: at('12:00') - walkSeconds(1113.2), arrive: at('12:00') },
+    ]);
+  });
+
+  it('finds nothing arriving before the first bus', () => {
+    expect(planner.planArriving({ ...ends('Alpha', 'Echo'), walkAll: null }, at('07:00'), 3)).toEqual([]);
   });
 
   it('walks when no ride is quicker', () => {
@@ -165,7 +219,7 @@ describe('reach', () => {
 
   it('times each hexagon by the quickest way there, within the limit', () => {
     const result = reach.reach(
-      { leave: at('08:00'), windowMinutes: 0, maxMinutes: 15 },
+      { time: at('08:00'), windowMinutes: 0, maxMinutes: 15 },
       reach.straightAccess(place('Alpha')),
     );
     expect(result.samples).toBe(1);
@@ -177,7 +231,7 @@ describe('reach', () => {
 
   it('says which routes reach each hexagon', () => {
     const result = reach.reach(
-      { leave: at('07:58'), windowMinutes: 0, maxMinutes: 20 },
+      { time: at('07:58'), windowMinutes: 0, maxMinutes: 20 },
       reach.straightAccess(place('Alpha')),
     );
     const home = reach.grid.at(network.stopX[stop('Echo')]!, network.stopY[stop('Echo')]!);
@@ -191,11 +245,11 @@ describe('reach', () => {
 
   it('takes the median over a window, which is slower than a lucky start', () => {
     const lucky = reach.reach(
-      { leave: at('08:00'), windowMinutes: 0, maxMinutes: 30 },
+      { time: at('08:00'), windowMinutes: 0, maxMinutes: 30 },
       reach.straightAccess(place('Alpha')),
     );
     const typical = reach.reach(
-      { leave: at('08:00'), windowMinutes: 30, maxMinutes: 30 },
+      { time: at('08:00'), windowMinutes: 30, maxMinutes: 30 },
       reach.straightAccess(place('Alpha')),
     );
     expect(typical.samples).toBe(15);
@@ -205,12 +259,50 @@ describe('reach', () => {
     ).toBe(true);
   });
 
+  it('maps where you can start from to be somewhere by a time', () => {
+    const result = reach.reach(
+      { time: at('08:12'), arrive: true, windowMinutes: 0, maxMinutes: 15 },
+      reach.straightAccess(place('Echo')),
+    );
+    expect(minutesAt(result, 'Echo')).toBeLessThanOrEqual(3);
+    expect(minutesAt(result, 'Delta')).toBeGreaterThanOrEqual(9);
+    expect(minutesAt(result, 'Delta')).toBeLessThanOrEqual(11);
+    expect(minutesAt(result, 'Alpha')).toBeGreaterThanOrEqual(12);
+    expect(minutesAt(result, 'Alpha')).toBeLessThanOrEqual(14);
+    expect(minutesAt(result, 'Charlie')).toBeNull();
+    const alpha = reach.grid.at(network.stopX[stop('Alpha')]!, network.stopY[stop('Alpha')]!);
+    const i = Array.from(result.q).findIndex((q, n) => q === alpha.q && result.r[n] === alpha.r);
+    // Route 1 (number 0), then route 2 (number 1), in the order ridden.
+    expect(result.via[i]).toBe('0>1');
+    expect(result.sampleTime.every((time) => time === at('08:12'))).toBe(true);
+  });
+
+  it('samples the window back from the time to arrive by', () => {
+    const typical = reach.reach(
+      { time: at('08:30'), arrive: true, windowMinutes: 30, maxMinutes: 30 },
+      reach.straightAccess(place('Charlie')),
+    );
+    expect(Math.min(...typical.sampleTime)).toBeGreaterThan(at('08:00'));
+    expect(Math.max(...typical.sampleTime)).toBeLessThanOrEqual(at('08:30'));
+  });
+
+  it('keeps each walk to and from a stop within the longest walk asked for', () => {
+    const query = { time: at('07:58'), windowMinutes: 0, maxMinutes: 30 };
+    const all = reach.reach(query, reach.straightAccess(place('Alpha')));
+    const short = reach.reach({ ...query, maxWalkSeconds: 120 }, reach.straightAccess(place('Alpha')));
+    const byTransit = (result: typeof all) => result.via.filter((via) => via !== '').length;
+    expect(byTransit(short)).toBeLessThan(byTransit(all));
+    // Starting too far from any stop, only the walk the whole way is left.
+    const none = reach.reach({ ...query, maxWalkSeconds: 0 }, reach.straightAccess({ lat: 0.002, lon: 0.002 }));
+    expect([...none.via].every((via) => via === '')).toBe(true);
+  });
+
   it('stops when told to', () => {
     const controller = new AbortController();
     controller.abort();
     expect(() =>
       reach.reach(
-        { leave: 0, windowMinutes: 30, maxMinutes: 30 },
+        { time: 0, windowMinutes: 30, maxMinutes: 30 },
         reach.straightAccess(place('Alpha')),
         controller.signal,
       ),

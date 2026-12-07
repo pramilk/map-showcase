@@ -23,13 +23,17 @@ export interface ReachJob {
   type: 'reach';
   region: string;
   kind: DayKind;
+  /** The pin: where the map starts from, or with `arrive`, where it ends. */
   origin: Place;
-  /** Seconds after midnight. */
-  leave: number;
+  /** Seconds after midnight: when to leave, or with `arrive`, when to be there by. */
+  time: number;
+  arrive?: boolean;
   windowMinutes: number;
   maxMinutes: number;
   /** How fast the visitor walks; the usual pace where left out. */
   walkKmh?: number;
+  /** The longest walk to the first stop and from the last, in minutes; as far as the walks were built where left out. */
+  maxWalkMinutes?: number;
 }
 
 export interface PlanJob {
@@ -38,10 +42,14 @@ export interface PlanJob {
   kind: DayKind;
   from: Place;
   to: Place;
-  leave: number;
+  /** Seconds after midnight: when to leave, or with `arrive`, when to be there by. */
+  time: number;
+  arrive?: boolean;
   count: number;
   /** How fast the visitor walks; the usual pace where left out. */
   walkKmh?: number;
+  /** The longest walk to the first stop and from the last, in minutes; as far as the walks were built where left out. */
+  maxWalkMinutes?: number;
 }
 
 /** Every line of the day, to draw on the map. */
@@ -128,6 +136,8 @@ export interface HexProperties {
   /** The routes taken to get there at the typical time, as numbers into the answer's `routes`, such as "12>40"; empty
    * on foot. */
   via: string;
+  /** Seconds after midnight that the typical trip leaves at, or with `arrive` gets there by: to plan it again. */
+  t: number;
 }
 
 /** A route as a coloured pill. */

@@ -84,6 +84,9 @@ Measured on the Seattle weekday:
 | One departure, 45 minutes           | 3 to 8 ms   |
 | Typical (15 departures), 90 minutes | about 20 ms |
 | Three ways from A to B              | about 6 ms  |
+| One arrival time, 45 minutes        | 8 to 10 ms  |
+| Typical arrivals, 90 minutes        | 40 to 50 ms |
+| Three ways arriving by a time       | about 4 ms  |
 
 That is fast enough to redraw on every step of a drag. The search runs in a Web Worker, and if the pin moves while it works, the next search takes the newest place, so the map never falls behind.
 
@@ -95,8 +98,32 @@ The earliest arrival alone makes odd choices: it will ride a bus two blocks to c
 
 ![A trip from Pike Place Market to the University of Washington: a short walk to Westlake, the 1 Line drawn along its track, and the steps listed beside the map](/howto/transit-trip.webp)
 
+Pointing at a hexagon on the map plans this same trip, from the pin to the middle of the hexagon, at the departure its typical time came from, and draws it. Clicking the hexagon opens it in A to B with every step.
+
+## Arriving by a time
+
+"Leave at 8:00" asks for the earliest arrival. "Arrive by 9:00" asks the opposite: the latest you can leave. The scan runs backwards for it. The connections are sorted a second time, by when they arrive (once, in about 90 ms, the first time it is needed), and the list is read from the last connection that arrives by 9:00 to the first:
+
+```
+for each connection, from the latest arrival back:
+  if you stay on its vehicle to a stop that gets there in time,
+  or it arrives at its stop in time for what leaves from there:
+    you can take it
+    if it leaves its stop later than anything before:
+      that is the new latest time at its stop
+      and, less the walk, at the stops a short walk before it
+```
+
+Each stop ends up with the latest time you can be there and still arrive. The same two minutes to change and the same five-minute charge for each vehicle apply, the other way round. The trips offered leave as late as they can; the next option is the one that arrives a minute earlier than the last.
+
+The map turns round too: the pin is where you need to be, and each hexagon shows how long the trip from there takes to arrive in time. The typical time samples 15 arrival times over the half hour before the one you set. Walks between stops are taken as the same both ways, which on foot they nearly are.
+
+## The longest walk
+
+Someone with a heavy bag or a sore knee may not walk 15 minutes to a stop. The longest walk, 5, 10 or 15 minutes, limits the walk to the first stop and from the last, for both the map and A to B. Walking the whole way is still shown when it is quicker than any ride. The walks were worked out up to 15 minutes when the timetables were built, so a longer limit would need them built again.
+
 ## What it does not know
 
-- Delays. It shows the published timetable of a typical day, not where the buses are now.
+- Delays, for the map and the trips. They use the published timetable of a typical day; "Now" uses the time it is with that timetable. Live times appear only for stops, and for the vehicles of an open route or a chosen trip.
 - Other agencies: Community Transit, Pierce Transit, Kitsap Transit and the state ferries are not in it yet.
 - Fares, and whether a stop is accessible.

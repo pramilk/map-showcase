@@ -28,6 +28,7 @@ export class TransitNetwork {
   readonly walkStart: Uint32Array;
   readonly walkTo: Uint32Array;
   readonly walkTime: Uint16Array;
+  #byArrival: Uint32Array | null = null;
 
   /**
    * With `walk`, changes between stops are the walks along the streets worked out when the timetables were built;
@@ -102,6 +103,34 @@ export class TransitNetwork {
     while (low < high) {
       const middle = (low + high) >>> 1;
       if ((this.departure[middle] as number) < time) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  /**
+   * Connections by number in the order they arrive; on a tie, in the order they leave and then as they were built, so
+   * a trip's hops of no time stay in order. Made the first time a search back from an arrival asks for it.
+   */
+  get byArrival(): Uint32Array {
+    if (!this.#byArrival) {
+      const { arrival, departure } = this;
+      const order = new Uint32Array(arrival.length);
+      for (let i = 0; i < order.length; i++) order[i] = i;
+      order.sort((a, b) => arrival[a]! - arrival[b]! || departure[a]! - departure[b]! || a - b);
+      this.#byArrival = order;
+    }
+    return this.#byArrival;
+  }
+
+  /** How many connections arrive at or before `time`: those at byArrival[0 .. n). */
+  arrivingBy(time: number): number {
+    const order = this.byArrival;
+    let low = 0;
+    let high = order.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if ((this.arrival[order[middle] as number] as number) <= time) low = middle + 1;
       else high = middle;
     }
     return low;

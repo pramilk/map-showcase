@@ -5,6 +5,7 @@ import type { LatLon } from '../../../shared/geo/LatLon';
 import { useAddressNames } from '../../../shared/geocode/useAddressNames';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
 import type { MapSurface } from '../../../shared/map/MapSurface';
+import type { PopupContent } from '../../../shared/map/PopupContent';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS, formatSpeed } from '../../../shared/path/distanceUnits';
 import { USUAL_WALK_KMH, useTravelSpeeds } from '../../../shared/settings/speedPreference';
@@ -12,7 +13,7 @@ import { useDistanceUnit } from '../../../shared/settings/useDistanceUnit';
 import { formatPoint } from '../../../shared/url/formatPoint';
 import { useFragmentState } from '../../../shared/url/useFragmentState';
 import { formatClock, formatDate } from '../domain/formatTime';
-import type { Stop } from '../domain/journeys';
+import type { Journey, RideLeg, Stop } from '../domain/journeys';
 import { journeyText } from '../domain/journeyText';
 import { directionFrom } from '../domain/routeTimetable';
 import type { DayKind } from '../domain/transitDay';
@@ -28,9 +29,12 @@ import {
   minutesOf,
   type TransitMode,
   type TransitViewState,
+  type TransitWhen,
   TYPICAL_WINDOW,
+  WALKS,
 } from '../domain/transitViewState';
 import { useTransitSearch } from '../hooks/useTransitSearch';
+import { secondsNow } from '../services/liveFeeds';
 import { browserTransitSearch, type TransitSearch } from '../services/TransitClient';
 import type {
   LinesAnswer,
@@ -82,8 +86,27 @@ const LIVE_REFRESH_MS = 20_000;
 /** A stop's live departures are asked for again when pointed at after this long. */
 const LIVE_STOP_KEEP_MS = 15_000;
 
+/** The longest of the walks offered. */
+const LONGEST_WALK = Math.max(...WALKS);
+/** While leaving now, the time is looked at again this often. */
+const NOW_REFRESH_MS = 60_000;
+/** How long the pointer rests on a hexagon before the trip there is planned and drawn. */
+const PREVIEW_DELAY_MS = 150;
+
+/** The middle of a hexagon on the map. */
+function hexCentre(hex: { geometry: { coordinates: number[][][] } }): LatLon {
+  const corners = hex.geometry.coordinates[0]?.slice(0, 6) ?? [];
+  let lon = 0;
+  let lat = 0;
+  for (const [x = 0, y = 0] of corners) {
+    lon += x;
+    lat += y;
+  }
+  const count = Math.max(1, corners.length);
+  return { lon: lon / count, lat: lat / count };
+}
+
 const DAY_LABELS: Record<DayKind, string> = { weekday: 'Weekday', saturday: 'Saturday', sunday: 'Sunday' };
-const LABEL = 'text-xs font-semibold tracking-[0.08em] text-muted uppercase';
 
 /** A time as it is said at a stop: "Now", "4 min", or a clock time when it is an hour or more away. */
 export function minutesFrom(time: number, now: number): string {
@@ -128,7 +151,34 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     decodeTransitView,
     encodeTransitView,
   );
-  const { mode, from, to, day, at, limit, exact, lines: showLines, live, basemap, camera } = state;
+  const {
+    mode,
+    from,
+    to,
+    when,
+    day: chosenDay,
+    at: chosenAt,
+    limit,
+    walk: maxWalk,
+    exact,
+    lines: showLines,
+    live,
+    basemap,
+    camera,
+  } = state;
+  // Leaving now: the time and kind of day it is in the region, checked every minute; not known before the page runs.
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (when !== 'now') return;
+    const tick = () => setNowMs(Date.now());
+    tick();
+    const timer = setInterval(tick, NOW_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [when]);
+  const timeKnown = when !== 'now' || nowMs !== null;
+  const day = when === 'now' && nowMs !== null ? dayKindNow(REGION.timeZone, nowMs) : chosenDay;
+  const at = when === 'now' && nowMs !== null ? Math.floor(secondsNow(REGION.timeZone, nowMs) / 60) : chosenAt;
+  const arrive = when === 'arrive';
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   const update = useCallback(
@@ -138,23 +188,28 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
 
   // Walks at the pace chosen under Settings; at the usual one nothing is said, so the jobs stay as they were.
   const { walkKmh } = useTravelSpeeds();
-  const walking = walkKmh === USUAL_WALK_KMH ? {} : { walkKmh };
+  // The pace is said only when it is not the usual one, and arriving only when asked for.
+  const walking = {
+    ...(walkKmh === USUAL_WALK_KMH ? {} : { walkKmh }),
+    ...(arrive && { arrive: true }),
+    maxWalkMinutes: maxWalk,
+  };
   const reachJob: TransitJob | null =
-    mode === 'reach' && from
+    mode === 'reach' && from && timeKnown
       ? {
           type: 'reach',
           region: REGION.id,
           kind: day,
           origin: from,
-          leave: at * 60,
+          time: at * 60,
           windowMinutes: exact ? 0 : TYPICAL_WINDOW,
           maxMinutes: limit,
           ...walking,
         }
       : null;
   const planJob: TransitJob | null =
-    mode === 'trip' && from && to
-      ? { type: 'plan', region: REGION.id, kind: day, from, to, leave: at * 60, count: OPTIONS, ...walking }
+    mode === 'trip' && from && to && timeKnown
+      ? { type: 'plan', region: REGION.id, kind: day, from, to, time: at * 60, count: OPTIONS, ...walking }
       : null;
   const linesJob: TransitJob | null = showLines ? { type: 'lines', region: REGION.id, kind: day } : null;
   const reach = useTransitSearch<ReachAnswer>(reachJob, search);
@@ -316,9 +371,20 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   };
   const cardLive = liveStatus(want.slice(0, lineChoice && openDirection ? 1 : 0));
   const tripLive = liveStatus(want.slice(lineChoice && openDirection ? 1 : 0));
+  // The trip to a hexagon pointed at, for as long as the map it was pointed at is shown.
+  const [preview, setPreview] = useState<{
+    answer: ReachAnswer;
+    journey: Journey;
+    from: LatLon;
+    to: LatLon;
+  } | null>(null);
+  const shownPreview = mode === 'reach' && preview?.answer === reach.answer ? preview : null;
   const journeyLayer = useMemo(
-    () => tripOverlay(from, to, mode === 'trip' ? (journeys[chosen] ?? null) : null),
-    [mode, from, to, journeys, chosen],
+    () =>
+      mode === 'trip'
+        ? tripOverlay(from, to, journeys[chosen] ?? null)
+        : tripOverlay(shownPreview?.from ?? null, shownPreview?.to ?? null, shownPreview?.journey ?? null),
+    [mode, from, to, journeys, chosen, shownPreview],
   );
   const pinLayer = useMemo(
     () =>
@@ -348,6 +414,12 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   // Pointing at a line names it; pointing at a hexagon tells its times.
   const hexes = useRef(reach.answer?.hexes);
   hexes.current = reach.answer?.hexes;
+  const reachAnswer = useRef(reach.answer);
+  reachAnswer.current = reach.answer;
+  const pinRef = useRef(from);
+  pinRef.current = from;
+  const walkingRef = useRef(walking);
+  walkingRef.current = walking;
   const hexRoutes = useRef(reach.answer?.routes);
   hexRoutes.current = reach.answer?.routes;
   const lineFeatures = useRef(lines.answer?.lines);
@@ -539,51 +611,130 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       const here = routesAt(lineFeatures.current, all);
       const [first] = here;
       if (!first) return;
+      handled();
       setLineChoice({
         routes: here.map(({ routeIndex, route, color }) => ({ index: routeIndex, name: route, color })),
         route: first.routeIndex,
         direction: 0,
       });
     });
-    const stop = surface.onPointerOver(
-      TRANSIT_HEX_LAYER_ID,
-      (point, index) => {
-        if (onLine || onStop >= 0 || onVehicle) return;
-        const hex = index === undefined ? undefined : hexes.current?.features[index];
-        if (!point || !hex) {
-          surface.setPopup(null);
-          return;
-        }
-        const { m, lo, hi, via } = hex.properties;
-        // The lines taken, as their own coloured badges, in order; or a walk.
-        const routes = hexRoutes.current ?? {};
-        const chips = via
-          ? via.split('>').flatMap((part) => {
-              const route = routes[Number(part)];
-              if (!route) return [];
-              const color = route.color || RIDE_FALLBACK;
-              return [{ label: route.name, color, ink: route.textColor || inkOn(color) }];
-            })
-          : [{ label: 'Walk', color: 'var(--tint)', ink: 'var(--text)' }];
-        surface.setPopup({
-          point,
-          title: exact ? `Leaving at ${formatClock(at * 60)}` : 'Typical trip',
-          lead: { value: `${Math.round(m)} min`, caption: via ? 'by transit and on foot' : 'on foot' },
-          chips,
-          rows: [],
-          ...(!exact &&
-            lo !== hi && {
-              note:
-                hi < 0
-                  ? `From ${lo} min; some departures do not get there within ${limit} min.`
-                  : `${lo} to ${hi} min, depending on when you leave`,
-            }),
-        });
-        // A click on a hexagon is a click on the map: it moves the start there.
-      },
-      { passClicks: true },
-    );
+    // The trip to the hexagon pointed at, drawn on the map once the pointer rests: planned at the time its typical
+    // sample left, or arrived by, so it is the trip the colour stands for.
+    let previewOf = -1;
+    let previewTimer: ReturnType<typeof setTimeout> | undefined;
+    let previewAsk: AbortController | null = null;
+    /** The hexagon's popup, told again with the trip drawn once it is found. */
+    let hexPopup: (PopupContent & { point: LatLon }) | null = null;
+    let drawn: { index: number; chips: NonNullable<PopupContent['chips']>; note: string } | null = null;
+    const showPreview = (index: number | undefined) => {
+      if ((index ?? -1) === previewOf) return;
+      previewOf = index ?? -1;
+      drawn = null;
+      clearTimeout(previewTimer);
+      previewAsk?.abort();
+      setPreview(null);
+      const answer = reachAnswer.current;
+      const hex = index === undefined ? undefined : answer?.hexes.features[index];
+      const pin = pinRef.current;
+      if (!answer || !hex || !pin || !hex.properties.via) return;
+      previewTimer = setTimeout(() => {
+        const centre = hexCentre(hex);
+        const ends = arrive ? { from: centre, to: pin } : { from: pin, to: centre };
+        const ask = new AbortController();
+        previewAsk = ask;
+        search
+          .run(
+            {
+              type: 'plan',
+              region: REGION.id,
+              kind: day,
+              ...ends,
+              time: hex.properties.t,
+              count: 1,
+              ...walkingRef.current,
+            },
+            ask.signal,
+            () => {},
+          )
+          .then((found) => {
+            const journey = found.type === 'plan' ? found.journeys[0] : undefined;
+            if (ask.signal.aborted || !journey) return;
+            setPreview({ answer, journey, ...ends });
+            // The badges of the trip drawn, which may differ from the typical one where two ways take about as long.
+            const rides = journey.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
+            if (rides.length === 0 || index === undefined) return;
+            drawn = {
+              index,
+              chips: rides.map((ride) => {
+                const color = ride.color || RIDE_FALLBACK;
+                return { label: ride.route, color, ink: ride.textColor || inkOn(color) };
+              }),
+              note: `Shown: leave ${formatClock(journey.depart)}, arrive ${formatClock(journey.arrive)}. Click for this trip, step by step.`,
+            };
+            if (hexPopup) surface.setPopup({ ...hexPopup, chips: drawn.chips, note: drawn.note });
+          })
+          .catch(() => {});
+      }, PREVIEW_DELAY_MS);
+    };
+    const stop = surface.onPointerOver(TRANSIT_HEX_LAYER_ID, (point, index) => {
+      if (onLine || onStop >= 0 || onVehicle) return;
+      const hex = index === undefined ? undefined : hexes.current?.features[index];
+      if (!point || !hex) {
+        hexPopup = null;
+        showPreview(undefined);
+        surface.setPopup(null);
+        return;
+      }
+      showPreview(index);
+      const { m, lo, hi, via } = hex.properties;
+      // The lines taken, as their own coloured badges, in order; or a walk.
+      const routes = hexRoutes.current ?? {};
+      const chips = via
+        ? via.split('>').flatMap((part) => {
+            const route = routes[Number(part)];
+            if (!route) return [];
+            const color = route.color || RIDE_FALLBACK;
+            return [{ label: route.name, color, ink: route.textColor || inkOn(color) }];
+          })
+        : [{ label: 'Walk', color: 'var(--tint)', ink: 'var(--text)' }];
+      const spread =
+        exact || lo === hi
+          ? ''
+          : hi < 0
+            ? arrive
+              ? `From ${lo} min; for some arrival times there is no way within ${limit} min. `
+              : `From ${lo} min; some departures do not get there within ${limit} min. `
+            : `${lo} to ${hi} min, depending on when you ${arrive ? 'need to be there' : 'leave'}. `;
+      hexPopup = {
+        point,
+        title: exact ? `${arrive ? 'Arriving by' : 'Leaving at'} ${formatClock(at * 60)}` : 'Typical trip',
+        lead: { value: `${Math.round(m)} min`, caption: via ? 'by transit and on foot' : 'on foot' },
+        chips,
+        rows: [],
+        note: `${spread}Click for this trip, step by step.`,
+      };
+      const found = drawn?.index === index ? drawn : null;
+      surface.setPopup(found ? { ...hexPopup, chips: found.chips, note: found.note } : hexPopup);
+    });
+    // A click on a hexagon plans the trip there, or from there, as a trip from A to B.
+    const hexOpen = surface.onFeatureClick([TRANSIT_HEX_LAYER_ID], (index) => {
+      if (stopClicked) return;
+      const hex = hexes.current?.features[index];
+      const pin = pinRef.current;
+      if (!hex || !pin) return;
+      const centre = hexCentre(hex);
+      hexPopup = null;
+      showPreview(undefined);
+      surface.setPopup(null);
+      setState((now) => ({
+        ...now,
+        mode: 'trip',
+        ...(arrive ? { from: centre, to: pin } : { from: pin, to: centre }),
+      }));
+    });
     return () => {
+      showPreview(undefined);
+      hexOpen();
       stop();
       stopLines();
       stopClick();
@@ -593,7 +744,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       stopVehicles();
       surface.setPopup(null);
     };
-  }, [surface, exact, day, at, limit, search, liveStops, today]);
+  }, [surface, exact, day, at, arrive, limit, search, liveStops, today, setState]);
 
   useEffect(() => {
     if (!ready) return;
@@ -639,33 +790,61 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               onChange={(next) => update({ mode: next })}
             />
 
-            <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-              <Segmented<DayKind>
-                legend="Day"
-                options={DAY_KINDS.map((kind) => ({
-                  value: kind,
-                  label: kind === 'weekday' ? 'Weekday' : kind === 'saturday' ? 'Sat' : 'Sun',
-                }))}
-                value={day}
-                onChange={(next) => update({ day: next })}
+            <div className="flex flex-col gap-3">
+              <Segmented<TransitWhen>
+                legend="When"
+                options={[
+                  { value: 'now', label: 'Now' },
+                  { value: 'leave', label: 'Leave at' },
+                  { value: 'arrive', label: 'Arrive by' },
+                ]}
+                value={when}
+                onChange={(next) => update({ when: next })}
               />
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor={timeId} className={`${LABEL} mb-1.5`}>
-                  {mode === 'trip' ? 'Leave after' : 'Leave at'}
-                </label>
-                <input
-                  id={timeId}
-                  type="time"
-                  step={300}
-                  value={clockOf(at)}
-                  onChange={(event) => {
-                    const minutes = minutesOf(event.target.value);
-                    if (minutes !== null) update({ at: minutes });
-                  }}
-                  className="h-11 rounded-xl border border-line bg-panel px-2.5 text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
-                />
-              </div>
+              {when === 'now' ? (
+                <p className="text-sm text-muted">
+                  Leaving at{' '}
+                  <strong className="font-semibold text-ink tabular-nums">{timeKnown && formatClock(at * 60)}</strong>,
+                  Seattle time, on the {day === 'weekday' ? 'weekday' : DAY_LABELS[day]} timetable.
+                </p>
+              ) : (
+                <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+                  <Segmented<DayKind>
+                    legend="Day"
+                    showLegend={false}
+                    options={DAY_KINDS.map((kind) => ({
+                      value: kind,
+                      label: kind === 'weekday' ? 'Weekday' : kind === 'saturday' ? 'Sat' : 'Sun',
+                    }))}
+                    value={chosenDay}
+                    onChange={(next) => update({ day: next })}
+                  />
+                  <div className="flex flex-col">
+                    <label htmlFor={timeId} className="sr-only">
+                      {arrive ? 'Time to arrive by' : 'Time to leave'}
+                    </label>
+                    <input
+                      id={timeId}
+                      type="time"
+                      step={300}
+                      value={clockOf(chosenAt)}
+                      onChange={(event) => {
+                        const minutes = minutesOf(event.target.value);
+                        if (minutes !== null) update({ at: minutes });
+                      }}
+                      className="h-11 rounded-xl border border-line bg-panel px-2.5 text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
+
+            <Segmented<number>
+              legend="Longest walk to a stop"
+              options={WALKS.map((minutes) => ({ value: minutes, label: `${minutes} min` }))}
+              value={maxWalk}
+              onChange={(next) => update({ walk: next })}
+            />
 
             {mode === 'trip' && (
               <TripEnds
@@ -686,7 +865,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 <p className="text-muted">
                   {mode === 'trip'
                     ? 'Type the two places, or click the map where you start, then where you are going.'
-                    : 'Click the map where you start from. Click again, or drag the pin, to move it.'}
+                    : arrive
+                      ? 'Click the map where you need to be. Drag the pin to move it.'
+                      : 'Click the map where you start from. Drag the pin to move it.'}
                 </p>
                 <button
                   type="button"
@@ -696,7 +877,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 >
                   {mode === 'trip'
                     ? 'Try Pike Place Market to the University of Washington'
-                    : 'Try it from Pike Place Market, Seattle'}
+                    : arrive
+                      ? 'Try it to Pike Place Market, Seattle'
+                      : 'Try it from Pike Place Market, Seattle'}
                 </button>
               </div>
             )}
@@ -710,15 +893,19 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                   onChange={(next) => update({ limit: next })}
                 />
                 <Segmented<'typical' | 'exact'>
-                  legend="Departure"
+                  legend={arrive ? 'Arrival' : 'Departure'}
                   options={[
-                    { value: 'typical', label: 'Typical', hint: `Across ${TYPICAL_WINDOW} minutes of departures` },
+                    {
+                      value: 'typical',
+                      label: 'Typical',
+                      hint: `Across ${TYPICAL_WINDOW} minutes of ${arrive ? 'arrivals' : 'departures'}`,
+                    },
                     { value: 'exact', label: `Exactly ${clockOf(at)}` },
                   ]}
                   value={exact ? 'exact' : 'typical'}
                   onChange={(next) => update({ exact: next === 'exact' })}
                 />
-                <ReachLegend limit={limit} exact={exact} samples={reach.answer?.samples ?? 0} />
+                <ReachLegend limit={limit} exact={exact} arrive={arrive} samples={reach.answer?.samples ?? 0} />
                 {from && reach.answer && !reach.answer.nearStop && (
                   <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
                     No stop is within a 15-minute walk. The timetable covers {REGION.name}.
@@ -730,7 +917,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               (to ? (
                 plan.answer && journeys.length === 0 ? (
                   <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
-                    No way by transit within three hours of {clockOf(at)}. Try another time or day.
+                    {arrive
+                      ? `No way by transit arriving in the three hours before ${formatClock(at * 60)}.`
+                      : `No way by transit within three hours of ${formatClock(at * 60)}.`}{' '}
+                    {maxWalk < LONGEST_WALK ? 'Try a longer walk, or another time or day.' : 'Try another time or day.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-3">

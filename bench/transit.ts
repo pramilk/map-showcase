@@ -33,10 +33,14 @@ console.log(`${reach.hexCount} hexagons`);
 const market = { lat: 47.6097, lon: -122.3422 };
 const university = { lat: 47.6553, lon: -122.3035 };
 const eight = 8 * 3600;
+const nine = 9 * 3600;
+time('connections by arrival', () => network.byArrival);
 for (const [label, query] of [
-  ['exact, 45 min', { leave: eight, windowMinutes: 0, maxMinutes: 45 }],
-  ['typical, 45 min', { leave: eight, windowMinutes: 30, maxMinutes: 45 }],
-  ['typical, 90 min', { leave: eight, windowMinutes: 30, maxMinutes: 90 }],
+  ['exact, 45 min', { time: eight, windowMinutes: 0, maxMinutes: 45 }],
+  ['typical, 45 min', { time: eight, windowMinutes: 30, maxMinutes: 45 }],
+  ['typical, 90 min', { time: eight, windowMinutes: 30, maxMinutes: 90 }],
+  ['arrive by, exact, 45 min', { time: nine, arrive: true, windowMinutes: 0, maxMinutes: 45 }],
+  ['arrive by, typical, 90 min', { time: nine, arrive: true, windowMinutes: 30, maxMinutes: 90 }],
 ] as const) {
   for (let run = 0; run < 3; run++) {
     const result = time(`reach ${label}`, () => reach.reach(query, reach.straightAccess(market)));
@@ -57,6 +61,24 @@ for (let run = 0; run < 3; run++) {
         leg.kind === 'ride' ? `${leg.route} ${leg.from.name} → ${leg.to.name}` : 'walk',
       );
       console.log(`  ${Math.round((journey.arrive - journey.depart) / 60)} min: ${legs.join(', ')}`);
+    }
+  }
+}
+for (let run = 0; run < 3; run++) {
+  const ends = {
+    access: network.straightWalk(market, 900),
+    egress: network.straightWalk(university, 900),
+    walkAll: null,
+  };
+  const journeys = time('journeys arriving by 9:00 x3', () => planner.planArriving(ends, nine, 3));
+  if (run === 2) {
+    for (const journey of journeys) {
+      const legs = journey.legs.map((leg) =>
+        leg.kind === 'ride' ? `${leg.route} ${leg.from.name} → ${leg.to.name}` : 'walk',
+      );
+      console.log(
+        `  ${Math.round((journey.arrive - journey.depart) / 60)} min, arrive ${journey.arrive / 60}: ${legs.join(', ')}`,
+      );
     }
   }
 }

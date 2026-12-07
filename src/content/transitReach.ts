@@ -5,14 +5,17 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
   title: 'Seattle transit map: how far can you get by bus and light rail? | MapShowcase',
   description:
     'Free transit travel time map for Seattle and King County: see everywhere you can reach by bus, Link light rail, streetcar and water taxi in 15 to 90 minutes, and the ways from A to B. Calculated in your browser.',
-  quickSteps: ['Click where you start', 'Pick a day, time and limit', 'Drag the pin to compare places'],
+  quickSteps: ['Click where you start', 'Pick when and a limit', 'Point at a hexagon for the trip there'],
   steps: [
     'Click the map where you start from. The map fills with hexagons coloured by how many minutes it takes to get there by transit and on foot.',
-    'Choose a weekday, Saturday or Sunday, the time you leave, and a limit from 15 to 90 minutes.',
+    'Choose when: Now, Leave at a time, or Arrive by a time. For a set time, pick the weekday, Saturday or Sunday timetable. Then choose a limit from 15 to 90 minutes.',
+    'Arrive by turns the map round: the pin is where you need to be, and each hexagon shows how long the trip from there takes to arrive in time.',
+    'Set the longest walk to a stop to 5 or 10 minutes if you would rather not walk far. It counts the walk to the first stop and from the last.',
     'Drag the pin. The hexagons follow as you move it, so you can compare neighbourhoods.',
-    'Point at a hexagon for its time. "Typical" is the middle of 15 departures over half an hour; "Exactly" leaves at the minute you set.',
+    'Point at a hexagon for its time and the routes taken; the trip is drawn on the map. "Typical" is the middle of 15 departures over half an hour; "Exactly" uses the minute you set.',
+    'Click a hexagon, or tap it on a phone, to open that trip in A to B with every step and the other ways to go.',
     'Turn on Transit lines to see every route of the day in its own colour; point at one for its name.',
-    'Switch to A to B, click your start and your destination, and pick one of the ways to go to see its steps and draw it on the map.',
+    'In A to B, click your start and your destination, or type them, and pick one of the ways to go to see its steps and draw it on the map.',
     'Copy the page address to share the same places, day and time.',
   ],
   figures: [
@@ -29,7 +32,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     },
   ],
   method:
-    'Your browser downloads one day of the King County Metro and Sound Transit timetables and the walks along the streets around every stop, about a megabyte, and keeps them. It walks from your pin along the streets, scans every departure of the day in time order (the Connection Scan Algorithm), which finds the earliest arrival at every stop in a few milliseconds, and adds the walk from each stop to the hexagons around it.',
+    'Your browser downloads one day of the King County Metro and Sound Transit timetables and the walks along the streets around every stop, about a megabyte, and keeps them. It walks from your pin along the streets, scans every departure of the day in time order (the Connection Scan Algorithm), which finds the earliest arrival at every stop in a few milliseconds, and adds the walk from each stop to the hexagons around it. Arrive by runs the same scan backwards, from the last arrival to the first, to find the latest you can leave each stop and still be there in time.',
   faq: [
     {
       question: 'Which services are included?',
@@ -39,7 +42,12 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     {
       question: 'Does it know about delays?',
       answer:
-        'No. It uses the published timetable of a typical day, so it shows what the schedule promises. Live positions and delays are not included.',
+        'The map and the trips use the published timetable of a typical day, so they show what the schedule promises. Now uses the time it is in Seattle with that timetable; it does not know about holidays or the delays of the day. Live times are shown for stops, and for the buses and trains of an open route or a chosen trip.',
+    },
+    {
+      question: 'How does "Arrive by" work?',
+      answer:
+        'It runs the search backwards. Going through the connections of the day from the last one that arrives in time to the first, it finds the latest time you can leave each stop and still get there. The trips offered leave as late as they can; the earlier options arrive earlier. On the map, each hexagon shows how long the trip takes from there, so you can see where you could set off from to be on time.',
     },
     {
       question: 'What does "typical" mean?',
@@ -49,7 +57,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     {
       question: 'How is walking counted?',
       answer:
-        'Along the streets and paths of OpenStreetMap, at 5.1 km/h (3.2 mph), a little slower uphill: up to 15 minutes to the first stop and from the last, and up to 6 minutes between stops to change. Changing at the same stop allows two minutes. So a stop across the water, or beyond a freeway with no crossing, is only reached the long way round.',
+        'Along the streets and paths of OpenStreetMap, at 5.1 km/h (3.2 mph) or the speed set under Settings, a little slower uphill: up to 15 minutes to the first stop and from the last, or 5 or 10 if you choose a shorter longest walk, and up to 6 minutes between stops to change. Walking the whole way is still offered when it is quicker. Changing at the same stop allows two minutes. So a stop across the water, or beyond a freeway with no crossing, is only reached the long way round.',
     },
     {
       question: 'Is my location sent anywhere?',

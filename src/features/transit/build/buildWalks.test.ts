@@ -55,7 +55,7 @@ describe('walks along the streets', () => {
       stops: { index: [...(walked?.stops.keys() ?? [])], seconds: [...(walked?.stops.values() ?? [])] },
       hexes: walked?.hexes ?? new Map(),
     };
-    const result = reach.reach({ leave: 8 * 3600, windowMinutes: 0, maxMinutes: 30 }, access);
+    const result = reach.reach({ time: 8 * 3600, windowMinutes: 0, maxMinutes: 30 }, access);
     const reached = new Set(Array.from(result.q, (q, i) => hexKey(q, result.r[i] ?? 0)));
     const hexAt = (name: string) => {
       const { q, r } = reach.grid.at(network.stopX[stop(name)] ?? 0, network.stopY[stop(name)] ?? 0);

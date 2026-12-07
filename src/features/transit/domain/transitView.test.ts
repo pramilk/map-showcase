@@ -15,21 +15,28 @@ describe('the page address', () => {
       mode: 'trip' as const,
       from: { lat: 47.6097, lon: -122.3422 },
       to: { lat: 47.6553, lon: -122.3035 },
+      when: 'arrive' as const,
       day: 'sunday' as const,
       at: 17 * 60 + 35,
       limit: 30,
+      walk: 5,
       exact: true,
       lines: true,
     };
     const fragment = encodeTransitView(state);
     expect(fragment).toBe(
-      'mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350&day=sunday&at=17:35&t=30&exact=1&lines=1',
+      'mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350&when=arrive&day=sunday&at=17:35&t=30&walk=5&exact=1&lines=1',
     );
     expect(decodeTransitView(`#${fragment}`)).toEqual(state);
   });
 
+  it('keeps leaving now, which is worked out again when the page opens', () => {
+    expect(encodeTransitView({ ...EMPTY_TRANSIT, when: 'now' })).toBe('when=now');
+    expect(decodeTransitView('#when=now').when).toBe('now');
+  });
+
   it('ignores values it does not know', () => {
-    expect(decodeTransitView('#mode=fly&day=friday&at=25:00&t=17&exact=yes')).toEqual(EMPTY_TRANSIT);
+    expect(decodeTransitView('#mode=fly&when=later&day=friday&at=25:00&t=17&walk=7&exact=yes')).toEqual(EMPTY_TRANSIT);
   });
 
   it('writes and reads clock times', () => {
