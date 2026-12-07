@@ -444,7 +444,7 @@ export class TransitService {
   /** The latest ride from B back to A in the day's timetable, or null when only a walk would do. */
   #lastBack(planner: Prepared['planner'], ends: TripEnds): PlanAnswer['lastBack'] {
     const [last] = planner.planArriving({ ...ends, access: ends.egress, egress: ends.access }, LAST_BACK_ARRIVE_BY, 1);
-    return last && last.legs.some((leg) => leg.kind === 'ride') ? { depart: last.depart, arrive: last.arrive } : null;
+    return last?.legs.some((leg) => leg.kind === 'ride') ? { depart: last.depart, arrive: last.arrive } : null;
   }
 }
 
