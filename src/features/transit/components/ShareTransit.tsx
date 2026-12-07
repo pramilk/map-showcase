@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Dialog } from '../../../shared/components/Dialog';
-import { printText } from '../../../shared/print/printText';
 
 const ACTION =
   'flex min-h-10 min-w-16 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors';
@@ -22,10 +21,12 @@ const Option = ({ title, note, children }: { title: string; note: string; childr
 interface Props {
   /** The steps of the chosen journey, as text, when there is one. */
   directions: string | null;
+  /** Prints the chosen way as a page of its own. */
+  onPrint?: (() => void) | undefined;
 }
 
 /** Sharing the map: its address, which keeps the places, day, time and limit, and the directions as text. */
-export function ShareTransit({ directions }: Props) {
+export function ShareTransit({ directions, onPrint }: Props) {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     if (!notice) return;
@@ -97,14 +98,11 @@ export function ShareTransit({ directions }: Props) {
             >
               Copy
             </button>
-            <button
-              type="button"
-              className={SECONDARY}
-              aria-label="Print directions"
-              onClick={() => printText('Directions', directions)}
-            >
-              Print
-            </button>
+            {onPrint && (
+              <button type="button" className={SECONDARY} aria-label="Print directions" onClick={onPrint}>
+                Print
+              </button>
+            )}
           </Option>
         )}
       </ul>

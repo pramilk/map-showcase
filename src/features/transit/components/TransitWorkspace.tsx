@@ -53,6 +53,7 @@ import type {
 import { FaresCard } from './FaresCard';
 import { inkOn, JourneyList } from './JourneyList';
 import { LiveNote, type LiveStatus } from './LiveNote';
+import { printJourney } from './printJourney';
 import { ReachLegend } from './ReachLegend';
 import { RouteTimetableCard } from './RouteTimetableCard';
 import { Segmented } from './Segmented';
@@ -295,6 +296,8 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const [choice, setChoice] = useState<{ answer: PlanAnswer | null; index: number }>({ answer: null, index: 0 });
   const chosen = choice.answer === plan.answer ? choice.index : 0;
   const setChosen = (index: number) => setChoice({ answer: plan.answer, index });
+  /** The way chosen in a trip, which is what is shared and printed. */
+  const picked = mode === 'trip' ? journeys[chosen] : undefined;
 
   // Clicking puts the start, then in a trip the end; a further click moves the end.
   const place = useCallback(
@@ -859,12 +862,11 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               // are hidden, so the heading is the title and that one link, and the row is pulled up beside it.
               <div className={`flex items-center justify-end gap-3 md:-mt-14 ${PHONE.share}`}>
                 {/* Something to share or print: the map of where you can get, or a way chosen in a trip. */}
-                {(mode === 'reach' || journeys[chosen]) && (
+                {(mode === 'reach' || picked) && (
                   <ShareTransit
-                    directions={
-                      mode === 'trip' && journeys[chosen]
-                        ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
-                        : null
+                    directions={picked ? journeyText(picked, nameOf(from), nameOf(to), info?.fares?.currency) : null}
+                    onPrint={
+                      picked ? () => printJourney(picked, nameOf(from), nameOf(to), info?.fares?.currency) : undefined
                     }
                   />
                 )}

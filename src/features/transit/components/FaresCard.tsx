@@ -8,7 +8,7 @@ const cell = (amount: number | null, currency: string) => (amount === null ? 'â€
 function adultFare(service: FareService, currency: string): string {
   if (service.adultRange) {
     const [low, high] = service.adultRange;
-    return low === high ? formatFare(low, currency) : `${formatFare(low, currency)} to ${formatFare(high, currency)}`;
+    return low === high ? formatFare(low, currency) : `${formatFare(low, currency)}â€“${formatFare(high, currency)}`;
   }
   return cell(service.fare.adult, currency);
 }
@@ -49,7 +49,7 @@ export function FaresCard({ fares }: { fares: FareInfo }) {
                 Service
               </th>
               {FARE_CATEGORIES.map((category) => (
-                <th key={category} scope="col" className="pb-1.5 text-right font-semibold">
+                <th key={category} scope="col" className="pb-1.5 pl-4 text-right font-semibold whitespace-nowrap">
                   {FARE_CATEGORY_NAMES[category]}
                 </th>
               ))}
@@ -58,12 +58,18 @@ export function FaresCard({ fares }: { fares: FareInfo }) {
           <tbody>
             {fares.services.map((service) => (
               <tr key={service.name} className="border-t border-line align-top">
-                <th scope="row" className="py-2 pr-2 text-left font-medium">
+                <th scope="row" className="py-2 text-left font-medium">
                   {service.name}
                 </th>
-                <td className="py-2 text-right tabular-nums">{adultFare(service, fares.currency)}</td>
-                <td className="py-2 text-right tabular-nums">{cell(service.fare.youth, fares.currency)}</td>
-                <td className="py-2 text-right tabular-nums">{cell(service.fare.reduced, fares.currency)}</td>
+                <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
+                  {adultFare(service, fares.currency)}
+                </td>
+                <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
+                  {cell(service.fare.youth, fares.currency)}
+                </td>
+                <td className="py-2 pl-4 text-right whitespace-nowrap tabular-nums">
+                  {cell(service.fare.reduced, fares.currency)}
+                </td>
               </tr>
             ))}
           </tbody>
