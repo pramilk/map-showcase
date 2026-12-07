@@ -243,7 +243,17 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       : null;
   const planJob: TransitJob | null =
     mode === 'trip' && from && to && timeKnown
-      ? { type: 'plan', region: REGION.id, kind: day, from, to, time: at * 60, count: OPTIONS, ...walking }
+      ? {
+          type: 'plan',
+          region: REGION.id,
+          kind: day,
+          from,
+          to,
+          time: at * 60,
+          count: OPTIONS,
+          ...(when === 'now' && { live: true }),
+          ...walking,
+        }
       : null;
   const linesJob: TransitJob | null = showLines ? { type: 'lines', region: REGION.id, kind: day } : null;
   const reach = useTransitSearch<ReachAnswer>(reachJob, search);

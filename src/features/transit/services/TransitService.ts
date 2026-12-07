@@ -10,6 +10,7 @@ import { USUAL_WALK_KMH } from '../../../shared/settings/speedPreference';
 import type { Place } from '../domain/ConnectionScan';
 import { type FareTable, journeyFare } from '../domain/fares';
 import { hexKey } from '../domain/hexGrid';
+import { firstRide, markLive } from '../domain/journeyLive';
 import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
 import { LiveMatch, type LiveTime } from '../domain/liveMatch';
 import { routeTimetable } from '../domain/routeTimetable';
@@ -429,6 +430,7 @@ export class TransitService {
       ? ready.planner.planArriving(ends, job.time, job.count)
       : ready.planner.plan(ends, job.time, job.count);
     await this.#walkPaths(journeys, job.from, job.to);
+    if (job.live && !job.arrive) await this.#markLate(ready, job.region, journeys);
     if (ready.fares) {
       for (const journey of journeys) journey.fare = journeyFare(ready.fares, ready.network.day, journey);
     }
@@ -439,6 +441,25 @@ export class TransitService {
       journeys,
       lastBack,
     };
+  }
+
+  /** Asks the agencies of the first rides how late each is, and marks the rides. A failed ask marks nothing. */
+  async #markLate(ready: Prepared, region: string, journeys: Journey[]): Promise<void> {
+    const agencies = new Set(journeys.flatMap((journey) => firstRide(journey)?.from.id?.split(':')[0] ?? []));
+    if (agencies.size === 0) return;
+    const feeds = (await this.#live?.get(region, 'trips', agencies).catch(() => [])) ?? [];
+    if (feeds.length === 0) return;
+    const nowMs = this.#now();
+    const local = secondsNow(ready.network.day.timeZone, nowMs);
+    const asked = new Map<number, ReadonlyMap<number, LiveTime>>();
+    markLive(journeys, ready.network.day, (stop) => {
+      let due = asked.get(stop);
+      if (!due) {
+        due = ready.live.at(stop, feeds, Math.floor(nowMs / 1000), local);
+        asked.set(stop, due);
+      }
+      return due;
+    });
   }
 
   /** The latest ride from B back to A in the day's timetable, or null when only a walk would do. */

@@ -44,6 +44,25 @@ describe('boardingIn', () => {
 });
 
 describe('JourneyList', () => {
+  it('flags a first ride that is late enough, counting down to when it is really due', () => {
+    const late = journey(8 * 3600);
+    const ride = late.legs[1];
+    if (ride?.kind !== 'ride') throw new Error('no ride');
+    ride.live = { late: 240 };
+    render(<JourneyList journeys={[late]} chosen={0} onChoose={vi.fn()} nowSeconds={8 * 3600 - 120} />);
+    expect(screen.getByText('4 min late')).toBeTruthy();
+    // Due at 8:04, with it now 7:58.
+    expect(screen.getByText('14 in 11 min')).toBeTruthy();
+  });
+
+  it('does not flag a ride that is only a minute late', () => {
+    const near = journey(8 * 3600);
+    const ride = near.legs[1];
+    if (ride?.kind !== 'ride') throw new Error('no ride');
+    ride.live = { late: 60 };
+    render(<JourneyList journeys={[near]} chosen={0} onChoose={vi.fn()} />);
+    expect(screen.queryByText(/late/)).toBeNull();
+  });
   it('says when the first line leaves, when the trips are for now', () => {
     render(<JourneyList journeys={[journey(8 * 3600)]} chosen={0} onChoose={vi.fn()} nowSeconds={8 * 3600 - 120} />);
     expect(screen.getByText('14 in 7 min')).toBeTruthy();

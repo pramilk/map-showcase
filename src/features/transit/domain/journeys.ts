@@ -48,6 +48,8 @@ export interface RideLeg {
   stops: number;
   /** The stops passed on the way, between the one where you get on and the one where you get off. */
   between: Stop[];
+  /** What live data says of this ride's trip, where it was asked for and has something to say: seconds late. */
+  live?: { late: number };
 }
 
 export type Leg = WalkLeg | RideLeg;

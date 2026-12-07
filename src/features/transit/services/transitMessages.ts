@@ -53,6 +53,8 @@ export interface PlanJob {
   walkKmh?: number;
   /** The longest walk to the first stop and from the last, in minutes; as far as the walks were built where left out. */
   maxWalkMinutes?: number;
+  /** Asks the agencies how late the first ride of each way is, for trips leaving about now. */
+  live?: boolean;
 }
 
 /** Every line of the day, to draw on the map. */

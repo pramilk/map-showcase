@@ -26,11 +26,22 @@ export function RouteBadge({ leg }: { leg: RideLeg }) {
   );
 }
 
-/** "14 leaves in 6 min": by the timetable, so a vehicle that is late or early is not reflected. */
+/** "14 in 6 min", from the time the vehicle is due: the timetable's, or the agency's where it says it is late. */
 export function boardingIn(seconds: number, route: string): string {
   const minutes = Math.max(0, Math.round(seconds / 60));
   return minutes === 0 ? `${route} is leaving now` : `${route} in ${minutes} min`;
 }
+
+/** A bus later than this, by the agency's own prediction, is flagged on its trip; less is within what a timetable means. */
+export const LATE_BADGE_SECONDS = 120;
+
+/** How late the ride is, when live data says it is late enough to flag; else null. */
+export function lateBy(ride: RideLeg | undefined): number | null {
+  const late = ride?.live?.late;
+  return late !== undefined && late >= LATE_BADGE_SECONDS ? late : null;
+}
+
+export const minutesLate = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
 const walkMinutes = (leg: Leg) => Math.max(1, Math.round((leg.arrive - leg.depart) / 60));
 const rides = (journey: Journey) => journey.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
@@ -202,6 +213,7 @@ export function JourneyList({ journeys, chosen, onChoose, fares, nowSeconds }: P
         const selected = index === chosen;
         const lines = rides(journey);
         const changes = Math.max(0, lines.length - 1);
+        const late = lateBy(lines[0]);
         return (
           <li
             key={`${journey.depart}-${journey.arrive}-${rides(journey)
@@ -239,7 +251,15 @@ export function JourneyList({ journeys, chosen, onChoose, fares, nowSeconds }: P
                       <>
                         {' · '}
                         <span className="font-semibold text-accent">
-                          {boardingIn(lines[0].depart - nowSeconds, lines[0].route)}
+                          {boardingIn(lines[0].depart + (lines[0].live?.late ?? 0) - nowSeconds, lines[0].route)}
+                        </span>
+                      </>
+                    )}
+                    {late !== null && (
+                      <>
+                        {' · '}
+                        <span className="rounded-full border border-route px-1.5 py-0.5 font-semibold text-route">
+                          {minutesLate(late)} late
                         </span>
                       </>
                     )}
