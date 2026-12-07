@@ -211,24 +211,21 @@ export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
                     {formatDuration(journey.arrive - journey.depart)}
                   </span>
                 </span>
-                <span className="flex w-full items-center justify-between gap-3">
-                  <LegChips journey={journey} />
-                  <span className="shrink-0 text-xs text-muted">
-                    {fares && journey.fare && lines.length > 0 && (
-                      <>
-                        <span className="font-semibold text-ink tabular-nums">
-                          {journey.fare.complete ? '' : 'From '}
-                          {formatFare(journey.fare.amounts.adult, fares.currency)}
-                        </span>
-                        {' · '}
-                      </>
-                    )}
+                <LegChips journey={journey} />
+                <span className="flex w-full items-baseline justify-between gap-3 border-t border-line/70 pt-2 text-xs text-muted">
+                  <span>
                     {lines.length === 0
                       ? 'Walk'
                       : changes === 0
                         ? 'Direct'
                         : `${changes} ${changes === 1 ? 'change' : 'changes'}`}
                   </span>
+                  {fares && journey.fare && lines.length > 0 && (
+                    <span className="text-sm font-bold text-ink tabular-nums">
+                      {journey.fare.complete ? 'From ' : ''}
+                      {formatFare(journey.fare.amounts.adult, fares.currency)}
+                    </span>
+                  )}
                 </span>
               </button>
               {selected && <Steps journey={journey} fares={fares} />}
