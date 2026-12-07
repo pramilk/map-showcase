@@ -114,16 +114,19 @@ describe('TransitWorkspace', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Sun' }));
     fireEvent.click(screen.getByRole('radio', { name: '30' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Exactly 08:00' }));
     fireEvent.change(screen.getByLabelText('Time to leave'), { target: { value: '17:30' } });
     await settle();
     expect(lastJob()).toMatchObject({
       kind: 'sunday',
       time: 17.5 * 3600,
-      windowMinutes: 0,
+      windowMinutes: 30,
       maxMinutes: 30,
     });
-    expect(window.location.hash).toBe('#from=47.60970,-122.34220&day=sunday&at=17:30&t=30&exact=1');
+    expect(window.location.hash).toBe('#from=47.60970,-122.34220&day=sunday&at=17:30&t=30');
+    // Leaving now is the one minute it is, not a typical over half an hour.
+    fireEvent.click(screen.getByRole('radio', { name: 'Now' }));
+    await settle();
+    expect(lastJob()).toMatchObject({ type: 'reach', windowMinutes: 0 });
   });
 
   it('maps where you can come from to arrive by a time, leaving now, and within the longest walk', async () => {

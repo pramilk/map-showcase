@@ -12,7 +12,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     'Arrive by turns the map round: the pin is where you need to be, and each hexagon shows how long the trip from there takes to arrive in time.',
     'Slide the longest walk to a stop anywhere from 5 to 60 minutes: shorter if you would rather not walk far, longer to reach a better line. It counts the walk to the first stop and from the last.',
     'Drag the pin. The hexagons follow as you move it, so you can compare neighbourhoods.',
-    'Point at a hexagon for its time and the routes taken; the trip is drawn on the map. "Typical" is the middle of 15 departures over half an hour; "Exactly" uses the minute you set.',
+    'Point at a hexagon for its time and the routes taken; the trip is drawn on the map. For Leave at and Arrive by the time is the typical one, the middle of 15 departures over half an hour; Now uses this minute exactly.',
     'Click a hexagon, or tap it on a phone, to open that trip in A to B with every step and the other ways to go.',
     'Turn on Transit lines to see every route of the day in its own colour; point at one for its name.',
     'In A to B, click your start and your destination, or type them, and pick one of the ways to go to see its steps and draw it on the map.',
@@ -52,7 +52,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     {
       question: 'What does "typical" mean?',
       answer:
-        'With a bus every 15 minutes, leaving one minute late can cost 14 minutes. So the typical time is the middle of 15 departures, every two minutes across half an hour; pointing at a hexagon shows the quickest and slowest of them too.',
+        'With a bus every 15 minutes, leaving one minute late can cost 14 minutes. So for a time you set, the map shows the typical time: the middle of 15 departures, every two minutes across half an hour; pointing at a hexagon shows the quickest and slowest of them too. Now is the exception: it uses this minute, because the next bus is known.',
     },
     {
       question: 'How is walking counted?',

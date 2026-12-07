@@ -58,7 +58,7 @@ Two details make the answers real:
 
 ## The typical time, not the lucky one
 
-With a bus every 15 minutes, leaving a minute late can cost 14. A map from one exact minute is partly luck. So the default is the typical time: 15 searches, leaving every two minutes across half an hour, and each place takes the middle one. Pointing at a hexagon shows the quickest and slowest too. Transport planners measure access the same way. "Exactly" uses the single minute you set.
+With a bus every 15 minutes, leaving a minute late can cost 14. A map from one exact minute is partly luck. So for a time you set (Leave at, Arrive by) the map shows the typical time: 15 searches, leaving every two minutes across half an hour, and each place takes the middle one. Pointing at a hexagon shows the quickest and slowest too. Transport planners measure access the same way. Now is the exception and uses the single minute it is, because the next departures are known.
 
 ## Walking along the streets
 

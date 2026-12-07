@@ -20,12 +20,11 @@ describe('the page address', () => {
       at: 17 * 60 + 35,
       limit: 30,
       walk: 5,
-      exact: true,
       lines: true,
     };
     const fragment = encodeTransitView(state);
     expect(fragment).toBe(
-      'mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350&when=arrive&day=sunday&at=17:35&t=30&walk=5&exact=1&lines=1',
+      'mode=trip&from=47.60970,-122.34220&to=47.65530,-122.30350&when=arrive&day=sunday&at=17:35&t=30&walk=5&lines=1',
     );
     expect(decodeTransitView(`#${fragment}`)).toEqual(state);
   });
@@ -42,7 +41,7 @@ describe('the page address', () => {
   });
 
   it('ignores values it does not know', () => {
-    expect(decodeTransitView('#mode=fly&when=later&day=friday&at=25:00&t=17&walk=7&exact=yes')).toEqual(EMPTY_TRANSIT);
+    expect(decodeTransitView('#mode=fly&when=later&day=friday&at=25:00&t=17&walk=7')).toEqual(EMPTY_TRANSIT);
   });
 
   it('writes and reads clock times', () => {

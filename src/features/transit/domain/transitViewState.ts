@@ -32,8 +32,6 @@ export interface TransitViewState extends MapViewState {
   /** The longest walk to the first stop and from the last, in minutes. */
   walk: number;
   limit: number;
-  /** The exact departure, rather than the typical over a window. */
-  exact: boolean;
   /** Every transit line drawn on the map. */
   lines: boolean;
   /** Where the vehicles are now, and stops' departures as they are now due. */
@@ -50,7 +48,6 @@ export const EMPTY_TRANSIT: TransitViewState = {
   at: 8 * 60,
   limit: 60,
   walk: 15,
-  exact: false,
   lines: false,
   live: false,
   basemap: DEFAULT_BASEMAP,
@@ -96,7 +93,6 @@ export function decodeTransitView(fragment: string): TransitViewState {
       Number.isInteger(walk) && walk >= WALK_RANGE.min && walk <= WALK_RANGE.max && walk % WALK_RANGE.step === 0
         ? walk
         : EMPTY_TRANSIT.walk,
-    exact: params.get('exact') === '1',
     lines: params.get('lines') === '1',
     live: params.get('live') === '1',
     ...decodeMapView(params),
@@ -113,7 +109,6 @@ export function encodeTransitView(state: TransitViewState): string {
   if (state.at !== EMPTY_TRANSIT.at) parts.push(`at=${clockOf(state.at)}`);
   if (state.limit !== EMPTY_TRANSIT.limit) parts.push(`t=${state.limit}`);
   if (state.walk !== EMPTY_TRANSIT.walk) parts.push(`walk=${state.walk}`);
-  if (state.exact) parts.push('exact=1');
   if (state.lines) parts.push('lines=1');
   if (state.live) parts.push('live=1');
   parts.push(...encodeMapView(state));

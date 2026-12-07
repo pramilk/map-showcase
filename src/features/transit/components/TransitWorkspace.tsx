@@ -110,7 +110,6 @@ const PHONE = {
   problem: 'max-md:order-6',
   walk: 'max-md:order-7',
   limit: 'max-md:order-8',
-  departure: 'max-md:order-9',
   layers: 'max-md:order-10',
   fares: 'max-md:order-11',
   footer: 'max-md:order-12',
@@ -190,7 +189,6 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     at: chosenAt,
     limit,
     walk: maxWalk,
-    exact,
     lines: showLines,
     live,
     basemap,
@@ -209,6 +207,8 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const day = when === 'now' && nowMs !== null ? dayKindNow(REGION.timeZone, nowMs) : chosenDay;
   const at = when === 'now' && nowMs !== null ? Math.floor(secondsNow(REGION.timeZone, nowMs) / 60) : chosenAt;
   const arrive = when === 'arrive';
+  // Leaving now is the one minute it is; a set time is the typical over half an hour, as a bus a minute late can cost 14.
+  const exact = when === 'now';
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
   // On a phone the tool is a sheet over the map: how far it is open, and how much of the map it covers.
@@ -1020,21 +1020,6 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                     options={LIMITS.map((minutes) => ({ value: minutes, label: `${minutes}` }))}
                     value={limit}
                     onChange={(next) => update({ limit: next })}
-                  />
-                </div>
-                <div className={PHONE.departure}>
-                  <Segmented<'typical' | 'exact'>
-                    legend={arrive ? 'Arrival' : 'Departure'}
-                    options={[
-                      {
-                        value: 'typical',
-                        label: 'Typical',
-                        hint: `Across ${TYPICAL_WINDOW} minutes of ${arrive ? 'arrivals' : 'departures'}`,
-                      },
-                      { value: 'exact', label: `Exactly ${clockOf(at)}` },
-                    ]}
-                    value={exact ? 'exact' : 'typical'}
-                    onChange={(next) => update({ exact: next === 'exact' })}
                   />
                 </div>
                 <div className={`flex flex-col gap-5 ${PHONE.results}`}>
