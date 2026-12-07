@@ -16,16 +16,16 @@ import { BODY_PIXEL_RATIO, drawBody } from './bodyIcons';
 import { formatCamera } from './cameraParam';
 import { dragFeature } from './dragFeature';
 import type { MapCamera } from './MapCamera';
-import type { MapFeatureHit, MapOverlay, MapSurface, ScaleUnit } from './MapSurface';
+import type { MapFeatureHit, MapOverlay, MapSurface, PopupRequest, ScaleUnit } from './MapSurface';
 import { drawTag, TAG_PIXEL_RATIO, tagOf } from './nameTag';
 import { BADGE_PIXEL_RATIO, badgeLabel, drawBadge } from './numberBadge';
-import type { PopupContent } from './PopupContent';
+import { type PopupAnchor, popupAnchorAwayFrom } from './popupAnchor';
 import { popupElement } from './popupElement';
 import { drawStopSign, STOP_SIGN_ID, STOP_SIGN_PIXEL_RATIO } from './stopSign';
 import { PEAK_LAYER_ID, peakLabel } from './terrainStyle';
 import { drawVehicle, VEHICLE_PIXEL_RATIO } from './vehicleMarker';
 
-export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove'>;
+export type PopupBox = Pick<Popup, 'setLngLat' | 'setDOMContent' | 'addTo' | 'remove' | 'options'>;
 
 export type MapEngine = Pick<
   MapLibreMap,
@@ -89,7 +89,7 @@ export class MapLibreSurface implements MapSurface {
   /** Where the open popup points. */
   #popupAt: LatLon | null = null;
   /** What the popup will say when it opens: the latest asked for. */
-  #nextPopup: (PopupContent & { point: LatLon }) | null = null;
+  #nextPopup: PopupRequest | null = null;
   #unit: ScaleUnit;
 
   constructor(
@@ -278,7 +278,16 @@ export class MapLibreSurface implements MapSurface {
     return () => this.#map.off('click', handle);
   }
 
-  setPopup(popup: (PopupContent & { point: LatLon }) | null): void {
+  /** Where a popup hangs from its point: away from wayFrom where there is one; else as MapLibre fits it. */
+  #anchorFor(point: LatLon, awayFrom: LatLon | undefined): PopupAnchor | undefined {
+    if (!awayFrom) return undefined;
+    return popupAnchorAwayFrom(
+      this.#map.project([point.lon, point.lat]),
+      this.#map.project([awayFrom.lon, awayFrom.lat]),
+    );
+  }
+
+  setPopup(popup: PopupRequest | null): void {
     this.#nextPopup = popup;
     if (!popup) {
       clearTimeout(this.#popupTimer);
@@ -292,6 +301,9 @@ export class MapLibreSurface implements MapSurface {
       this.#popupTimer = undefined;
       const latest = this.#nextPopup;
       if (!latest) return;
+      const anchor = this.#anchorFor(latest.point, latest.awayFrom);
+      if (anchor) this.#popup.options.anchor = anchor;
+      else delete this.#popup.options.anchor;
       this.#popup
         .setLngLat([latest.point.lon, latest.point.lat])
         .setDOMContent(popupElement(latest))

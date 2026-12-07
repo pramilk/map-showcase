@@ -6,7 +6,7 @@ import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { useAddressNames } from '../../../shared/geocode/useAddressNames';
 import { MapCanvas } from '../../../shared/map/MapCanvas';
-import type { MapSurface } from '../../../shared/map/MapSurface';
+import type { MapSurface, PopupRequest } from '../../../shared/map/MapSurface';
 import type { PopupContent } from '../../../shared/map/PopupContent';
 import { useMapInteraction } from '../../../shared/map/useMapInteraction';
 import { DISTANCE_UNITS, formatSpeed } from '../../../shared/path/distanceUnits';
@@ -680,7 +680,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     let previewTimer: ReturnType<typeof setTimeout> | undefined;
     let previewAsk: AbortController | null = null;
     /** The hexagon's popup, told again with the trip drawn once it is found. */
-    let hexPopup: (PopupContent & { point: LatLon }) | null = null;
+    let hexPopup: PopupRequest | null = null;
     let drawn: { index: number; chips: NonNullable<PopupContent['chips']>; note: string } | null = null;
     const showPreview = (index: number | undefined) => {
       if ((index ?? -1) === previewOf) return;
@@ -763,6 +763,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             : `${lo} to ${hi} min, depending on when you ${arrive ? 'need to be there' : 'leave'}. `;
       hexPopup = {
         point,
+        awayFrom: pinRef.current ?? undefined,
         title: exact ? `${arrive ? 'Arriving by' : 'Leaving at'} ${formatClock(at * 60)}` : 'Typical trip',
         lead: { value: `${Math.round(m)} min`, caption: via ? 'by transit and on foot' : 'on foot' },
         chips,

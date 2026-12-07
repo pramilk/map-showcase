@@ -11,6 +11,7 @@ const popup = {
   setDOMContent: vi.fn((_content: Node) => popup),
   addTo: vi.fn(() => popup),
   remove: vi.fn(() => popup),
+  options: {},
 };
 const popupBox = popup as unknown as PopupBox;
 
@@ -302,6 +303,21 @@ describe('MapLibreSurface', () => {
     vi.useRealTimers();
   });
 
+  it('hangs a popup on the side of its point away from the other end of a line, and leaves it to the map otherwise', () => {
+    const { engine, spies } = fakeEngine();
+    const surface = new MapLibreSurface(engine, 'bright', scale, slot, popupBox);
+    vi.useFakeTimers();
+    spies.project.mockImplementation(((point: [number, number]) => ({ x: point[0], y: point[1] })) as never);
+    // The other end is above the point on the screen, so the popup hangs below it.
+    surface.setPopup({ point: { lat: 100, lon: 100 }, awayFrom: { lat: 10, lon: 95 }, title: 'Here', rows: [] });
+    vi.advanceTimersByTime(POPUP_DELAY_MS);
+    expect(popup.options).toEqual({ anchor: 'top' });
+    surface.setPopup(null);
+    surface.setPopup({ point: { lat: 100, lon: 100 }, title: 'Here', rows: [] });
+    vi.advanceTimersByTime(POPUP_DELAY_MS);
+    expect(popup.options).toEqual({});
+    vi.useRealTimers();
+  });
   it('pulses a ring while there is something live to mark, and stops when there is not', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => frames.push(step));

@@ -50,6 +50,9 @@ export interface MapFeatureHit {
 export type ScaleUnit = 'imperial' | 'metric';
 
 /** What features need from a map. Overlays survive basemap changes. */
+/** A popup to open at a point, on the side of it away from wayFrom where that is given, so a line between them stays in view. */
+export type PopupRequest = PopupContent & { point: LatLon; awayFrom?: LatLon | undefined };
+
 export interface MapSurface {
   /** An element among the map controls, for React to render a control into. */
   readonly controlSlot: HTMLElement;
@@ -95,7 +98,7 @@ export interface MapSurface {
    */
   onFeatureClick(layerIds: readonly string[], listener: (index: number, all: number[]) => void): () => void;
   /** Shows a popup at a place; null removes it. */
-  setPopup(popup: (PopupContent & { point: LatLon }) | null): void;
+  setPopup(popup: PopupRequest | null): void;
   /**
    * A copy of what the map shows now, once its tiles have loaded, as a canvas at the map's own resolution. Wait for
    * the map to be still before asking: moving it while the picture is taken gives a smear.
