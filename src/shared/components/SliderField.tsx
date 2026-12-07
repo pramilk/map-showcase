@@ -16,11 +16,17 @@ interface Props {
   ends?: readonly [string, string];
   /** A line under the slider, for what the value means. */
   hint?: ReactNode;
+  /** Colours the filled part from green through yellow to red as the value rises, for a cost such as time or distance. */
+  heat?: boolean;
 }
 
+/** The colour of a share of the way along a scale from green, through yellow, to red. */
+export const heatColor = (share: number) => `hsl(${Math.round(140 - 140 * Math.min(1, Math.max(0, share)))} 72% 38%)`;
+
 /** A value picked on a track: the label and the value read above it, the part up to the thumb in the accent colour. */
-export function SliderField({ label, name, valueText, min, max, step = 1, value, onChange, ends, hint }: Props) {
-  const fill = `${(((Math.min(max, Math.max(min, value)) - min) / Math.max(1, max - min)) * 100).toFixed(2)}%`;
+export function SliderField({ label, name, valueText, min, max, step = 1, value, onChange, ends, hint, heat }: Props) {
+  const share = (Math.min(max, Math.max(min, value)) - min) / Math.max(1, max - min);
+  const fill = `${(share * 100).toFixed(2)}%`;
   return (
     <div className="flex flex-col gap-1">
       <label className="flex flex-col gap-1">
@@ -31,7 +37,7 @@ export function SliderField({ label, name, valueText, min, max, step = 1, value,
         <input
           type="range"
           className="slider"
-          style={{ '--fill': fill } as CSSProperties}
+          style={{ '--fill': fill, ...(heat && { '--fill-color': heatColor(share) }) } as CSSProperties}
           min={min}
           max={max}
           step={step}

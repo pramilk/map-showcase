@@ -955,6 +955,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             <div className={PHONE.walk}>
               <SliderField
                 label="Longest walk to a stop"
+                heat
                 name="Longest walk to a stop, in minutes"
                 valueText={`${maxWalk} min`}
                 min={WALK_RANGE.min}
