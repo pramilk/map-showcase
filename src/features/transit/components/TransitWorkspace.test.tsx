@@ -168,6 +168,10 @@ describe('TransitWorkspace', () => {
     // The vehicles of the chosen way's ride, and no others.
     const live = run.mock.calls.map(([job]) => job).find((job) => job.type === 'vehicles');
     expect(live).toMatchObject({ type: 'vehicles', want: [{ route: 0 }] });
+    // Its vehicles are live, so the switch says so, and cannot be turned off from under them.
+    const liveSwitch = screen.getByRole('switch', { name: /Live times/ }) as HTMLInputElement;
+    expect(liveSwitch.checked).toBe(true);
+    expect(liveSwitch.disabled).toBe(true);
     const option = screen.getByRole('button', { name: 'Leave 8:01 am, arrive 8:25 am, 24 min, 0 changes' });
     expect(option.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText(/Last ride back to A/).parentElement?.textContent).toContain('12:30 am (after midnight)');

@@ -409,6 +409,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     );
     return { running: these.length, vehicle: these[0]?.properties.vehicle ?? 'bus' };
   };
+  // Live vehicles are drawn for an open route or a chosen trip whatever the switch says, and the switch says so.
+  const liveShown = liveStops || want.length > 0;
+  const forced = !live && (lineChoice !== null || want.length > 0);
   const cardLive = liveStatus(want.slice(0, lineChoice && openDirection ? 1 : 0));
   const tripLive = liveStatus(want.slice(lineChoice && openDirection ? 1 : 0));
   // The trip to a hexagon pointed at, for as long as the map it was pointed at is shown.
@@ -1075,20 +1078,20 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               <SwitchRow
                 icon={
                   <span className="relative flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-                    {liveStops && (
+                    {liveShown && (
                       <span className="absolute size-3.5 rounded-full bg-accent/30 motion-safe:animate-ping" />
                     )}
-                    <span className={`size-2.5 rounded-full ${liveStops ? 'bg-accent' : 'bg-muted'}`} />
+                    <span className={`size-2.5 rounded-full ${liveShown ? 'bg-accent' : 'bg-muted'}`} />
                   </span>
                 }
                 label="Live times"
                 hint={
-                  lineChoice && !live
-                    ? 'On while a route is shown: stops show when each is really due'
+                  forced
+                    ? 'On while a route or trip is shown: its vehicles and stops are live'
                     : 'Stops show when each bus and train is really due, from now'
                 }
-                checked={liveStops}
-                disabled={lineChoice !== null && !live}
+                checked={liveShown}
+                disabled={forced}
                 onChange={(checked) => update({ live: checked })}
               />
             </div>
