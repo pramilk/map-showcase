@@ -232,7 +232,7 @@ export function SheetWorkspace({ panel, map, progress, sheet }: Props) {
           >
             <span className="h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
           </button>
-          <div className="px-4 pb-3">{peek}</div>
+          <div className="px-4 pt-1 pb-3">{peek}</div>
         </div>
         <div
           // Closed, what is in it is out of reach of the keyboard and screen readers as well as out of sight.

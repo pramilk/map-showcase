@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Journey } from '../domain/journeys';
-import { JourneyList } from './JourneyList';
+import { boardingIn, JourneyList } from './JourneyList';
 
 afterEach(cleanup);
 
@@ -35,7 +35,20 @@ function journey(depart: number): Journey {
   };
 }
 
+describe('boardingIn', () => {
+  it('says how many minutes until the line leaves, and never a negative one', () => {
+    expect(boardingIn(360, '14')).toBe('14 in 6 min');
+    expect(boardingIn(20, '14')).toBe('14 is leaving now');
+    expect(boardingIn(-90, '14')).toBe('14 is leaving now');
+  });
+});
+
 describe('JourneyList', () => {
+  it('says when the first line leaves, when the trips are for now', () => {
+    render(<JourneyList journeys={[journey(8 * 3600)]} chosen={0} onChoose={vi.fn()} nowSeconds={8 * 3600 - 120} />);
+    expect(screen.getByText('14 in 7 min')).toBeTruthy();
+  });
+
   const journeys = [journey(8 * 3600), journey(8 * 3600 + 900)];
 
   it('folds the steps of the chosen option when it is pressed again, and opens them on another press', () => {

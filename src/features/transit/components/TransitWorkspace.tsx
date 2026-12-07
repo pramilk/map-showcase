@@ -101,10 +101,10 @@ const BUILT_WALK_MINUTES = MAX_END_WALK_SECONDS / 60;
 const PHONE = {
   mode: 'max-md:order-1',
   ends: 'max-md:order-2',
-  hint: 'max-md:order-3',
-  results: 'max-md:order-4',
-  problem: 'max-md:order-5',
-  when: 'max-md:order-6',
+  when: 'max-md:order-3',
+  hint: 'max-md:order-4',
+  results: 'max-md:order-5',
+  problem: 'max-md:order-6',
   walk: 'max-md:order-7',
   limit: 'max-md:order-8',
   departure: 'max-md:order-9',
@@ -1019,7 +1019,13 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                       </p>
                     ) : (
                       <div className="flex flex-col gap-3">
-                        <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} fares={info?.fares} />
+                        <JourneyList
+                          journeys={journeys}
+                          chosen={chosen}
+                          onChoose={setChosen}
+                          fares={info?.fares}
+                          nowSeconds={when === 'now' && timeKnown ? at * 60 : undefined}
+                        />
                         {tripLive && <LiveNote status={tripLive} where="on your trip's routes" />}
                       </div>
                     )

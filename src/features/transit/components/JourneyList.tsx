@@ -26,6 +26,12 @@ export function RouteBadge({ leg }: { leg: RideLeg }) {
   );
 }
 
+/** "14 leaves in 6 min": by the timetable, so a vehicle that is late or early is not reflected. */
+export function boardingIn(seconds: number, route: string): string {
+  const minutes = Math.max(0, Math.round(seconds / 60));
+  return minutes === 0 ? `${route} is leaving now` : `${route} in ${minutes} min`;
+}
+
 const walkMinutes = (leg: Leg) => Math.max(1, Math.round((leg.arrive - leg.depart) / 60));
 const rides = (journey: Journey) => journey.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
 
@@ -177,10 +183,12 @@ interface Props {
   onChoose: (index: number) => void;
   /** Where the region's fares are known: the trips are priced. */
   fares?: FareInfo | undefined;
+  /** Seconds after midnight now, when the trips are for leaving now: each says how long until it goes. */
+  nowSeconds?: number | undefined;
 }
 
 /** The options, soonest first; the chosen one opens to its steps and is drawn on the map. */
-export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
+export function JourneyList({ journeys, chosen, onChoose, fares, nowSeconds }: Props) {
   // Pressing the chosen option again folds its steps away; it stays chosen and drawn on the map.
   const [foldedIndex, setFoldedIndex] = useState<number | null>(null);
   const folded = foldedIndex === chosen;
@@ -227,6 +235,14 @@ export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
                       : changes === 0
                         ? 'Direct'
                         : `${changes} ${changes === 1 ? 'change' : 'changes'}`}
+                    {nowSeconds !== undefined && lines[0] && (
+                      <>
+                        {' · '}
+                        <span className="font-semibold text-accent">
+                          {boardingIn(lines[0].depart - nowSeconds, lines[0].route)}
+                        </span>
+                      </>
+                    )}
                   </span>
                   {fares && journey.fare && lines.length > 0 && (
                     <span className="text-sm font-bold text-ink tabular-nums">
