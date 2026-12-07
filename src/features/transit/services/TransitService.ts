@@ -45,6 +45,8 @@ const FAILED = 'The timetable could not be loaded. Check your connection and try
 const RIDE_COLOR = '#14513f';
 /** The longest walk offered instead of a ride. */
 const LONGEST_WALK_SECONDS = 60 * 60;
+/** The back-ride search starts from the end of the service day: 6 am the next morning, in seconds after midnight. */
+const LAST_BACK_ARRIVE_BY = 30 * 3600;
 /** How much longer walks take at this speed than at the usual one; the usual where none is given. */
 const paceOfWalk = (walkKmh?: number) =>
   walkKmh && walkKmh > 0 ? Math.round((USUAL_WALK_KMH / walkKmh) * 1000) / 1000 : 1;
@@ -430,11 +432,19 @@ export class TransitService {
     if (ready.fares) {
       for (const journey of journeys) journey.fare = journeyFare(ready.fares, ready.network.day, journey);
     }
+    const lastBack = this.#lastBack(ready.planner, ends);
     return {
       type: 'plan',
       info: { ...ready.info, streets: start.streets && end.streets },
       journeys,
+      lastBack,
     };
+  }
+
+  /** The latest ride from B back to A in the day's timetable, or null when only a walk would do. */
+  #lastBack(planner: Prepared['planner'], ends: TripEnds): PlanAnswer['lastBack'] {
+    const [last] = planner.planArriving({ ...ends, access: ends.egress, egress: ends.access }, LAST_BACK_ARRIVE_BY, 1);
+    return last && last.legs.some((leg) => leg.kind === 'ride') ? { depart: last.depart, arrive: last.arrive } : null;
   }
 }
 

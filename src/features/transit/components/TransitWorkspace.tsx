@@ -98,6 +98,8 @@ const BUILT_WALK_MINUTES = MAX_END_WALK_SECONDS / 60;
  * The order of the panel's parts on a phone, where the results come before the settings that change them and the
  * introduction comes last, as the sheet is short. Wider screens keep the order they are written in.
  */
+const SECONDS_PER_DAY = 86_400;
+
 const PHONE = {
   mode: 'max-md:order-1',
   ends: 'max-md:order-2',
@@ -1026,6 +1028,19 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                           fares={info?.fares}
                           nowSeconds={when === 'now' && timeKnown ? at * 60 : undefined}
                         />
+                        {plan.answer?.lastBack && (
+                          <p className="rounded-xl bg-tint px-4 py-3 text-sm">
+                            <span className="font-semibold">Last ride back to A</span> leaves B at{' '}
+                            <span className="font-semibold tabular-nums">
+                              {formatClock(plan.answer.lastBack.depart)}
+                            </span>
+                            {plan.answer.lastBack.depart >= SECONDS_PER_DAY ? ' (after midnight)' : ''} and arrives at{' '}
+                            <span className="font-semibold tabular-nums">
+                              {formatClock(plan.answer.lastBack.arrive)}
+                            </span>
+                            , on the timetable shown.
+                          </p>
+                        )}
                         {tripLive && <LiveNote status={tripLive} where="on your trip's routes" />}
                       </div>
                     )

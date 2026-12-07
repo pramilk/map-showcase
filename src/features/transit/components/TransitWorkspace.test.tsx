@@ -67,7 +67,12 @@ const run = vi.fn<TransitSearch['run']>(async (job, _signal, onLoading) => {
     };
     return answer;
   }
-  const answer: PlanAnswer = { type: 'plan', info, journeys: [journey] };
+  const answer: PlanAnswer = {
+    type: 'plan',
+    info,
+    journeys: [journey],
+    lastBack: { depart: 24.5 * 3600, arrive: 25 * 3600 },
+  };
   return answer;
 });
 /** The last search asked for, leaving out the stops and the live vehicles drawn on the map. */
@@ -165,6 +170,7 @@ describe('TransitWorkspace', () => {
     expect(live).toMatchObject({ type: 'vehicles', want: [{ route: 0 }] });
     const option = screen.getByRole('button', { name: 'Leave 8:01 am, arrive 8:25 am, 24 min, 0 changes' });
     expect(option.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText(/Last ride back to A/).parentElement?.textContent).toContain('12:30 am (after midnight)');
     const card = option.parentElement as HTMLElement;
     expect(within(card).getByText(/Light rail towards Lynnwood City Center/)).toBeTruthy();
     expect(within(card).getByText(/Walk 9 min to Westlake/)).toBeTruthy();
@@ -173,7 +179,7 @@ describe('TransitWorkspace', () => {
 
   it('asks for the end of a trip once it has a start, and says when there is no way', async () => {
     window.history.replaceState(null, '', '#mode=trip&from=47.60970,-122.34220');
-    const none = vi.fn<TransitSearch['run']>(async () => ({ type: 'plan', info, journeys: [] }));
+    const none = vi.fn<TransitSearch['run']>(async () => ({ type: 'plan', info, journeys: [], lastBack: null }));
     const { unmount } = render(<TransitWorkspace search={{ run: none }}>heading</TransitWorkspace>);
     await settle();
     expect(screen.getByText('Now type where you are going, or click it on the map.')).toBeTruthy();

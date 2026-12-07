@@ -166,6 +166,8 @@ export interface PlanAnswer {
   type: 'plan';
   info: TimetableInfo;
   journeys: Journey[];
+  /** The last ride of the day back from B to A, when there is one: seconds after midnight, which may pass 24 hours. */
+  lastBack: { depart: number; arrive: number } | null;
 }
 
 export interface LinesAnswer {
