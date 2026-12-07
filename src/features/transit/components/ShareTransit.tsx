@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Dialog } from '../../../shared/components/Dialog';
+import { printText } from '../../../shared/print/printText';
 
 const ACTION =
   'flex min-h-10 min-w-16 cursor-pointer items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors';
@@ -87,7 +88,7 @@ export function ShareTransit({ directions }: Props) {
           </button>
         </Option>
         {directions && (
-          <Option title="Directions" note="The chosen way, step by step, as text">
+          <Option title="Directions" note="The chosen way, step by step, to copy or print">
             <button
               type="button"
               className={SECONDARY}
@@ -95,6 +96,14 @@ export function ShareTransit({ directions }: Props) {
               onClick={() => copy(directions, 'Directions copied.')}
             >
               Copy
+            </button>
+            <button
+              type="button"
+              className={SECONDARY}
+              aria-label="Print directions"
+              onClick={() => printText('Directions', directions)}
+            >
+              Print
             </button>
           </Option>
         )}

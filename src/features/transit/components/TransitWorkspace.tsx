@@ -113,7 +113,7 @@ const PHONE = {
   layers: 'max-md:order-10',
   fares: 'max-md:order-11',
   footer: 'max-md:order-12',
-  share: 'max-md:order-13',
+  share: 'max-md:order-0',
   intro: 'max-md:order-14 max-md:border-t max-md:border-line max-md:pt-4',
 } as const;
 
@@ -854,6 +854,25 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             {children}
           </div>
           <div className="contents">
+            {from && (
+              <div className={`flex items-center justify-between gap-2 ${PHONE.share}`}>
+                <ShareTransit
+                  directions={
+                    mode === 'trip' && journeys[chosen]
+                      ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
+                      : null
+                  }
+                />
+                <button
+                  type="button"
+                  className="min-h-11 cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                  onClick={() => update({ from: null, to: null })}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+
             <div className={`${PHONE.mode} md:border-t md:border-line md:pt-4`}>
               <Segmented<TransitMode>
                 legend="What to show"
@@ -1138,25 +1157,6 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                 .
               </p>
             </footer>
-
-            {from && (
-              <div className={`flex items-center justify-between gap-2 ${PHONE.share}`}>
-                <ShareTransit
-                  directions={
-                    mode === 'trip' && journeys[chosen]
-                      ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
-                      : null
-                  }
-                />
-                <button
-                  type="button"
-                  className="min-h-11 cursor-pointer text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-                  onClick={() => update({ from: null, to: null })}
-                >
-                  Clear
-                </button>
-              </div>
-            )}
           </div>
         </>
       }
