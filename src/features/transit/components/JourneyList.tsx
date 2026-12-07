@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { FARE_CATEGORIES, FARE_CATEGORY_NAMES, type FareTable, formatFare } from '../domain/fares';
 import { formatClock, formatDuration } from '../domain/formatTime';
 import type { Journey, Leg, RideLeg } from '../domain/journeys';
@@ -181,6 +181,13 @@ interface Props {
 
 /** The options, soonest first; the chosen one opens to its steps and is drawn on the map. */
 export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
+  // Pressing the chosen option again folds its steps away; it stays chosen and drawn on the map.
+  const [foldedIndex, setFoldedIndex] = useState<number | null>(null);
+  const folded = foldedIndex === chosen;
+  const choose = (index: number) => {
+    if (index === chosen) setFoldedIndex(folded ? null : index);
+    else onChoose(index);
+  };
   return (
     <ul className="flex flex-col gap-2" aria-label="Ways to go">
       {journeys.map((journey, index) => {
@@ -201,7 +208,8 @@ export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
                 aria-pressed={selected}
                 aria-label={`Leave ${formatClock(journey.depart)}, arrive ${formatClock(journey.arrive)}, ${formatDuration(journey.arrive - journey.depart)}, ${lines.length === 0 ? 'walking' : `${changes} ${changes === 1 ? 'change' : 'changes'}`}`}
                 className="flex w-full cursor-pointer flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                onClick={() => onChoose(index)}
+                aria-expanded={selected ? !folded : undefined}
+                onClick={() => choose(index)}
               >
                 <span className="flex w-full items-baseline justify-between gap-3">
                   <span className="font-display text-lg font-bold tracking-tight tabular-nums">
@@ -228,7 +236,7 @@ export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
                   )}
                 </span>
               </button>
-              {selected && <Steps journey={journey} fares={fares} />}
+              {selected && !folded && <Steps journey={journey} fares={fares} />}
             </div>
           </li>
         );
