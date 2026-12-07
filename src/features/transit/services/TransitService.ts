@@ -432,7 +432,10 @@ export class TransitService {
     await this.#walkPaths(journeys, job.from, job.to);
     if (job.live && !job.arrive) await this.#markLate(ready, job.region, journeys);
     if (ready.fares) {
-      for (const journey of journeys) journey.fare = journeyFare(ready.fares, ready.network.day, journey);
+      // Walking all the way costs nothing, and a fare would only be noise on it.
+      for (const journey of journeys) {
+        if (firstRide(journey)) journey.fare = journeyFare(ready.fares, ready.network.day, journey);
+      }
     }
     const lastBack = this.#lastBack(ready.planner, ends);
     return {

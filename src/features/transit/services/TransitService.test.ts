@@ -87,6 +87,28 @@ describe('the transit worker', () => {
     expect(walks.every((leg) => leg.kind === 'walk' && leg.path?.length === 3)).toBe(true);
   });
 
+  it('prices the ways that ride, and puts no fare on walking all the way', async () => {
+    const fares = { currency: 'USD', transferMinutes: 120, routes: {}, pairs: {}, zoneOf: {}, services: [], links: [] };
+    const service = new TransitService(async () => ({ ...timetable, fares }));
+    const plan = async (to: typeof echo, time: number) => {
+      const replies = await ask(service, {
+        type: 'plan',
+        region: 'sample',
+        kind: 'weekday',
+        from: alpha,
+        to,
+        time,
+        count: 3,
+      });
+      return (replies.at(-1) as { result: PlanAnswer }).result.journeys;
+    };
+    const riding = await plan(echo, 7 * 3600 + 55 * 60);
+    expect(riding.find((journey) => journey.legs.some((leg) => leg.kind === 'ride'))?.fare).toBeDefined();
+    const walking = await plan({ lat: 0, lon: 0.0005 }, 12 * 3600);
+    expect(walking[0]?.legs.map((leg) => leg.kind)).toEqual(['walk']);
+    expect(walking[0]?.fare).toBeUndefined();
+  });
+
   it('says plainly when there is no timetable, and tries a failed download again', async () => {
     const load = vi
       .fn<() => Promise<typeof timetable>>()
