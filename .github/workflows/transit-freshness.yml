@@ -37,7 +37,7 @@ jobs:
             if [ "$age" -gt "$MAX_BUILD_AGE_DAYS" ]; then echo "::error::$region was last built $age days ago"; failed=1; fi
             if [ "$left" -lt "$MIN_DAYS_LEFT" ]; then echo "::error::$region timetable ends in $left days"; failed=1; fi
             for file in $(echo "$body" | jq -r '[.days[].file, .walk.file, .fares.file] | map(select(. != null)) | .[]'); do
-              curl --fail --silent --head --max-time 30 --output /dev/null "$SITE/data/transit/$file" || { echo "::error::$region file $file is missing"; failed=1; }
+              curl --fail --silent --max-time 60 --output /dev/null "$SITE/data/transit/$file" || { echo "::error::$region file $file is missing"; failed=1; }
             done
           done
           exit $failed
