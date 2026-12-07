@@ -130,7 +130,9 @@ describe('TransitWorkspace', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Arrive by' }));
     fireEvent.change(screen.getByLabelText('Time to arrive by'), { target: { value: '09:15' } });
-    fireEvent.click(screen.getByRole('radio', { name: '5 min' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Longest walk to a stop, in minutes' }), {
+      target: { value: '5' },
+    });
     await settle();
     expect(lastJob()).toMatchObject({ type: 'reach', arrive: true, time: 9.25 * 3600, maxWalkMinutes: 5 });
     expect(screen.getByText('Minutes to get to the pin')).toBeTruthy();
@@ -144,6 +146,13 @@ describe('TransitWorkspace', () => {
     expect(lastJob()).not.toHaveProperty('arrive');
     expect(screen.getByText('2:37 pm')).toBeTruthy();
     expect(window.location.hash).toBe('#from=47.60970,-122.34220&when=now&at=09:15&walk=5');
+
+    fireEvent.change(screen.getByRole('slider', { name: 'Longest walk to a stop, in minutes' }), {
+      target: { value: '45' },
+    });
+    await settle();
+    expect(lastJob()).toMatchObject({ type: 'reach', maxWalkMinutes: 45 });
+    expect(screen.getByText(/Past 15 minutes from a stop/)).toBeTruthy();
   });
 
   it('lists the ways from A to B and opens the first to its steps', async () => {

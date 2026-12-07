@@ -47,6 +47,20 @@ describe('the transit worker', () => {
     expect(answer.hexes.features[0]?.geometry.coordinates[0]).toHaveLength(7);
   });
 
+  it('walks further to the first stop when a longer walk is chosen', async () => {
+    const service = new TransitService(async () => timetable);
+    // About 20 minutes' walk west of Alpha, the nearest stop.
+    const far = { ...reachJob, origin: { lat: 0, lon: -0.012 } };
+    const usual = (await ask(service, far))[1] as { result: ReachAnswer };
+    expect(usual.result.nearStop).toBe(false);
+    // Leaving at 7:30, the walk is in time for the 8:00 bus.
+    const longer = (await ask(service, { ...far, time: 7.5 * 3600, maxWalkMinutes: 30, maxMinutes: 60 }, 2))[0] as {
+      result: ReachAnswer;
+    };
+    expect(longer.result.nearStop).toBe(true);
+    expect(longer.result.hexes.features.some((hex) => hex.properties.via !== '')).toBe(true);
+  });
+
   it('plans journeys, with each walk along the streets', async () => {
     const service = new TransitService(
       async () => timetable,

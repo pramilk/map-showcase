@@ -10,7 +10,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     'Click the map where you start from. The map fills with hexagons coloured by how many minutes it takes to get there by transit and on foot.',
     'Choose when: Now, Leave at a time, or Arrive by a time. For a set time, pick the weekday, Saturday or Sunday timetable. Then choose a limit from 15 to 90 minutes.',
     'Arrive by turns the map round: the pin is where you need to be, and each hexagon shows how long the trip from there takes to arrive in time.',
-    'Set the longest walk to a stop to 5 or 10 minutes if you would rather not walk far. It counts the walk to the first stop and from the last.',
+    'Slide the longest walk to a stop anywhere from 5 to 60 minutes: shorter if you would rather not walk far, longer to reach a better line. It counts the walk to the first stop and from the last.',
     'Drag the pin. The hexagons follow as you move it, so you can compare neighbourhoods.',
     'Point at a hexagon for its time and the routes taken; the trip is drawn on the map. "Typical" is the middle of 15 departures over half an hour; "Exactly" uses the minute you set.',
     'Click a hexagon, or tap it on a phone, to open that trip in A to B with every step and the other ways to go.',
@@ -57,7 +57,7 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
     {
       question: 'How is walking counted?',
       answer:
-        'Along the streets and paths of OpenStreetMap, at 5.1 km/h (3.2 mph) or the speed set under Settings, a little slower uphill: up to 15 minutes to the first stop and from the last, or 5 or 10 if you choose a shorter longest walk, and up to 6 minutes between stops to change. Walking the whole way is still offered when it is quicker. Changing at the same stop allows two minutes. So a stop across the water, or beyond a freeway with no crossing, is only reached the long way round.',
+        'Along the streets and paths of OpenStreetMap, at 5.1 km/h (3.2 mph) or the speed set under Settings, a little slower uphill: up to 15 minutes to the first stop and from the last unless you choose a longest walk from 5 to 60 minutes, and up to 6 minutes between stops to change. The walks from every stop were worked out up to 15 minutes, so on the map a longer last walk goes on from hexagon to hexagon, only over hexagons the streets reach. Walking the whole way is still offered when it is quicker. Changing at the same stop allows two minutes. So a stop across the water, or beyond a freeway with no crossing, is only reached the long way round.',
     },
     {
       question: 'Is my location sent anywhere?',

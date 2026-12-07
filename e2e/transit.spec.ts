@@ -78,8 +78,8 @@ test('plans a trip to arrive by a time, and keeps the choice in the address', as
     'true',
     { timeout: 20_000 },
   );
-  await page.getByRole('radio', { name: '5 min', exact: true }).check({ force: true });
-  await expect(page).toHaveURL(/walk=5/);
+  await page.getByRole('slider', { name: 'Longest walk to a stop, in minutes' }).fill('45');
+  await expect(page).toHaveURL(/walk=45/);
 });
 
 test('turns on live times, and keeps them in the address', async ({ page }) => {

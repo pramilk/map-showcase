@@ -297,6 +297,25 @@ describe('reach', () => {
     expect([...none.via].every((via) => via === '')).toBe(true);
   });
 
+  it('walks on past the walks built from each stop, hexagon to hexagon, for a longer last walk', () => {
+    const query = { time: at('07:58'), windowMinutes: 0, maxMinutes: 30 };
+    const usual = reach.reach(query, reach.straightAccess(place('Alpha')));
+    const long = reach.reach({ ...query, maxWalkSeconds: 3600 }, reach.straightAccess(place('Alpha')));
+    // Delta is more than 15 minutes' walk from every stop reached; no bus goes there.
+    expect(minutesAt(usual, 'Delta')).toBeNull();
+    expect(minutesAt(long, 'Delta')).toBeLessThanOrEqual(30);
+    // Nothing reached before is reached later.
+    const before = new Map(Array.from(usual.q, (q, i) => [`${q},${usual.r[i]}`, usual.typical[i]!]));
+    Array.from(long.q).forEach((q, i) => {
+      const was = before.get(`${q},${long.r[i]}`);
+      if (was !== undefined) expect(long.typical[i]).toBeLessThanOrEqual(was);
+    });
+    // A shorter longest walk reaches no more, and no sooner.
+    const twenty = reach.reach({ ...query, maxWalkSeconds: 20 * 60 }, reach.straightAccess(place('Alpha')));
+    expect(twenty.q.length).toBeLessThanOrEqual(long.q.length);
+    expect(minutesAt(twenty, 'Delta')).toBeGreaterThanOrEqual(minutesAt(long, 'Delta') ?? 0);
+  });
+
   it('stops when told to', () => {
     const controller = new AbortController();
     controller.abort();

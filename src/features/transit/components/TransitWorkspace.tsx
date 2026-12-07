@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapProgress } from '../../../shared/components/MapProgress';
+import { SliderField } from '../../../shared/components/SliderField';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { useAddressNames } from '../../../shared/geocode/useAddressNames';
@@ -31,8 +32,9 @@ import {
   type TransitViewState,
   type TransitWhen,
   TYPICAL_WINDOW,
-  WALKS,
+  WALK_RANGE,
 } from '../domain/transitViewState';
+import { MAX_END_WALK_SECONDS } from '../domain/walking';
 import { useTransitSearch } from '../hooks/useTransitSearch';
 import { secondsNow } from '../services/liveFeeds';
 import { browserTransitSearch, type TransitSearch } from '../services/TransitClient';
@@ -87,7 +89,8 @@ const LIVE_REFRESH_MS = 20_000;
 const LIVE_STOP_KEEP_MS = 15_000;
 
 /** The longest of the walks offered. */
-const LONGEST_WALK = Math.max(...WALKS);
+/** How far the walks from every stop were worked out when the timetables were built. */
+const BUILT_WALK_MINUTES = MAX_END_WALK_SECONDS / 60;
 /** While leaving now, the time is looked at again this often. */
 const NOW_REFRESH_MS = 60_000;
 /** How long the pointer rests on a hexagon before the trip there is planned and drawn. */
@@ -839,11 +842,21 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               )}
             </div>
 
-            <Segmented<number>
-              legend="Longest walk to a stop"
-              options={WALKS.map((minutes) => ({ value: minutes, label: `${minutes} min` }))}
+            <SliderField
+              label="Longest walk to a stop"
+              name="Longest walk to a stop, in minutes"
+              valueText={`${maxWalk} min`}
+              min={WALK_RANGE.min}
+              max={WALK_RANGE.max}
+              step={WALK_RANGE.step}
               value={maxWalk}
               onChange={(next) => update({ walk: next })}
+              ends={[`${WALK_RANGE.min} min`, `${WALK_RANGE.max} min`]}
+              hint={
+                mode === 'reach' && maxWalk > BUILT_WALK_MINUTES
+                  ? `Past ${BUILT_WALK_MINUTES} minutes from a stop, the walk on the map is measured hexagon to hexagon.`
+                  : undefined
+              }
             />
 
             {mode === 'trip' && (
@@ -920,7 +933,9 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
                     {arrive
                       ? `No way by transit arriving in the three hours before ${formatClock(at * 60)}.`
                       : `No way by transit within three hours of ${formatClock(at * 60)}.`}{' '}
-                    {maxWalk < LONGEST_WALK ? 'Try a longer walk, or another time or day.' : 'Try another time or day.'}
+                    {maxWalk < WALK_RANGE.max
+                      ? 'Try a longer walk, or another time or day.'
+                      : 'Try another time or day.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-3">

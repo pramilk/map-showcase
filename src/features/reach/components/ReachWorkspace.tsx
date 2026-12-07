@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { SliderField } from '../../../shared/components/SliderField';
 import { MapProgress } from '../../../shared/components/MapProgress';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
@@ -135,21 +136,15 @@ export function ReachWorkspace({ children, router = browserReachRouter }: Props)
                 </button>
               </div>
             )}
-            <label className="flex flex-col gap-1">
-              <span className="flex items-baseline justify-between">
-                <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">Travel time</span>
-                <strong className="font-display text-2xl font-bold tracking-tight tabular-nums">{minutes} min</strong>
-              </span>
-              <input
-                type="range"
-                className="h-8 w-full accent-accent"
-                min={MIN_MINUTES}
-                max={MAX_MINUTES}
-                value={minutes}
-                aria-label="Travel time in minutes"
-                onChange={(event) => update({ minutes: Number(event.target.value) })}
-              />
-            </label>
+            <SliderField
+              label="Travel time"
+              name="Travel time in minutes"
+              valueText={`${minutes} min`}
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
+              value={minutes}
+              onChange={(next) => update({ minutes: next })}
+            />
             <ReachResults modes={modes} areas={areas} unit={unit} onToggle={toggle} />
             {problem && (
               <p role="alert" className="text-sm text-route">

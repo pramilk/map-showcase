@@ -237,10 +237,16 @@ export class TransitService {
     return walk;
   }
 
-  /** What a walk from a place reaches, timed at the reach's pace: as far as at the usual pace, sooner or later. */
-  async #access(place: Place, reach: TransitReach): Promise<{ access: Access; streets: boolean }> {
-    const walked = await this.#walk(place, reach, MAX_END_WALK_SECONDS);
-    if (!walked) return { access: reach.straightAccess(place), streets: false };
+  /**
+   * What a walk from a place reaches, timed at the reach's pace. It goes as far as 15 minutes at the usual pace, or as
+   * far as `maxWalk` seconds at the reach's pace where that is further.
+   */
+  async #access(place: Place, reach: TransitReach, maxWalk: number): Promise<{ access: Access; streets: boolean }> {
+    const reachSeconds = Number.isFinite(maxWalk)
+      ? Math.max(MAX_END_WALK_SECONDS, Math.ceil(maxWalk / reach.network.pace))
+      : MAX_END_WALK_SECONDS;
+    const walked = await this.#walk(place, reach, reachSeconds);
+    if (!walked) return { access: reach.straightAccess(place, reachSeconds), streets: false };
     const { network } = reach;
     const hexes =
       network.pace === 1
@@ -257,14 +263,14 @@ export class TransitService {
 
   async #reach(prepared: Prepared, job: ReachJob): Promise<ReachAnswer> {
     const ready = { ...prepared, ...prepared.at(paceOfWalk(job.walkKmh)) };
-    const { access, streets } = await this.#access(job.origin, ready.reach);
+    const { access, streets } = await this.#access(job.origin, ready.reach, maxWalkOf(job.maxWalkMinutes));
     const result = ready.reach.reach(
       {
         time: job.time,
         arrive: job.arrive ?? false,
         windowMinutes: job.windowMinutes,
         maxMinutes: job.maxMinutes,
-        maxWalkSeconds: maxWalkOf(job.maxWalkMinutes),
+        ...(job.maxWalkMinutes && job.maxWalkMinutes > 0 && { maxWalkSeconds: job.maxWalkMinutes * 60 }),
       },
       access,
     );
@@ -384,7 +390,11 @@ export class TransitService {
 
   async #plan(prepared: Prepared, job: PlanJob): Promise<PlanAnswer> {
     const ready = { ...prepared, ...prepared.at(paceOfWalk(job.walkKmh)) };
-    const [start, end] = await Promise.all([this.#access(job.from, ready.reach), this.#access(job.to, ready.reach)]);
+    const maxWalk = maxWalkOf(job.maxWalkMinutes);
+    const [start, end] = await Promise.all([
+      this.#access(job.from, ready.reach, maxWalk),
+      this.#access(job.to, ready.reach, maxWalk),
+    ]);
     // All the way on foot: along the streets if B is within the walk from A, otherwise estimated in a straight line.
     const { plane } = ready.network;
     const { q, r } = ready.reach.grid.at(plane.x(job.to.lon), plane.y(job.to.lat));
@@ -395,7 +405,6 @@ export class TransitService {
           Math.hypot(plane.x(job.to.lon) - plane.x(job.from.lon), plane.y(job.to.lat) - plane.y(job.from.lat)),
         ),
       );
-    const maxWalk = maxWalkOf(job.maxWalkMinutes);
     const ends: TripEnds = {
       access: within(start.access.stops, maxWalk),
       egress: within(end.access.stops, maxWalk),

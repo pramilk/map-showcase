@@ -13,8 +13,8 @@ export const WHENS: readonly TransitWhen[] = ['now', 'leave', 'arrive'];
 /** The time limits offered for the reach map, in minutes. */
 export const LIMITS = [15, 30, 60, 90] as const;
 export const DAY_KINDS: readonly DayKind[] = ['weekday', 'saturday', 'sunday'];
-/** The longest walks offered to the first stop and from the last, in minutes. The walks are built up to 15. */
-export const WALKS = [5, 10, 15] as const;
+/** The longest walk to the first stop and from the last that can be chosen, in minutes, and the step between. */
+export const WALK_RANGE = { min: 5, max: 60, step: 5 } as const;
 /** How wide the window of a typical journey is, in minutes. */
 export const TYPICAL_WINDOW = 30;
 
@@ -92,7 +92,10 @@ export function decodeTransitView(fragment: string): TransitViewState {
     day: DAY_KINDS.includes(day as DayKind) ? (day as DayKind) : EMPTY_TRANSIT.day,
     at: minutesOf(params.get('at') ?? '') ?? EMPTY_TRANSIT.at,
     limit: (LIMITS as readonly number[]).includes(limit) ? limit : EMPTY_TRANSIT.limit,
-    walk: (WALKS as readonly number[]).includes(walk) ? walk : EMPTY_TRANSIT.walk,
+    walk:
+      Number.isInteger(walk) && walk >= WALK_RANGE.min && walk <= WALK_RANGE.max && walk % WALK_RANGE.step === 0
+        ? walk
+        : EMPTY_TRANSIT.walk,
     exact: params.get('exact') === '1',
     lines: params.get('lines') === '1',
     live: params.get('live') === '1',

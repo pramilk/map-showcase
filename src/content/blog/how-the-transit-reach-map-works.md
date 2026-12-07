@@ -120,7 +120,11 @@ The map turns round too: the pin is where you need to be, and each hexagon shows
 
 ## The longest walk
 
-Someone with a heavy bag or a sore knee may not walk 15 minutes to a stop. The longest walk, 5, 10 or 15 minutes, limits the walk to the first stop and from the last, for both the map and A to B. Walking the whole way is still shown when it is quicker than any ride. The walks were worked out up to 15 minutes when the timetables were built, so a longer limit would need them built again.
+Someone with a heavy bag or a sore knee may not walk 15 minutes to a stop; someone else would happily walk half an hour to reach the light rail. The longest walk, anywhere from 5 to 60 minutes, limits the walk to the first stop and from the last, for both the map and A to B. Walking the whole way is still shown when it is quicker than any ride.
+
+The walk from your pin, and from both ends of a trip, is worked out along the streets as far as you ask: 60 minutes of streets around Pike Place Market take about 170 ms once the tiles are loaded, against about 25 ms for 15.
+
+The walk from the last stop to each hexagon is harder, because those walks were worked out once, up to 15 minutes, when the timetables were built; taking them to 60 minutes would make the file about sixteen times larger. So past 15 minutes the walk goes on from hexagon to hexagon, a step of about 400 m at a time, and only over hexagons some street reaches, so it never crosses a lake. Every step takes the same time, so the hexagons can be taken in order of time without a priority queue: those reached from stops, sorted, are merged with a plain queue of those walked on to, which comes out in order by itself. With 60-minute walks, the typical 90-minute map takes about 60 to 90 ms instead of 30.
 
 ## What it does not know
 

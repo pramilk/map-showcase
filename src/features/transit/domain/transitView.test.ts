@@ -35,6 +35,12 @@ describe('the page address', () => {
     expect(decodeTransitView('#when=now').when).toBe('now');
   });
 
+  it('keeps a longest walk from 5 to 60 minutes, in steps of 5', () => {
+    expect(decodeTransitView('#walk=45').walk).toBe(45);
+    expect(encodeTransitView({ ...EMPTY_TRANSIT, walk: 45 })).toBe('walk=45');
+    for (const bad of ['0', '65', '12', 'far']) expect(decodeTransitView(`#walk=${bad}`).walk).toBe(15);
+  });
+
   it('ignores values it does not know', () => {
     expect(decodeTransitView('#mode=fly&when=later&day=friday&at=25:00&t=17&walk=7&exact=yes')).toEqual(EMPTY_TRANSIT);
   });

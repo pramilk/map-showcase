@@ -41,6 +41,7 @@ for (const [label, query] of [
   ['typical, 90 min', { time: eight, windowMinutes: 30, maxMinutes: 90 }],
   ['arrive by, exact, 45 min', { time: nine, arrive: true, windowMinutes: 0, maxMinutes: 45 }],
   ['arrive by, typical, 90 min', { time: nine, arrive: true, windowMinutes: 30, maxMinutes: 90 }],
+  ['typical, 90 min, 60 min walks', { time: eight, windowMinutes: 30, maxMinutes: 90, maxWalkSeconds: 3600 }],
 ] as const) {
   for (let run = 0; run < 3; run++) {
     const result = time(`reach ${label}`, () => reach.reach(query, reach.straightAccess(market)));

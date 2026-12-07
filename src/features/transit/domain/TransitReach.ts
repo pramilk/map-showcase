@@ -7,6 +7,9 @@
 // The map can also be turned round: where can you start from to be at a place by a time. That runs the scan backwards
 // (ReverseConnectionScan.ts), and the walk at each end the other way, which on foot takes as long.
 //
+// The walks from each stop to the hexagons around it were worked out up to 15 minutes. For a longer last walk, the
+// walk goes on from hexagon to hexagon, through the hexagons the streets reach, so it never crosses open water.
+//
 // The "typical" time is the median over several departures across a window, as transport planners measure access,
 // because the time from one minute can be lucky or unlucky: leave at 8:01 and the bus may have just gone.
 
@@ -33,7 +36,10 @@ export interface ReachQuery {
   /** 0 for the exact time; otherwise the width of the window sampled, in minutes. */
   windowMinutes: number;
   maxMinutes: number;
-  /** The longest walk to the first stop and from the last; walking the whole way is not limited by it. */
+  /**
+   * The longest walk to the first stop and from the last, at the network's pace; walking the whole way is not limited
+   * by it. Where left out, as far as the walks from the stops were built: 15 minutes at the usual pace.
+   */
   maxWalkSeconds?: number;
 }
 
@@ -70,6 +76,8 @@ export class TransitReach {
   readonly #linkStart: Uint32Array;
   readonly #linkHex: Uint32Array;
   readonly #linkTime: Uint16Array;
+  /** The six neighbours of each hexagon, by number, or -1: made the first time a last walk goes past the links. */
+  #neighbours: Int32Array | null = null;
 
   constructor(readonly network: TransitNetwork) {
     const { walk } = network;
@@ -96,12 +104,15 @@ export class TransitReach {
     return this.#hexQ.length;
   }
 
-  /** The stops and hexagons within a straight walk of a place, for when no walk along the streets can be had. */
-  straightAccess(place: { lat: number; lon: number }): Access {
+  /**
+   * The stops and hexagons within a straight walk of a place, for when no walk along the streets can be had.
+   * `maxSeconds` is at the usual pace.
+   */
+  straightAccess(place: { lat: number; lon: number }, maxSeconds = MAX_END_WALK_SECONDS): Access {
     const { plane } = this.network;
     const x = plane.x(place.lon);
     const y = plane.y(place.lat);
-    const radius = walkableMetres(MAX_END_WALK_SECONDS);
+    const radius = walkableMetres(maxSeconds);
     const span = Math.ceil(radius / this.grid.spacing) + 1;
     const home = this.grid.at(x, y);
     const hexes = new Map<number, number>();
@@ -113,11 +124,11 @@ export class TransitReach {
         if (metres <= radius) hexes.set(hexKey(q, r), this.network.paced(walkSeconds(metres)));
       }
     }
-    return { stops: this.network.straightWalk(place, MAX_END_WALK_SECONDS), hexes };
+    return { stops: this.network.straightWalk(place, maxSeconds), hexes };
   }
 
   reach(
-    { time, arrive = false, windowMinutes, maxMinutes, maxWalkSeconds = Number.POSITIVE_INFINITY }: ReachQuery,
+    { time, arrive = false, windowMinutes, maxMinutes, maxWalkSeconds }: ReachQuery,
     access: Access,
     signal?: AbortSignal,
   ): ReachedHexes {
@@ -128,7 +139,10 @@ export class TransitReach {
     const linkStart = this.#linkStart;
     const linkHex = this.#linkHex;
     const linkTime = this.#linkTime;
-    const firstStops = within(access.stops, maxWalkSeconds);
+    // Where no longest walk is given, the walks go as far as they were built.
+    const linkLimit = this.network.paced(MAX_END_WALK_SECONDS);
+    const maxWalk = maxWalkSeconds ?? linkLimit;
+    const firstStops = within(access.stops, maxWalk);
     const forward = this.#scan;
     if (arrive) this.#reverse ??= new ReverseConnectionScan(this.network);
     const backward = arrive ? this.#reverse : null;
@@ -150,6 +164,9 @@ export class TransitReach {
     const chainOf = new Int32Array(stops);
     const best = new Uint32Array(hexes);
     const bestStop = new Int32Array(hexes);
+    /** The seconds of the last walk to each hexagon, to keep it within the longest walk as it goes on. */
+    const bestWalk = new Uint32Array(hexes);
+    const walkOn = maxWalk > linkLimit;
     const sampleAt = (k: number) => (arrive ? time - k * SAMPLE_STEP_SECONDS : time + k * SAMPLE_STEP_SECONDS);
     for (let k = 0; k < samples; k++) {
       signal?.throwIfAborted();
@@ -174,15 +191,17 @@ export class TransitReach {
         if (spent > limit) continue;
         for (let i = linkStart[s]!; i < linkStart[s + 1]!; i++) {
           const walk = linkTime[i]!;
-          if (walk > maxWalkSeconds) continue;
+          if (walk > maxWalk) continue;
           const total = spent + walk;
           const h = linkHex[i]!;
           if (total < best[h]!) {
             best[h] = total;
             bestStop[h] = s;
+            bestWalk[h] = walk;
           }
         }
       }
+      if (walkOn) this.#walkOn(best, bestStop, bestWalk, limit, maxWalk);
       const row = k * hexes;
       for (let h = 0; h < hexes; h++) {
         const ride = best[h] === UNREACHED ? 0xffff : Math.min(0xffff, best[h]!);
@@ -271,6 +290,65 @@ export class TransitReach {
     }
     chainOf[stop] = found;
     return found;
+  }
+
+  /**
+   * Walks on from every hexagon reached to its neighbours, while the time stays within `limit` and the last walk within
+   * `maxWalk`, keeping the stop each walk began at. Every step takes as long, so the hexagons are taken in order of
+   * time by merging those reached from stops, sorted, with a queue of those walked on to, which comes out in order.
+   */
+  #walkOn(best: Uint32Array, bestStop: Int32Array, bestWalk: Uint32Array, limit: number, maxWalk: number): void {
+    const neighbours = this.#neighbourTable();
+    const step = this.network.paced(walkSeconds(this.grid.spacing));
+    const sources: number[] = [];
+    for (let h = 0; h < best.length; h++) if (best[h] !== UNREACHED) sources.push(h);
+    sources.sort((a, b) => best[a]! - best[b]!);
+    const sourceTime = sources.map((h) => best[h]!);
+    const queue: number[] = [];
+    const queueTime: number[] = [];
+    const done = new Uint8Array(best.length);
+    let si = 0;
+    let qi = 0;
+    while (si < sources.length || qi < queue.length) {
+      const fromSources = qi >= queue.length || (si < sources.length && sourceTime[si]! <= queueTime[qi]!);
+      const h = fromSources ? sources[si]! : queue[qi]!;
+      const time = fromSources ? sourceTime[si++]! : queueTime[qi++]!;
+      if (done[h] || time !== best[h]) continue;
+      done[h] = 1;
+      const next = time + step;
+      const walked = bestWalk[h]! + step;
+      if (next > limit || walked > maxWalk) continue;
+      for (let i = h * 6; i < h * 6 + 6; i++) {
+        const n = neighbours[i]!;
+        if (n < 0 || next >= best[n]!) continue;
+        best[n] = next;
+        bestStop[n] = bestStop[h]!;
+        bestWalk[n] = walked;
+        queue.push(n);
+        queueTime.push(next);
+      }
+    }
+  }
+
+  #neighbourTable(): Int32Array {
+    if (!this.#neighbours) {
+      const table = new Int32Array(this.hexCount * 6).fill(-1);
+      const steps = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, -1],
+        [-1, 1],
+      ] as const;
+      for (let h = 0; h < this.hexCount; h++) {
+        steps.forEach(([dq, dr], i) => {
+          table[h * 6 + i] = this.#index.get(hexKey(this.#hexQ[h]! + dq, this.#hexR[h]! + dr)) ?? -1;
+        });
+      }
+      this.#neighbours = table;
+    }
+    return this.#neighbours;
   }
 
   /**
