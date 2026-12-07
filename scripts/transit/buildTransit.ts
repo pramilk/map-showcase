@@ -18,7 +18,7 @@ import { buildFares } from '../../src/features/transit/build/gtfsFares';
 import { type GtfsFeed, gtfsToDay } from '../../src/features/transit/build/gtfsToDay';
 import { typicalDates } from '../../src/features/transit/build/typicalDates';
 import type { TransitDay } from '../../src/features/transit/domain/transitDay';
-import { manifestFile, type TransitManifest, tripCount } from '../../src/features/transit/domain/transitDay';
+import { MANIFEST_NAME, type TransitManifest, tripCount } from '../../src/features/transit/domain/transitDay';
 import { encodeTransitDay, encodeWalkData } from '../../src/features/transit/domain/transitFormat';
 import { transitRegion } from '../../src/features/transit/domain/transitRegions';
 import { PmtilesTileProvider } from '../../src/shared/routing/PmtilesTileProvider';
@@ -76,7 +76,7 @@ for (const [kind, date] of Object.entries(dates)) {
   // not from the gzip bytes, whose header differs between Windows and Linux: the same data then has the same name wherever
   // it is built, and a weekly rebuild with nothing new changes no name.
   const hash = createHash('sha256').update(encoded).digest('hex').slice(0, 10);
-  const file = `${region.id}-${kind}-${date}-${hash}.bin.gz`;
+  const file = `${kind}-${date}-${hash}.bin.gz`;
   await writeFile(join(outFolder, file), zipped);
   manifest.days.push({ kind: day.kind, date: day.date, file, bytes: zipped.length });
   const stops = day.patternStops.length;
@@ -91,7 +91,7 @@ const fares = buildFares(feeds);
 if (fares) {
   const text = JSON.stringify(fares);
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 10);
-  const file = `${region.id}-fares-${hash}.json`;
+  const file = `fares-${hash}.json`;
   await writeFile(join(outFolder, file), text);
   manifest.fares = { file, bytes: text.length };
   console.log(
@@ -110,7 +110,7 @@ if (firstDay && !flags.includes('--no-walks')) {
   const encoded = encodeWalkData(walk);
   const zipped = gzipSync(encoded, { level: 9 });
   const hash = createHash('sha256').update(encoded).digest('hex').slice(0, 10);
-  const file = `${region.id}-walk-${hash}.bin.gz`;
+  const file = `walk-${hash}.bin.gz`;
   await writeFile(join(outFolder, file), zipped);
   manifest.walk = { file, bytes: zipped.length };
   console.log(
@@ -118,5 +118,5 @@ if (firstDay && !flags.includes('--no-walks')) {
       `${(zipped.length / 1e6).toFixed(2)} MB gzipped${stranded.length ? `; ${stranded.length} stops with no street near, e.g. ${stranded[0]}` : ''}`,
   );
 }
-await writeFile(join(outFolder, manifestFile(region.id)), `${JSON.stringify(manifest, null, 2)}\n`);
+await writeFile(join(outFolder, MANIFEST_NAME), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`Written to ${outFolder}`);

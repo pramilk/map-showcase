@@ -102,7 +102,11 @@ export interface TransitManifest {
 
 /** Where the site serves transit files from. */
 export const TRANSIT_PATH = '/data/transit/';
-export const manifestFile = (region: string) => `${region}.json`;
+/** A region's files are kept together under its own folder, and its manifest is called this in it. */
+export const MANIFEST_NAME = 'manifest.json';
+export const manifestFile = (region: string) => `${region}/${MANIFEST_NAME}`;
+/** A file of a region, by its name in the manifest. */
+export const regionFile = (region: string, file: string) => `${region}/${file}`;
 
 export const stopCount = (day: TransitDay) => day.stopNames.length;
 export const tripCount = (day: TransitDay) => day.tripPattern.length;

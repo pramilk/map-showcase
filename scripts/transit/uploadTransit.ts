@@ -10,6 +10,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { manifestFiles, sameFiles, staleFiles } from '../../src/features/transit/build/retention';
+import { MANIFEST_NAME } from '../../src/features/transit/domain/transitDay';
 
 const BUCKET = 'map-showcase-transit';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
@@ -23,9 +24,11 @@ if (!/^[a-z0-9-]+$/.test(region)) {
 const folder = join(process.cwd(), '.transit', 'out', region);
 const files = readdirSync(folder);
 const timetables = files.filter((file) => file.endsWith('.bin.gz'));
-const manifest = `${region}.json`;
-const previousManifest = `${region}-previous.json`;
-const fares = files.filter((file) => file.includes('-fares-') && file.endsWith('.json'));
+const manifest = MANIFEST_NAME;
+// A region's files are kept together in a folder of its name in the bucket.
+const keyOf = (file: string) => `${region}/${file}`;
+const previousManifest = 'previous.json';
+const fares = files.filter((file) => file.startsWith('fares-') && file.endsWith('.json'));
 if (timetables.length === 0 || !files.includes(manifest)) {
   console.error(`Nothing built in ${folder}. Run npm run build:transit -- ${region} first.`);
   process.exit(1);
@@ -36,7 +39,9 @@ const wrangler = (args: string[], stdio: 'inherit' | 'pipe' = 'inherit') =>
     stdio,
   });
 
-const put = (key: string, path: string, type: string, cache: string) => {
+/** Puts a file in the region's folder in the bucket. */
+const put = (file: string, path: string, type: string, cache: string) => {
+  const key = keyOf(file);
   console.log(`Uploading ${key}`);
   wrangler([
     'r2',
@@ -54,9 +59,10 @@ const put = (key: string, path: string, type: string, cache: string) => {
 };
 
 const scratch = mkdtempSync(join(tmpdir(), 'transit-upload-'));
-/** The text of an object in the bucket, or null where there is none (or it could not be read). */
-const read = (key: string): string | null => {
-  const path = join(scratch, key);
+/** The text of a file in the region's folder in the bucket, or null where there is none (or it could not be read). */
+const read = (file: string): string | null => {
+  const path = join(scratch, file);
+  const key = keyOf(file);
   try {
     wrangler(['r2', 'object', 'get', `${BUCKET}/${key}`, '--file', path, '--remote'], 'pipe');
     return readFileSync(path, 'utf8');
@@ -91,8 +97,8 @@ try {
     writeFileSync(path, liveText);
     put(previousManifest, path, 'application/json', MANIFEST_CACHE);
     for (const file of older ? staleFiles(older, next, live) : []) {
-      console.log(`Deleting ${file}`);
-      wrangler(['r2', 'object', 'delete', `${BUCKET}/${file}`, '--remote']);
+      console.log(`Deleting ${keyOf(file)}`);
+      wrangler(['r2', 'object', 'delete', `${BUCKET}/${keyOf(file)}`, '--remote']);
     }
   } else {
     console.log('The same files as before: nothing to clean up.');

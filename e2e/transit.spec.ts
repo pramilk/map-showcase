@@ -19,7 +19,7 @@ async function serveSample(page: Page) {
         : `${head},${(LAT + Number(lat)).toFixed(4)},${(LON + Number(lon)).toFixed(4)}`,
   );
   const day = gtfsToDay([sampleFeed({ ...SAMPLE_FILES, 'stops.txt': stops })], { region: 'seattle', date: '20261209' });
-  const file = 'seattle-weekday-test.bin.gz';
+  const file = 'weekday-test.bin.gz';
   const manifest = {
     region: 'seattle',
     builtOn: '2026-12-02',
@@ -30,8 +30,8 @@ async function serveSample(page: Page) {
   const body = gzipSync(encodeTransitDay(day));
   await page.route('**/data/transit/**', (route) => {
     const url = route.request().url();
-    if (url.endsWith('/seattle.json')) return route.fulfill({ json: manifest });
-    if (url.endsWith(`/${file}`)) return route.fulfill({ body, contentType: 'application/octet-stream' });
+    if (url.endsWith('/seattle/manifest.json')) return route.fulfill({ json: manifest });
+    if (url.endsWith(`/seattle/${file}`)) return route.fulfill({ body, contentType: 'application/octet-stream' });
     return route.fulfill({ status: 404, body: 'Not found' });
   });
 }

@@ -2,7 +2,7 @@
 // of the region's days share. Both arrive gzipped and are unzipped here.
 
 import { type FareTable, parseFareTable } from '../domain/fares';
-import { type DayKind, manifestFile, TRANSIT_PATH, type TransitManifest } from '../domain/transitDay';
+import { type DayKind, manifestFile, regionFile, TRANSIT_PATH, type TransitManifest } from '../domain/transitDay';
 import { decodeTransitDay, decodeWalkData, TransitFormatError } from '../domain/transitFormat';
 import type { WalkData } from '../domain/walkData';
 import { type Timetable, TransitDataError } from './TransitService';
@@ -71,9 +71,9 @@ export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(
     const entry = manifest.days.find((candidate) => candidate.kind === kind);
     if (!entry) throw new TransitDataError(`There is no ${DAY_NAMES[kind]} service in this area.`);
     const [day, walk, fareTable] = await Promise.all([
-      unzipped(entry.file).then(decodeTransitDay),
-      manifest.walk ? walkOf(manifest.walk.file) : null,
-      manifest.fares ? faresOf(manifest.fares.file) : null,
+      unzipped(regionFile(region, entry.file)).then(decodeTransitDay),
+      manifest.walk ? walkOf(regionFile(region, manifest.walk.file)) : null,
+      manifest.fares ? faresOf(regionFile(region, manifest.fares.file)) : null,
     ]);
     // Walks made for other stops would send people to the wrong places.
     return { day, walk: walk && walk.stops === day.stopNames.length ? walk : null, fares: fareTable };

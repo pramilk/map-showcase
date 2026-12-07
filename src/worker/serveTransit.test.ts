@@ -18,10 +18,23 @@ describe('serving transit timetables', () => {
     expect(manifest.headers.get('content-type')).toBe('application/json');
   });
 
+  it('serves a region from its own folder, and keeps its fares for good', async () => {
+    const timetable = await serveTransit(at('seattle/weekday-20270104-abc.bin.gz'), bucket());
+    expect(timetable.headers.get('cache-control')).toContain('immutable');
+    const manifest = await serveTransit(at('seattle/manifest.json'), bucket());
+    expect(manifest.headers.get('cache-control')).toBe('public, max-age=300');
+    const fares = await serveTransit(at('seattle/fares-0bf5aef353.json'), bucket());
+    expect(fares.headers.get('cache-control')).toContain('immutable');
+    expect(fares.headers.get('content-type')).toBe('application/json');
+  });
+
   it('refuses other names, other methods and missing files', async () => {
     const store = bucket();
     expect((await serveTransit(at('../secret.txt'), store)).status).toBe(404);
     expect((await serveTransit(at('Seattle.JSON'), store)).status).toBe(404);
+    // What the upload keeps for itself is not served, nor is a folder inside a folder.
+    expect((await serveTransit(at('seattle/previous.json'), store)).status).toBe(404);
+    expect((await serveTransit(at('seattle/walks/manifest.json'), store)).status).toBe(404);
     expect(store.get).not.toHaveBeenCalled();
     expect((await serveTransit(at('seattle.json', 'POST'), store)).status).toBe(405);
     expect((await serveTransit(at('seattle.json'), bucket(false))).status).toBe(404);

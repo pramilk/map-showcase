@@ -141,11 +141,11 @@ describe('downloading a timetable', () => {
     builtOn: '2026-12-02',
     validFrom: day.validFrom,
     validUntil: day.validUntil,
-    days: [{ kind: 'weekday', date: day.date, file: 'sample-weekday-x.bin.gz', bytes: zipped.length }],
+    days: [{ kind: 'weekday', date: day.date, file: 'weekday-x.bin.gz', bytes: zipped.length }],
   };
   const fetcher = vi.fn(async (url: string) => {
-    if (url.endsWith('/data/transit/sample.json')) return new Response(JSON.stringify(manifest));
-    if (url.endsWith('/data/transit/sample-weekday-x.bin.gz')) return new Response(zipped);
+    if (url.endsWith('/data/transit/sample/manifest.json')) return new Response(JSON.stringify(manifest));
+    if (url.endsWith('/data/transit/sample/weekday-x.bin.gz')) return new Response(zipped);
     return new Response('Not found', { status: 404 });
   });
 
@@ -163,11 +163,12 @@ describe('downloading a timetable', () => {
   it('asks for a fresh manifest, once, when the one it has names files of an older format', async () => {
     const old = encodeTransitDay(day);
     new DataView(old.buffer).setUint32(4, 1, true);
-    const stale = { ...manifest, days: [{ ...manifest.days[0], file: 'sample-weekday-old.bin.gz' }] };
+    const stale = { ...manifest, days: [{ ...manifest.days[0], file: 'weekday-old.bin.gz' }] };
     const asked: string[] = [];
     const load = timetableLoader('https://site.test', async (url: string) => {
       asked.push(url);
-      if (url.includes('sample.json')) return new Response(JSON.stringify(url.includes('fresh') ? manifest : stale));
+      if (url.includes('sample/manifest.json'))
+        return new Response(JSON.stringify(url.includes('fresh') ? manifest : stale));
       if (url.endsWith('-old.bin.gz')) return new Response(gzipSync(old));
       return new Response(zipped);
     });

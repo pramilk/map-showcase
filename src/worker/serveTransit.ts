@@ -18,8 +18,11 @@ export interface TransitCache {
   put(key: string, response: Response): Promise<void>;
 }
 
-const MANIFEST = /^[a-z0-9-]+\.json$/;
-const TIMETABLE = /^[a-z0-9-]+\.bin\.gz$/;
+// A region's files are in a folder of its name: "seattle/manifest.json", "seattle/weekday-20270104-<hash>.bin.gz". The
+// older flat names ("seattle.json", "seattle-weekday-…") are still served, for pages opened before the move.
+const MANIFEST = /^(?:[a-z0-9-]+\/manifest|[a-z0-9]+)\.json$/;
+const TIMETABLE = /^(?:[a-z0-9-]+\/)?[a-z0-9-]+\.bin\.gz$/;
+const FARES = /^(?:[a-z0-9-]+\/)?[a-z0-9-]*fares-[a-z0-9]+\.json$/;
 
 export const isTransitRequest = (pathname: string) => pathname.startsWith(TRANSIT_PATH);
 
@@ -32,7 +35,8 @@ export async function serveTransit(
   const url = new URL(request.url);
   const key = url.pathname.slice(TRANSIT_PATH.length);
   const manifest = MANIFEST.test(key);
-  if (!manifest && !TIMETABLE.test(key)) return new Response('Not found', { status: 404 });
+  const fares = FARES.test(key);
+  if (!manifest && !fares && !TIMETABLE.test(key)) return new Response('Not found', { status: 404 });
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 
   const stored = `${url.origin}${url.pathname}`;
@@ -44,7 +48,7 @@ export async function serveTransit(
   const response = new Response(object.body, {
     headers: {
       // Gzipped by the build and unzipped by the page itself, so no content-encoding is set and nothing re-encodes it.
-      'content-type': manifest ? 'application/json' : 'application/octet-stream',
+      'content-type': manifest || fares ? 'application/json' : 'application/octet-stream',
       etag: object.httpEtag,
       'cache-control': manifest ? 'public, max-age=300' : 'public, max-age=31536000, immutable',
     },
