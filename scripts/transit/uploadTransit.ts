@@ -101,7 +101,7 @@ try {
       wrangler(['r2', 'object', 'delete', `${BUCKET}/${keyOf(file)}`, '--remote']);
     }
   } else {
-    console.log('The same files as before: nothing to clean up.');
+    console.log('No earlier build in this folder, or the same files as before: nothing to clean up.');
   }
   console.log('Done.');
 } finally {
