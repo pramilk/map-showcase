@@ -168,14 +168,28 @@ describe('journeys', () => {
   });
 
   it('walks to arrive by a time when no ride leaves later', () => {
-    const [journey] = planner.planArriving(ends('Alpha', 'Bravo'), at('12:00'), 3);
-    expect(journey?.legs).toEqual([
+    const journeys = planner.planArriving(ends('Alpha', 'Bravo'), at('12:00'), 3);
+    // The walk leaves last: any ride found has to leave earlier.
+    expect(journeys[journeys.length - 1]?.legs).toEqual([
       { kind: 'walk', from: null, to: null, depart: at('12:00') - walkSeconds(1113.2), arrive: at('12:00') },
     ]);
   });
 
+  it('leaves the walk out when it is too far, and when every ride is quicker', () => {
+    const far = planner.planArriving({ ...ends('Alpha', 'Echo'), walkAll: 3 * 3600 }, at('08:15'), 3);
+    expect(far.every((journey) => journey.legs.some((leg) => leg.kind === 'ride'))).toBe(true);
+    const slow = planner.plan({ ...ends('Alpha', 'Echo'), walkAll: 50 * 60 }, at('07:50'), 3);
+    expect(slow.every((journey) => journey.legs.some((leg) => leg.kind === 'ride'))).toBe(true);
+  });
+
   it('finds nothing arriving before the first bus', () => {
     expect(planner.planArriving({ ...ends('Alpha', 'Echo'), walkAll: null }, at('07:00'), 3)).toEqual([]);
+  });
+
+  it('offers the walk first when it is quicker than the ride, with the rides after it', () => {
+    const journeys = planner.plan({ ...ends('Alpha', 'Echo'), walkAll: 5 * 60 }, at('07:50'), 3);
+    expect(journeys[0]?.legs.map((leg) => leg.kind)).toEqual(['walk']);
+    expect(journeys.length).toBeGreaterThan(1);
   });
 
   it('walks when no ride is quicker', () => {

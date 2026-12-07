@@ -96,13 +96,7 @@ export class JourneyPlanner {
     while (journeys.length < count && time <= leave + LOOK_AHEAD_SECONDS) {
       signal?.throwIfAborted();
       const journey = this.#earliest(ends, time);
-      // Walking is better than any ride that gets there later.
-      if (!journey || journey.arrive >= time + walkAll) {
-        if (journeys.length === 0 && walkAll <= LONGEST_WALK_SECONDS) {
-          journeys.push({ depart: leave, arrive: leave + walkAll, legs: [walk(null, null, leave, leave + walkAll)] });
-        }
-        break;
-      }
+      if (!journey) break;
       const key = ridesOf(journey);
       if (!seen.has(key)) {
         seen.add(key);
@@ -113,7 +107,12 @@ export class JourneyPlanner {
       // The next option leaves at least a minute after this one.
       time = journey.depart + 60;
     }
-    return journeys;
+    // The whole way on foot is offered when no ride is found, or when it gets there no later than the first ride.
+    const first = journeys[0];
+    if (walkAll <= LONGEST_WALK_SECONDS && (!first || leave + walkAll <= first.arrive)) {
+      journeys.unshift({ depart: leave, arrive: leave + walkAll, legs: [walk(null, null, leave, leave + walkAll)] });
+    }
+    return journeys.slice(0, count);
   }
 
   /**
@@ -128,14 +127,8 @@ export class JourneyPlanner {
     while (journeys.length < count && time >= arriveBy - LOOK_AHEAD_SECONDS) {
       signal?.throwIfAborted();
       const journey = this.#latest(ends, time);
-      // Walking is better than any ride that has to leave earlier.
-      if (!journey || journey.depart <= time - walkAll) {
-        if (journeys.length === 0 && walkAll <= LONGEST_WALK_SECONDS) {
-          const leave = arriveBy - walkAll;
-          journeys.push({ depart: leave, arrive: arriveBy, legs: [walk(null, null, leave, arriveBy)] });
-        }
-        break;
-      }
+      if (!journey) break;
+
       const key = ridesOf(journey);
       if (!seen.has(key)) {
         seen.add(key);
@@ -146,7 +139,14 @@ export class JourneyPlanner {
       // The next option arrives at least a minute before this one.
       time = journey.arrive - 60;
     }
-    return journeys.reverse();
+    journeys.reverse();
+    // The whole way on foot is offered when no ride is found, or when it leaves no earlier than the latest ride.
+    const latest = journeys[journeys.length - 1];
+    const leaveOnFoot = arriveBy - walkAll;
+    if (walkAll <= LONGEST_WALK_SECONDS && (!latest || leaveOnFoot >= latest.depart)) {
+      journeys.push({ depart: leaveOnFoot, arrive: arriveBy, legs: [walk(null, null, leaveOnFoot, arriveBy)] });
+    }
+    return journeys.slice(-count);
   }
 
   #latest({ access, egress }: TripEnds, arriveBy: number): Journey | null {
