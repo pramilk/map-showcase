@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { FARE_CATEGORIES, FARE_CATEGORY_NAMES, type FareTable, formatFare } from '../domain/fares';
 import { formatClock, formatDuration } from '../domain/formatTime';
 import type { Journey, Leg, RideLeg } from '../domain/journeys';
 import { VEHICLE_NAMES, VehicleIcon, WalkIcon } from './TransitIcons';
@@ -29,7 +30,7 @@ const walkMinutes = (leg: Leg) => Math.max(1, Math.round((leg.arrive - leg.depar
 const rides = (journey: Journey) => journey.legs.filter((leg): leg is RideLeg => leg.kind === 'ride');
 
 /** The legs as a row: walk minutes, then each line, with chevrons between. */
-function LegChips({ journey }: { journey: Journey }) {
+export function LegChips({ journey }: { journey: Journey }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-1">
       {journey.legs.map((leg, i) => (
@@ -53,83 +54,120 @@ function LegChips({ journey }: { journey: Journey }) {
   );
 }
 
-/** Step by step: where to walk, which line to board towards where, and where to get off. */
-function Steps({ journey }: { journey: Journey }) {
+type FareInfo = Pick<FareTable, 'currency' | 'transferMinutes'>;
+
+/** What the trip costs for each kind of rider, and what the figure leaves out. */
+function FareBreakdown({ journey, fares }: { journey: Journey; fares: FareInfo }) {
+  const fare = journey.fare;
+  if (!fare) return null;
   return (
-    <ol className="mt-3 flex flex-col border-t border-line pt-3">
-      {journey.legs.map((leg) => {
-        const color = leg.kind === 'ride' ? leg.color || RIDE_FALLBACK : 'var(--color-muted)';
-        return (
-          <li key={`${leg.kind}-${leg.depart}-${leg.arrive}`} className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2">
-            <span className="pt-0.5 text-xs font-semibold text-muted tabular-nums">{formatClock(leg.depart)}</span>
-            <span className="flex flex-col items-center" aria-hidden="true">
-              <span className="mt-1 size-2.5 shrink-0 rounded-full border-2 bg-panel" style={{ borderColor: color }} />
-              <span
-                className={`my-0.5 w-0.5 grow ${leg.kind === 'walk' ? 'border-l-2 border-dotted' : ''}`}
-                style={leg.kind === 'walk' ? { borderColor: color } : { background: color }}
-              />
-            </span>
-            <div className="min-w-0 pb-3 text-sm">
-              {leg.kind === 'ride' ? (
-                <>
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <RouteBadge leg={leg} />
-                    <span className="font-semibold">{leg.from.name}</span>
-                  </p>
-                  <p className="mt-1 text-muted">
-                    {VEHICLE_NAMES[leg.vehicle]} towards {leg.headsign || leg.description || leg.to.name}
-                  </p>
-                  <p className="text-muted">
-                    {formatDuration(leg.arrive - leg.depart)} · get off at{' '}
-                    <span className="font-medium text-ink">{leg.to.name}</span>, {formatClock(leg.arrive)}
-                  </p>
-                  <details className="group mt-1">
-                    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
-                      <svg
-                        viewBox="0 0 16 16"
-                        className="size-3 transition-transform group-open:rotate-90"
-                        aria-hidden="true"
+    <section className="mt-1 flex flex-col gap-2 rounded-xl bg-panel p-3" aria-label="Fare estimate">
+      <h3 className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">Fare estimate</h3>
+      <dl className="grid grid-cols-3 gap-2">
+        {FARE_CATEGORIES.map((category) => (
+          <div key={category} className="flex flex-col">
+            <dt className="text-xs text-muted">{FARE_CATEGORY_NAMES[category]}</dt>
+            <dd className="font-display text-base font-bold tabular-nums">
+              {formatFare(fare.amounts[category], fares.currency)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">
+        Paying with an ORCA card. A transfer within {fares.transferMinutes / 60} hours is credited.{' '}
+        {fare.complete ? '' : 'Some of these rides are not priced in the feeds, so the fare may be more. '}
+        It leaves out passes, daily caps and cash surcharges.
+      </p>
+    </section>
+  );
+}
+
+/** Step by step: where to walk, which line to board towards where, and where to get off. */
+function Steps({ journey, fares }: { journey: Journey; fares?: FareInfo | undefined }) {
+  return (
+    <>
+      {fares && <FareBreakdown journey={journey} fares={fares} />}
+      <ol className="mt-3 flex flex-col border-t border-line pt-3">
+        {journey.legs.map((leg) => {
+          const color = leg.kind === 'ride' ? leg.color || RIDE_FALLBACK : 'var(--color-muted)';
+          return (
+            <li
+              key={`${leg.kind}-${leg.depart}-${leg.arrive}`}
+              className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2"
+            >
+              <span className="pt-0.5 text-xs font-semibold text-muted tabular-nums">{formatClock(leg.depart)}</span>
+              <span className="flex flex-col items-center" aria-hidden="true">
+                <span
+                  className="mt-1 size-2.5 shrink-0 rounded-full border-2 bg-panel"
+                  style={{ borderColor: color }}
+                />
+                <span
+                  className={`my-0.5 w-0.5 grow ${leg.kind === 'walk' ? 'border-l-2 border-dotted' : ''}`}
+                  style={leg.kind === 'walk' ? { borderColor: color } : { background: color }}
+                />
+              </span>
+              <div className="min-w-0 pb-3 text-sm">
+                {leg.kind === 'ride' ? (
+                  <>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <RouteBadge leg={leg} />
+                      <span className="font-semibold">{leg.from.name}</span>
+                    </p>
+                    <p className="mt-1 text-muted">
+                      {VEHICLE_NAMES[leg.vehicle]} towards {leg.headsign || leg.description || leg.to.name}
+                    </p>
+                    <p className="text-muted">
+                      {formatDuration(leg.arrive - leg.depart)} · get off at{' '}
+                      <span className="font-medium text-ink">{leg.to.name}</span>, {formatClock(leg.arrive)}
+                    </p>
+                    <details className="group mt-1">
+                      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-md text-xs font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+                        <svg
+                          viewBox="0 0 16 16"
+                          className="size-3 transition-transform group-open:rotate-90"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="m6 4 4 4-4 4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        {leg.stops} {leg.stops === 1 ? 'stop' : 'stops'}
+                      </summary>
+                      <ol
+                        className="mt-1 flex flex-col gap-0.5 border-l-2 pl-3 text-xs text-muted"
+                        style={{ borderColor: leg.color || RIDE_FALLBACK }}
                       >
-                        <path
-                          d="m6 4 4 4-4 4"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      {leg.stops} {leg.stops === 1 ? 'stop' : 'stops'}
-                    </summary>
-                    <ol
-                      className="mt-1 flex flex-col gap-0.5 border-l-2 pl-3 text-xs text-muted"
-                      style={{ borderColor: leg.color || RIDE_FALLBACK }}
-                    >
-                      {leg.between.map((stop) => (
-                        <li key={`${stop.name}-${stop.lat}-${stop.lon}`}>{stop.name}</li>
-                      ))}
-                      <li className="font-medium text-ink">{leg.to.name}</li>
-                    </ol>
-                  </details>
-                </>
-              ) : (
-                <p className="flex items-center gap-1.5 pt-px text-muted">
-                  <WalkIcon />
-                  Walk {formatDuration(leg.arrive - leg.depart)}
-                  {leg.to ? ` to ${leg.to.name}` : ' to B'}
-                </p>
-              )}
-            </div>
-          </li>
-        );
-      })}
-      <li className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2">
-        <span className="text-xs font-semibold tabular-nums">{formatClock(journey.arrive)}</span>
-        <span className="flex justify-center" aria-hidden="true">
-          <span className="mt-0.5 size-2.5 rounded-full bg-ink" />
-        </span>
-        <span className="text-sm font-semibold">Arrive</span>
-      </li>
-    </ol>
+                        {leg.between.map((stop) => (
+                          <li key={`${stop.name}-${stop.lat}-${stop.lon}`}>{stop.name}</li>
+                        ))}
+                        <li className="font-medium text-ink">{leg.to.name}</li>
+                      </ol>
+                    </details>
+                  </>
+                ) : (
+                  <p className="flex items-center gap-1.5 pt-px text-muted">
+                    <WalkIcon />
+                    Walk {formatDuration(leg.arrive - leg.depart)}
+                    {leg.to ? ` to ${leg.to.name}` : ' to B'}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+        <li className="grid grid-cols-[3.75rem_1.25rem_1fr] gap-x-2">
+          <span className="text-xs font-semibold tabular-nums">{formatClock(journey.arrive)}</span>
+          <span className="flex justify-center" aria-hidden="true">
+            <span className="mt-0.5 size-2.5 rounded-full bg-ink" />
+          </span>
+          <span className="text-sm font-semibold">Arrive</span>
+        </li>
+      </ol>
+    </>
   );
 }
 
@@ -137,10 +175,12 @@ interface Props {
   journeys: readonly Journey[];
   chosen: number;
   onChoose: (index: number) => void;
+  /** Where the region's fares are known: the trips are priced. */
+  fares?: FareInfo | undefined;
 }
 
 /** The options, soonest first; the chosen one opens to its steps and is drawn on the map. */
-export function JourneyList({ journeys, chosen, onChoose }: Props) {
+export function JourneyList({ journeys, chosen, onChoose, fares }: Props) {
   return (
     <ul className="flex flex-col gap-2" aria-label="Ways to go">
       {journeys.map((journey, index) => {
@@ -174,6 +214,15 @@ export function JourneyList({ journeys, chosen, onChoose }: Props) {
                 <span className="flex w-full items-center justify-between gap-3">
                   <LegChips journey={journey} />
                   <span className="shrink-0 text-xs text-muted">
+                    {fares && journey.fare && lines.length > 0 && (
+                      <>
+                        <span className="font-semibold text-ink tabular-nums">
+                          {journey.fare.complete ? '' : 'From '}
+                          {formatFare(journey.fare.amounts.adult, fares.currency)}
+                        </span>
+                        {' · '}
+                      </>
+                    )}
                     {lines.length === 0
                       ? 'Walk'
                       : changes === 0
@@ -182,7 +231,7 @@ export function JourneyList({ journeys, chosen, onChoose }: Props) {
                   </span>
                 </span>
               </button>
-              {selected && <Steps journey={journey} />}
+              {selected && <Steps journey={journey} fares={fares} />}
             </div>
           </li>
         );

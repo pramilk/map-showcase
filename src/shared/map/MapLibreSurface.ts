@@ -37,6 +37,7 @@ export type MapEngine = Pick<
   | 'addLayer'
   | 'fitBounds'
   | 'getPadding'
+  | 'setPadding'
   | 'remove'
   | 'jumpTo'
   | 'getCenter'
@@ -190,6 +191,12 @@ export class MapLibreSurface implements MapSurface {
       this.#pulseFrame = requestAnimationFrame(step);
     };
     this.#pulseFrame = requestAnimationFrame(step);
+  }
+
+  setBottomInset(pixels: number): void {
+    const padding = this.#map.getPadding();
+    const bottom = Math.max(0, Math.round(pixels));
+    if (padding.bottom !== bottom) this.#map.setPadding({ ...padding, bottom });
   }
 
   fitTo(points: readonly LatLon[], maxZoom = FIT_MAX_ZOOM): void {

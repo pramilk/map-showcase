@@ -1,8 +1,14 @@
+import { formatFare } from './fares';
 import { formatClock, formatDuration } from './formatTime';
 import type { Journey } from './journeys';
 
 /** A journey as lines of text, to paste into a message: when to leave, each leg, and when you arrive. */
-export function journeyText(journey: Journey, fromName: string | null, toName: string | null): string {
+export function journeyText(
+  journey: Journey,
+  fromName: string | null,
+  toName: string | null,
+  currency = 'USD',
+): string {
   const lines = [
     `${fromName ?? 'A'} to ${toName ?? 'B'}: ${formatClock(journey.depart)} to ${formatClock(journey.arrive)}, ${formatDuration(journey.arrive - journey.depart)}`,
   ];
@@ -19,5 +25,11 @@ export function journeyText(journey: Journey, fromName: string | null, toName: s
     }
   }
   lines.push(`${formatClock(journey.arrive)} Arrive`);
+  if (journey.fare) {
+    const { amounts, complete } = journey.fare;
+    lines.push(
+      `Fare estimate: adult ${complete ? '' : 'from '}${formatFare(amounts.adult, currency)}, youth ${formatFare(amounts.youth, currency)}, reduced ${formatFare(amounts.reduced, currency)}`,
+    );
+  }
   return lines.join('\n');
 }

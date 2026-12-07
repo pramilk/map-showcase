@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { SliderField } from '../../../shared/components/SliderField';
 import { MapProgress } from '../../../shared/components/MapProgress';
+import { SliderField } from '../../../shared/components/SliderField';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
 import { MapCanvas } from '../../../shared/map/MapCanvas';

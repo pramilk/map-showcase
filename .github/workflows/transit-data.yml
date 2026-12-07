@@ -1,0 +1,42 @@
+name: Transit data
+
+# Rebuilds the transit timetables from the agencies' feeds and uploads them to R2. The files are named by their
+# contents, so a week with no change uploads the same names again and nothing the site serves changes.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (edit access to R2 only) and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Region to rebuild
+        default: seattle
+
+permissions:
+  contents: read
+
+concurrency:
+  group: transit-data
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      REGION: ${{ inputs.region || 'seattle' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build:transit -- "$REGION"
+      - name: Upload
+        run: npm run upload:transit -- "$REGION"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

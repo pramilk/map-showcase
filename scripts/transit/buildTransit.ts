@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { PMTiles } from 'pmtiles';
 import { buildWalks } from '../../src/features/transit/build/buildWalks';
+import { buildFares } from '../../src/features/transit/build/gtfsFares';
 import { type GtfsFeed, gtfsToDay } from '../../src/features/transit/build/gtfsToDay';
 import { typicalDates } from '../../src/features/transit/build/typicalDates';
 import type { TransitDay } from '../../src/features/transit/domain/transitDay';
@@ -82,6 +83,18 @@ for (const [kind, date] of Object.entries(dates)) {
       (skipped.length ? `; ${skipped.length} trips skipped, e.g. ${skipped[0]}` : ''),
   );
 }
+// What rides cost, from the feeds' own fare files: small, so plain JSON.
+const fares = buildFares(feeds);
+if (fares) {
+  const text = JSON.stringify(fares);
+  const hash = createHash('sha256').update(text).digest('hex').slice(0, 10);
+  const file = `${region.id}-fares-${hash}.json`;
+  await writeFile(join(outFolder, file), text);
+  manifest.fares = { file, bytes: text.length };
+  console.log(
+    `Fares: ${Object.keys(fares.routes).length} routes, ${fares.services.length} services, ${text.length} bytes`,
+  );
+} else console.log('Fares: the feeds do not say what rides cost.');
 const SITE = flags.find((flag) => flag.startsWith('--site='))?.slice(7) ?? 'https://map-showcase.pramilk.workers.dev';
 if (firstDay && !flags.includes('--no-walks')) {
   // Every day lists the same stops, so the walks from the first serve them all.

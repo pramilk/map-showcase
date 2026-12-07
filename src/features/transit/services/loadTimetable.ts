@@ -1,6 +1,7 @@
 // Downloads a day's timetable: the region's manifest names its file, and the file of walks along the streets that all
 // of the region's days share. Both arrive gzipped and are unzipped here.
 
+import { type FareTable, parseFareTable } from '../domain/fares';
 import { type DayKind, manifestFile, TRANSIT_PATH, type TransitManifest } from '../domain/transitDay';
 import { decodeTransitDay, decodeWalkData, TransitFormatError } from '../domain/transitFormat';
 import type { WalkData } from '../domain/walkData';
@@ -16,6 +17,7 @@ const MANIFEST_MS = 10 * 60 * 1000;
 export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(url)) {
   const manifests = new Map<string, { at: number; manifest: Promise<TransitManifest> }>();
   const walks = new Map<string, Promise<WalkData | null>>();
+  const fares = new Map<string, Promise<FareTable | null>>();
 
   const unzipped = async (file: string): Promise<ArrayBuffer> => {
     const response = await fetcher(new URL(`${TRANSIT_PATH}${file}`, origin).href);
@@ -51,16 +53,30 @@ export function timetableLoader(origin: string, fetcher: Fetch = (url) => fetch(
     return walk;
   };
 
+  // The fares are kept for every day too; without them, trips are shown with no price.
+  const faresOf = (file: string) => {
+    let known = fares.get(file);
+    if (!known) {
+      known = fetcher(new URL(`${TRANSIT_PATH}${file}`, origin).href)
+        .then((response) => (response.ok ? response.json() : null))
+        .then(parseFareTable)
+        .catch(() => null);
+      fares.set(file, known);
+    }
+    return known;
+  };
+
   const load = async (region: string, kind: DayKind, fresh: boolean): Promise<Timetable> => {
     const manifest = await manifestOf(region, fresh);
     const entry = manifest.days.find((candidate) => candidate.kind === kind);
     if (!entry) throw new TransitDataError(`There is no ${DAY_NAMES[kind]} service in this area.`);
-    const [day, walk] = await Promise.all([
+    const [day, walk, fareTable] = await Promise.all([
       unzipped(entry.file).then(decodeTransitDay),
       manifest.walk ? walkOf(manifest.walk.file) : null,
+      manifest.fares ? faresOf(manifest.fares.file) : null,
     ]);
     // Walks made for other stops would send people to the wrong places.
-    return { day, walk: walk && walk.stops === day.stopNames.length ? walk : null };
+    return { day, walk: walk && walk.stops === day.stopNames.length ? walk : null, fares: fareTable };
   };
 
   // A manifest kept from before the timetables were rebuilt can name files of an older format: ask for a fresh one,

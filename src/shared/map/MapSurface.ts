@@ -64,6 +64,11 @@ export interface MapSurface {
   featuresAt(point: LatLon): MapFeatureHit[];
   setOverlay(overlay: MapOverlay): void;
   fitTo(points: readonly LatLon[], maxZoom?: number): void;
+  /**
+   * Keeps this many pixels at the bottom of the map clear, for a sheet that covers it: the view's middle, and what
+   * `fitTo` and `showAll` bring into view, are then the part left uncovered.
+   */
+  setBottomInset(pixels: number): void;
   /** Moves the view to include every point, if any is off the map or behind the panel. */
   showAll(points: readonly LatLon[]): void;
   /** Moves the view. Does nothing if it already looks there. */

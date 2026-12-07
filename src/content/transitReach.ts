@@ -60,6 +60,16 @@ export const TRANSIT_REACH_PAGE: ToolPageText = {
         'Along the streets and paths of OpenStreetMap, at 5.1 km/h (3.2 mph) or the speed set under Settings, a little slower uphill: up to 15 minutes to the first stop and from the last unless you choose a longest walk from 5 to 60 minutes, and up to 6 minutes between stops to change. The walks from every stop were worked out up to 15 minutes, so on the map a longer last walk goes on from hexagon to hexagon, only over hexagons the streets reach. Walking the whole way is still offered when it is quicker. Changing at the same stop allows two minutes. So a stop across the water, or beyond a freeway with no crossing, is only reached the long way round.',
     },
     {
+      question: 'How are fares worked out?',
+      answer:
+        'From the fare tables the agencies publish with their timetables (GTFS Fares v2), read again each time the timetable is rebuilt. Each way to go shows an adult fare, and under it the youth and reduced fares. A transfer within two hours is credited, so a second bus does not cost twice. It assumes you pay with an ORCA card, and it leaves out day passes, monthly caps and cash surcharges. Sounder fares depend on the stations, so they are priced from the station pair where the agency lists one. Treat them as an estimate and check the agency before you ride.',
+    },
+    {
+      question: 'Does it work on a phone?',
+      answer:
+        'Yes. On a small screen the options sit in a sheet below the map. Drag the handle up for the settings and the list of trips, or down to see the whole map; the sheet always leaves a line showing the result. Tapping the map closes it so you can place a pin.',
+    },
+    {
       question: 'Is my location sent anywhere?',
       answer:
         'The timetable is downloaded whole and searched in your browser. The walks from your pins use pieces of street data this site serves, which shows roughly which area you are looking at. In A to B, what you type in the boxes, and the position of each pin, go through this site to Microsoft Bing Maps to find the address; see the privacy page. The places are kept after the # in the address, which is not sent to our server.',

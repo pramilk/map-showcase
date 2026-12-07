@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { type SheetOptions, SheetWorkspace } from './SheetWorkspace';
 
 interface Props {
   panel: ReactNode;
@@ -7,13 +8,16 @@ interface Props {
   tall?: boolean;
   /** What to show at the top centre of the map while the page waits for a calculation: a `MapProgress`, or nothing. */
   progress?: ReactNode;
+  /** On phones, the tool is a sheet over the map rather than following it: see `SheetWorkspace`. */
+  sheet?: SheetOptions;
 }
 
 /**
  * The tool page layout: a full-width map with the tool floating on it. On phones the map sits on top and the tool
  * follows in the page. The panel's width plus margins is PANEL_INSET_PX in the map code.
  */
-export function Workspace({ panel, map, tall = false, progress }: Props) {
+export function Workspace({ panel, map, tall = false, progress, sheet }: Props) {
+  if (sheet) return <SheetWorkspace panel={panel} map={map} progress={progress} sheet={sheet} />;
   return (
     <div className="relative flex flex-col border-b border-line md:block md:h-[calc(100svh-3.5rem)] md:min-h-[34rem]">
       <div className={`md:absolute md:inset-0 md:h-auto ${tall ? '' : 'h-[55svh]'}`}>{map}</div>

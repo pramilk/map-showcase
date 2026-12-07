@@ -1,6 +1,7 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { CancelMessage, WorkerReply } from '../../../shared/workers/workerMessages';
 import type { Place } from '../domain/ConnectionScan';
+import type { FareTable } from '../domain/fares';
 import type { Journey } from '../domain/journeys';
 import type { RouteTimetable } from '../domain/routeTimetable';
 import type { StopDeparturesAnswer } from '../domain/stopDepartures';
@@ -17,6 +18,8 @@ export interface TimetableInfo {
   agencies: TransitAgency[];
   /** Whether the walks followed the streets, rather than straight lines. */
   streets: boolean;
+  /** What rides cost, where the feeds say. */
+  fares?: Pick<FareTable, 'currency' | 'transferMinutes' | 'services' | 'links'>;
 }
 
 export interface ReachJob {

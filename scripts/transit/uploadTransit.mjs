@@ -16,6 +16,7 @@ const folder = join(process.cwd(), '.transit', 'out', region);
 const files = readdirSync(folder);
 const timetables = files.filter((file) => file.endsWith('.bin.gz'));
 const manifest = `${region}.json`;
+const fares = files.filter((file) => file.includes('-fares-') && file.endsWith('.json'));
 if (timetables.length === 0 || !files.includes(manifest)) {
   console.error(`Nothing built in ${folder}. Run npm run build:transit -- ${region} first.`);
   process.exit(1);
@@ -43,5 +44,6 @@ const put = (file, type, cache) => {
   );
 };
 for (const file of timetables) put(file, 'application/octet-stream', 'public, max-age=31536000, immutable');
+for (const file of fares) put(file, 'application/json', 'public, max-age=31536000, immutable');
 put(manifest, 'application/json', 'public, max-age=300');
 console.log('Done.');

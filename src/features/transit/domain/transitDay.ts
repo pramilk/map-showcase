@@ -96,6 +96,8 @@ export interface TransitManifest {
   days: { kind: DayKind; date: string; file: string; bytes: number }[];
   /** The walks along the streets around the stops, shared by every day; absent where they were not built. */
   walk?: { file: string; bytes: number };
+  /** What rides cost, as JSON (FareTable); absent where the feeds do not say. */
+  fares?: { file: string; bytes: number };
 }
 
 /** Where the site serves transit files from. */

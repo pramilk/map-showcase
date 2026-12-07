@@ -126,8 +126,18 @@ The walk from your pin, and from both ends of a trip, is worked out along the st
 
 The walk from the last stop to each hexagon is harder, because those walks were worked out once, up to 15 minutes, when the timetables were built; taking them to 60 minutes would make the file about sixteen times larger. So past 15 minutes the walk goes on from hexagon to hexagon, a step of about 400 m at a time, and only over hexagons some street reaches, so it never crosses a lake. Every step takes the same time, so the hexagons can be taken in order of time without a priority queue: those reached from stops, sorted, are merged with a plain queue of those walked on to, which comes out in order by itself. With 60-minute walks, the typical 90-minute map takes about 60 to 90 ms instead of 30.
 
+## Fares
+
+Agencies publish their fares next to the timetable, as GTFS Fares v2: a list of fare products (an adult ORCA fare, a youth fare), and rules that say which product a ride on a given route or between given zones costs. The build reads these tables from each feed and boils them down to one small file, about 11 KB for Seattle: the adult, youth and reduced fare of each route, and for zoned services such as Sounder a price for each pair of stations.
+
+A journey is priced from its rides. Each ride costs the fare of its route. A transfer is credited: within two hours of the first boarding you pay the highest single fare, not the sum, which is how ORCA works here. Where a fare needs a rider category the feed does not give, the price is left out and the journey says the fare is incomplete rather than guessing. The result is an estimate: it assumes an ORCA card, and leaves out day passes, monthly caps and cash surcharges.
+
+## On a phone
+
+On a small screen the panel becomes a sheet over the bottom of the map, with three heights. Closed, it leaves a strip showing the result (the time limit and colour key, or the times, duration and fare of the chosen trip). Half open, it shows the settings and the list of trips, and the map's middle stays clear: the map is given the sheet's height as bottom padding, so what it centres on is the part you can see. Fully open, it is for reading a trip's steps. Tapping the map closes the sheet; tapping a hexagon opens it half way.
+
 ## What it does not know
 
 - Delays, for the map and the trips. They use the published timetable of a typical day; "Now" uses the time it is with that timetable. Live times appear only for stops, and for the vehicles of an open route or a chosen trip.
 - Other agencies: Community Transit, Pierce Transit, Kitsap Transit and the state ferries are not in it yet.
-- Fares, and whether a stop is accessible.
+- Passes, caps and cash surcharges in the fares, and whether a stop is accessible.

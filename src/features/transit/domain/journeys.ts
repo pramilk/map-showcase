@@ -3,12 +3,15 @@
 // backwards: the latest departure that gets there, then the one before it.
 
 import { ConnectionScan, UNREACHED, Via } from './ConnectionScan';
+import type { JourneyFare } from './fares';
 import { ReverseConnectionScan, TOO_LATE } from './ReverseConnectionScan';
 import type { TransitNetwork } from './TransitNetwork';
 import type { VehicleKind } from './transitDay';
 import type { Walked } from './walkData';
 
 export interface Stop {
+  /** The feed's own id, as "<feed>:<id>", where it is known. */
+  id?: string;
   name: string;
   lat: number;
   lon: number;
@@ -54,6 +57,8 @@ export interface Journey {
   depart: number;
   arrive: number;
   legs: Leg[];
+  /** What the trip costs, where the region's fares are known. */
+  fare?: JourneyFare;
 }
 
 /** The walks at each end of a trip: to the stops near A, from the stops near B, and all the way, if it can be. */
@@ -238,7 +243,12 @@ export class JourneyPlanner {
 
   #stop(stop: number): Stop {
     const { network } = this;
-    return { name: network.day.stopNames[stop] ?? '', lat: network.stopLat(stop), lon: network.stopLon(stop) };
+    return {
+      id: network.day.stopIds[stop] ?? '',
+      name: network.day.stopNames[stop] ?? '',
+      lat: network.stopLat(stop),
+      lon: network.stopLon(stop),
+    };
   }
 
   #ride(board: number, alight: number): RideLeg {

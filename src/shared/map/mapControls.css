@@ -294,3 +294,15 @@
   border-top-color: var(--control-ground);
   border-bottom-color: var(--control-ground);
 }
+
+/*
+ * Under a phone's sheet, the controls that sit at the bottom of the map (scale bar and credits) stay above it:
+ * `--sheet-clear` is how much of the map the sheet covers, set by SheetWorkspace.
+ */
+@media (max-width: 767.98px) {
+  .sheet-workspace .maplibregl-ctrl-bottom-left,
+  .sheet-workspace .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-clear, 0);
+    transition: bottom 200ms ease-out;
+  }
+}

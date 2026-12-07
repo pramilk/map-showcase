@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapProgress } from '../../../shared/components/MapProgress';
+import type { SheetSnap } from '../../../shared/components/SheetWorkspace';
 import { SliderField } from '../../../shared/components/SliderField';
 import { Workspace } from '../../../shared/components/Workspace';
 import type { LatLon } from '../../../shared/geo/LatLon';
@@ -49,6 +50,7 @@ import type {
   TransitJob,
   VehiclesAnswer,
 } from '../services/transitMessages';
+import { FaresCard } from './FaresCard';
 import { inkOn, JourneyList } from './JourneyList';
 import { LiveNote, type LiveStatus } from './LiveNote';
 import { ReachLegend } from './ReachLegend';
@@ -57,6 +59,7 @@ import { Segmented } from './Segmented';
 import { ShareTransit } from './ShareTransit';
 import { SwitchRow } from './SwitchRow';
 import { VEHICLE_NAMES } from './TransitIcons';
+import { TransitPeek } from './TransitPeek';
 import { TripEnds } from './TripEnds';
 import {
   hexOverlay,
@@ -91,6 +94,27 @@ const LIVE_STOP_KEEP_MS = 15_000;
 /** The longest of the walks offered. */
 /** How far the walks from every stop were worked out when the timetables were built. */
 const BUILT_WALK_MINUTES = MAX_END_WALK_SECONDS / 60;
+/**
+ * The order of the panel's parts on a phone, where the results come before the settings that change them and the
+ * introduction comes last, as the sheet is short. Wider screens keep the order they are written in.
+ */
+const PHONE = {
+  mode: 'max-md:order-1',
+  ends: 'max-md:order-2',
+  hint: 'max-md:order-3',
+  results: 'max-md:order-4',
+  problem: 'max-md:order-5',
+  when: 'max-md:order-6',
+  walk: 'max-md:order-7',
+  limit: 'max-md:order-8',
+  departure: 'max-md:order-9',
+  layers: 'max-md:order-10',
+  fares: 'max-md:order-11',
+  footer: 'max-md:order-12',
+  share: 'max-md:order-13',
+  intro: 'max-md:order-14 max-md:border-t max-md:border-line max-md:pt-4',
+} as const;
+
 /** While leaving now, the time is looked at again this often. */
 const NOW_REFRESH_MS = 60_000;
 /** How long the pointer rests on a hexagon before the trip there is planned and drawn. */
@@ -184,6 +208,10 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
   const arrive = when === 'arrive';
   const unit = useDistanceUnit();
   const [surface, setSurface] = useState<MapSurface | null>(null);
+  // On a phone the tool is a sheet over the map: how far it is open, and how much of the map it covers.
+  const [snap, setSnap] = useState<SheetSnap>('half');
+  const [covered, setCovered] = useState(0);
+  useEffect(() => surface?.setBottomInset(covered), [surface, covered]);
   const update = useCallback(
     (change: Partial<TransitViewState>) => setState((current) => ({ ...current, ...change })),
     [setState],
@@ -277,7 +305,14 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     points: [from, mode === 'trip' ? to : null].filter((point): point is LatLon => point !== null),
     dragLayerId: TRANSIT_PIN_LAYER_ID,
     onCamera: useCallback((next) => update({ camera: next }), [update]),
-    onClick: place,
+    onClick: useCallback(
+      (point: LatLon) => {
+        place(point);
+        // The map is what was touched: the sheet gets out of its way.
+        setSnap('peek');
+      },
+      [place],
+    ),
     onDrag: useCallback((index, point) => update(index === 0 ? { from: point } : { to: point }), [update]),
   });
 
@@ -729,6 +764,8 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
       hexPopup = null;
       showPreview(undefined);
       surface.setPopup(null);
+      // The trip's steps are in the sheet: open it.
+      setSnap('half');
       setState((now) => ({
         ...now,
         mode: 'trip',
@@ -774,26 +811,58 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
     update({ from: EXAMPLE_FROM, to: mode === 'trip' ? EXAMPLE_TO : to });
   };
 
+  // A route's timetable opens over the map, so the sheet makes room for it.
+  useEffect(() => {
+    if (lineChoice) setSnap('peek');
+  }, [lineChoice]);
+
   const timeId = 'transit-time';
   return (
     <Workspace
       progress={current.loading && <MapProgress label={`Loading the ${DAY_LABELS[day].toLowerCase()} timetable`} />}
+      sheet={{
+        label: 'Transit options',
+        snap,
+        onSnap: setSnap,
+        onCovered: setCovered,
+        peek: (
+          <TransitPeek
+            mode={mode}
+            arrive={arrive}
+            hasStart={from !== null}
+            hasEnd={to !== null}
+            loading={current.loading}
+            problem={current.problem}
+            at={at}
+            limit={limit}
+            journey={mode === 'trip' ? (journeys[chosen] ?? null) : null}
+            noWay={plan.answer !== null && journeys.length === 0}
+            currency={info?.fares?.currency ?? null}
+            onExample={tryExample}
+            exampleDisabled={!ready}
+          />
+        ),
+      }}
       panel={
         <>
-          <div data-started={from !== null}>{children}</div>
-          <div className="flex flex-col gap-5 border-t border-line pt-4">
-            <Segmented<TransitMode>
-              legend="What to show"
-              showLegend={false}
-              options={[
-                { value: 'reach', label: 'How far can I get' },
-                { value: 'trip', label: 'A to B' },
-              ]}
-              value={mode}
-              onChange={(next) => update({ mode: next })}
-            />
+          <div data-started={from !== null} className={PHONE.intro}>
+            {children}
+          </div>
+          <div className="contents">
+            <div className={`${PHONE.mode} md:border-t md:border-line md:pt-4`}>
+              <Segmented<TransitMode>
+                legend="What to show"
+                showLegend={false}
+                options={[
+                  { value: 'reach', label: 'How far can I get' },
+                  { value: 'trip', label: 'A to B' },
+                ]}
+                value={mode}
+                onChange={(next) => update({ mode: next })}
+              />
+            </div>
 
-            <div className="flex flex-col gap-3">
+            <div className={`flex flex-col gap-3 ${PHONE.when}`}>
               <Segmented<TransitWhen>
                 legend="When"
                 options={[
@@ -842,39 +911,43 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               )}
             </div>
 
-            <SliderField
-              label="Longest walk to a stop"
-              name="Longest walk to a stop, in minutes"
-              valueText={`${maxWalk} min`}
-              min={WALK_RANGE.min}
-              max={WALK_RANGE.max}
-              step={WALK_RANGE.step}
-              value={maxWalk}
-              onChange={(next) => update({ walk: next })}
-              ends={[`${WALK_RANGE.min} min`, `${WALK_RANGE.max} min`]}
-              hint={
-                mode === 'reach' && maxWalk > BUILT_WALK_MINUTES
-                  ? `Past ${BUILT_WALK_MINUTES} minutes from a stop, the walk on the map is measured hexagon to hexagon.`
-                  : undefined
-              }
-            />
+            <div className={PHONE.walk}>
+              <SliderField
+                label="Longest walk to a stop"
+                name="Longest walk to a stop, in minutes"
+                valueText={`${maxWalk} min`}
+                min={WALK_RANGE.min}
+                max={WALK_RANGE.max}
+                step={WALK_RANGE.step}
+                value={maxWalk}
+                onChange={(next) => update({ walk: next })}
+                ends={[`${WALK_RANGE.min} min`, `${WALK_RANGE.max} min`]}
+                hint={
+                  mode === 'reach' && maxWalk > BUILT_WALK_MINUTES
+                    ? `Past ${BUILT_WALK_MINUTES} minutes from a stop, the walk on the map is measured hexagon to hexagon.`
+                    : undefined
+                }
+              />
+            </div>
 
             {mode === 'trip' && (
-              <TripEnds
-                from={from}
-                to={to}
-                fromName={nameOf(from)}
-                toName={nameOf(to)}
-                onFrom={(place) => choose('from', place)}
-                onTo={(place) => choose('to', place)}
-                onSwap={() => update({ from: to, to: from })}
-                onClear={(end) => update(end === 'from' ? { from: null } : { to: null })}
-                hint={() => ({ view: surface?.bounds() })}
-              />
+              <div className={PHONE.ends}>
+                <TripEnds
+                  from={from}
+                  to={to}
+                  fromName={nameOf(from)}
+                  toName={nameOf(to)}
+                  onFrom={(place) => choose('from', place)}
+                  onTo={(place) => choose('to', place)}
+                  onSwap={() => update({ from: to, to: from })}
+                  onClear={(end) => update(end === 'from' ? { from: null } : { to: null })}
+                  hint={() => ({ view: surface?.bounds() })}
+                />
+              </div>
             )}
 
             {!from && (
-              <div className="flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm">
+              <div className={`flex flex-col items-start gap-1 rounded-xl bg-tint px-4 py-3 text-sm ${PHONE.hint}`}>
                 <p className="text-muted">
                   {mode === 'trip'
                     ? 'Type the two places, or click the map where you start, then where you are going.'
@@ -899,58 +972,67 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
 
             {mode === 'reach' ? (
               <>
-                <Segmented<number>
-                  legend="Time limit"
-                  options={LIMITS.map((minutes) => ({ value: minutes, label: `${minutes}` }))}
-                  value={limit}
-                  onChange={(next) => update({ limit: next })}
-                />
-                <Segmented<'typical' | 'exact'>
-                  legend={arrive ? 'Arrival' : 'Departure'}
-                  options={[
-                    {
-                      value: 'typical',
-                      label: 'Typical',
-                      hint: `Across ${TYPICAL_WINDOW} minutes of ${arrive ? 'arrivals' : 'departures'}`,
-                    },
-                    { value: 'exact', label: `Exactly ${clockOf(at)}` },
-                  ]}
-                  value={exact ? 'exact' : 'typical'}
-                  onChange={(next) => update({ exact: next === 'exact' })}
-                />
-                <ReachLegend limit={limit} exact={exact} arrive={arrive} samples={reach.answer?.samples ?? 0} />
-                {from && reach.answer && !reach.answer.nearStop && (
-                  <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
-                    No stop is within a 15-minute walk. The timetable covers {REGION.name}.
-                  </p>
-                )}
+                <div className={PHONE.limit}>
+                  <Segmented<number>
+                    legend="Time limit"
+                    options={LIMITS.map((minutes) => ({ value: minutes, label: `${minutes}` }))}
+                    value={limit}
+                    onChange={(next) => update({ limit: next })}
+                  />
+                </div>
+                <div className={PHONE.departure}>
+                  <Segmented<'typical' | 'exact'>
+                    legend={arrive ? 'Arrival' : 'Departure'}
+                    options={[
+                      {
+                        value: 'typical',
+                        label: 'Typical',
+                        hint: `Across ${TYPICAL_WINDOW} minutes of ${arrive ? 'arrivals' : 'departures'}`,
+                      },
+                      { value: 'exact', label: `Exactly ${clockOf(at)}` },
+                    ]}
+                    value={exact ? 'exact' : 'typical'}
+                    onChange={(next) => update({ exact: next === 'exact' })}
+                  />
+                </div>
+                <div className={`flex flex-col gap-5 ${PHONE.results}`}>
+                  <ReachLegend limit={limit} exact={exact} arrive={arrive} samples={reach.answer?.samples ?? 0} />
+                  {from && reach.answer && !reach.answer.nearStop && (
+                    <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
+                      No stop is within a {maxWalk}-minute walk. The timetable covers {REGION.name}.
+                    </p>
+                  )}
+                </div>
               </>
             ) : (
-              from &&
-              (to ? (
-                plan.answer && journeys.length === 0 ? (
-                  <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
-                    {arrive
-                      ? `No way by transit arriving in the three hours before ${formatClock(at * 60)}.`
-                      : `No way by transit within three hours of ${formatClock(at * 60)}.`}{' '}
-                    {maxWalk < WALK_RANGE.max
-                      ? 'Try a longer walk, or another time or day.'
-                      : 'Try another time or day.'}
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} />
-                    {tripLive && <LiveNote status={tripLive} where="on your trip's routes" />}
-                  </div>
-                )
-              ) : (
-                <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
-                  Now type where you are going, or click it on the map.
-                </p>
-              ))
+              from && (
+                <div className={PHONE.results}>
+                  {to ? (
+                    plan.answer && journeys.length === 0 ? (
+                      <p role="status" className="rounded-xl bg-tint px-4 py-3 text-sm">
+                        {arrive
+                          ? `No way by transit arriving in the three hours before ${formatClock(at * 60)}.`
+                          : `No way by transit within three hours of ${formatClock(at * 60)}.`}{' '}
+                        {maxWalk < WALK_RANGE.max
+                          ? 'Try a longer walk, or another time or day.'
+                          : 'Try another time or day.'}
+                      </p>
+                    ) : (
+                      <div className="flex flex-col gap-3">
+                        <JourneyList journeys={journeys} chosen={chosen} onChoose={setChosen} fares={info?.fares} />
+                        {tripLive && <LiveNote status={tripLive} where="on your trip's routes" />}
+                      </div>
+                    )
+                  ) : (
+                    <p className="rounded-xl bg-tint px-4 py-3 text-sm text-muted">
+                      Now type where you are going, or click it on the map.
+                    </p>
+                  )}
+                </div>
+              )
             )}
 
-            <div className="flex flex-col gap-2">
+            <div className={`flex flex-col gap-2 ${PHONE.layers}`}>
               <SwitchRow
                 icon={
                   <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-muted" aria-hidden="true">
@@ -990,13 +1072,19 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
               />
             </div>
 
+            {info?.fares && (
+              <div className={PHONE.fares}>
+                <FaresCard fares={info.fares} />
+              </div>
+            )}
+
             {current.problem && (
-              <p role="alert" className="text-sm text-route">
+              <p role="alert" className={`text-sm text-route ${PHONE.problem}`}>
                 {current.problem}
               </p>
             )}
 
-            <footer className="flex flex-col gap-1.5 border-t border-line pt-3 text-xs text-muted">
+            <footer className={`flex flex-col gap-1.5 border-t border-line pt-3 text-xs text-muted ${PHONE.footer}`}>
               {info ? (
                 <p>
                   Scheduled times for {formatDate(info.date)}, a typical{' '}
@@ -1028,10 +1116,12 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             </footer>
 
             {from && (
-              <div className="flex items-center justify-between gap-2">
+              <div className={`flex items-center justify-between gap-2 ${PHONE.share}`}>
                 <ShareTransit
                   directions={
-                    mode === 'trip' && journeys[chosen] ? journeyText(journeys[chosen], nameOf(from), nameOf(to)) : null
+                    mode === 'trip' && journeys[chosen]
+                      ? journeyText(journeys[chosen], nameOf(from), nameOf(to), info?.fares?.currency)
+                      : null
                   }
                 />
                 <button
@@ -1060,7 +1150,7 @@ export function TransitWorkspace({ children, search = browserTransitSearch }: Pr
             />
             {lineChoice && (
               // In the top right corner of the map, left of its buttons; across the bottom of the map on a phone.
-              <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex max-h-[70%] md:inset-x-auto md:top-4 md:right-16 md:bottom-auto md:max-h-[calc(100%-2rem)] md:w-[21rem]">
+              <div className="pointer-events-none absolute inset-x-2 bottom-[calc(var(--sheet-h)+0.5rem)] z-20 flex max-h-[calc(100%-var(--sheet-h)-4rem)] md:inset-x-auto md:top-4 md:right-16 md:bottom-auto md:max-h-[calc(100%-2rem)] md:w-[21rem]">
                 <RouteTimetableCard
                   key={`${lineChoice.route}/${lineChoice.stop?.name ?? ''}`}
                   timetable={timetable.answer && !timetable.loading ? timetable.answer.timetable : undefined}

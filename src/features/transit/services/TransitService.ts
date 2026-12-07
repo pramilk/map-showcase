@@ -8,6 +8,7 @@ import type { Feature, Polygon } from 'geojson';
 import { vehicleHeadingId, vehicleIconId } from '../../../shared/map/vehicleMarker';
 import { USUAL_WALK_KMH } from '../../../shared/settings/speedPreference';
 import type { Place } from '../domain/ConnectionScan';
+import { type FareTable, journeyFare } from '../domain/fares';
 import { hexKey } from '../domain/hexGrid';
 import { type Journey, JourneyPlanner, type TripEnds, type WalkLeg } from '../domain/journeys';
 import { LiveMatch, type LiveTime } from '../domain/liveMatch';
@@ -62,6 +63,8 @@ const KEPT_WALKS = 24;
 export interface Timetable {
   day: TransitDay;
   walk: WalkData | null;
+  /** What rides cost, where the feeds say. */
+  fares?: FareTable | null;
 }
 
 export type TimetableLoader = (region: string, kind: DayKind) => Promise<Timetable>;
@@ -82,6 +85,7 @@ interface Prepared {
   network: TransitNetwork;
   reach: TransitReach;
   planner: JourneyPlanner;
+  fares: FareTable | null;
   live: LiveMatch;
   /** The network, reach and planner for a walking pace: 1 is the usual, 1.25 takes a quarter longer. */
   at: (pace: number) => Paced;
@@ -172,7 +176,7 @@ export class TransitService {
   }
 
   async #prepare(region: string, kind: DayKind): Promise<Prepared> {
-    const { day, walk } = await this.#load(region, kind);
+    const { day, walk, fares = null } = await this.#load(region, kind);
     const network = new TransitNetwork(day, walk);
     const usual: Paced = { network, reach: new TransitReach(network), planner: new JourneyPlanner(network) };
     const paces = new Map<number, Paced>();
@@ -207,7 +211,16 @@ export class TransitService {
         validUntil: day.validUntil,
         agencies: day.agencies,
         streets: walk !== null,
+        ...(fares && {
+          fares: {
+            currency: fares.currency,
+            transferMinutes: fares.transferMinutes,
+            services: fares.services,
+            links: fares.links,
+          },
+        }),
       },
+      fares,
       ...usual,
       live: new LiveMatch(day),
       // The same timetable for someone who walks slower or faster: made the first time that pace is asked for.
@@ -414,6 +427,9 @@ export class TransitService {
       ? ready.planner.planArriving(ends, job.time, job.count)
       : ready.planner.plan(ends, job.time, job.count);
     await this.#walkPaths(journeys, job.from, job.to);
+    if (ready.fares) {
+      for (const journey of journeys) journey.fare = journeyFare(ready.fares, ready.network.day, journey);
+    }
     return {
       type: 'plan',
       info: { ...ready.info, streets: start.streets && end.streets },

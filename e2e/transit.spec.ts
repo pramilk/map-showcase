@@ -89,7 +89,8 @@ test('turns on live times, and keeps them in the address', async ({ page }) => {
   await page.goto(`${PATH}#from=47.60970,-122.34220&base=none`);
   // Once the map of the start is drawn, the page is listening.
   await expect(page.getByText(/9 December 2026, a typical weekday/)).toBeVisible();
-  await page.getByRole('switch', { name: /Live times/ }).check({ force: true });
+  // The switch is a visually hidden input inside a card: press the card, as a person would.
+  await page.getByText('Live times', { exact: true }).click();
   await expect(page).toHaveURL(/live=1/);
 });
 
