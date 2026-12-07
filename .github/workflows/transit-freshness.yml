@@ -1,0 +1,43 @@
+name: Transit freshness
+
+# Reads the live manifest every day and fails, which makes GitHub email you, when the data the site serves is stale: the
+# weekly rebuild has stopped, or the timetable is about to end. It checks what visitors get, not what the rebuild did.
+
+on:
+  schedule:
+    - cron: "41 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://map-showcase.pramilk.workers.dev
+  REGIONS: seattle
+  # Days since the last build before the rebuild is called stopped, and days before the timetable ends to warn.
+  MAX_BUILD_AGE_DAYS: "14"
+  MIN_DAYS_LEFT: "14"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the live manifests
+        run: |
+          failed=0
+          for region in $REGIONS; do
+            body=$(curl --fail --silent --show-error --max-time 30 "$SITE/data/transit/$region.json") || { echo "::error::Could not read the $region manifest"; failed=1; continue; }
+            built=$(echo "$body" | jq -r '.builtOn')
+            until=$(echo "$body" | jq -r '.validUntil')
+            now=$(date -u +%s)
+            age=$(( (now - $(date -u -d "$built" +%s)) / 86400 ))
+            left=$(( ($(date -u -d "$until" +%s) - now) / 86400 ))
+            echo "$region: built $built ($age days ago), timetable ends $until ($left days left)"
+            if [ "$age" -gt "$MAX_BUILD_AGE_DAYS" ]; then echo "::error::$region was last built $age days ago"; failed=1; fi
+            if [ "$left" -lt "$MIN_DAYS_LEFT" ]; then echo "::error::$region timetable ends in $left days"; failed=1; fi
+            for file in $(echo "$body" | jq -r '[.days[].file, .walk.file, .fares.file] | map(select(. != null)) | .[]'); do
+              curl --fail --silent --head --max-time 30 --output /dev/null "$SITE/data/transit/$file" || { echo "::error::$region file $file is missing"; failed=1; }
+            done
+          done
+          exit $failed

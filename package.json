@@ -20,7 +20,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run e2e",
     "deploy": "npm run check && wrangler deploy",
     "build:transit": "vite build --ssr scripts/transit/buildTransit.ts --outDir test-results/transit-build --logLevel warn && node test-results/transit-build/buildTransit.js",
-    "upload:transit": "node scripts/transit/uploadTransit.mjs",
+    "upload:transit": "vite build --ssr scripts/transit/uploadTransit.ts --outDir test-results/transit-upload --logLevel warn && node test-results/transit-upload/uploadTransit.js",
     "bench:transit": "vite build --ssr bench/transit.ts --outDir test-results/bench --logLevel warn && node test-results/bench/transit.js",
     "bench:matrix": "vite build --ssr bench/matrix.ts --outDir test-results/bench --logLevel warn && node test-results/bench/matrix.js",
     "bench:astar": "vite build --ssr bench/astar.ts --outDir test-results/bench --logLevel warn && node test-results/bench/astar.js",
